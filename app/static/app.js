@@ -48,7 +48,7 @@ async function watchJobs() {
   JOBS.known = now;
   const slot = $("#jobs"); if (slot) slot.innerHTML = r.running.map(j => {
     const l = jobLine(j);
-    return `<a href="#/projects/${j.project_id}/plots/${j.id}"><b>${esc(j.name)}</b>${l.stage}${l.count ? ":" + l.count : ""}<span class="mini"><i style="width:${Math.round(l.frac * 100)}%"></i></span></a>`;
+    return `<a href="#/projects/${j.project_id}/plots/${j.id}"><b>${esc(j.name)}</b>${l.stage}${l.count ? ":" + l.count : ""}<span class="mini"><i style="transform:scaleX(${l.frac.toFixed(3)})"></i></span></a>`;
   }).join("");
   JOBS.hooks.forEach(f => f(now));
   document.title = r.running.length ? `(${r.running.length} running) Tidewise` : "Tidewise";
@@ -384,7 +384,7 @@ function runBox(x, j) {
   const l = jobLine({ started: x.assessment_started, progress: j?.progress });
   const part = j?.progress?.partial;
   return `<p class="working"><b>${l.stage}</b>${l.count ? ":" + l.count : ""}. ${l.eta}</p>
-    <div class="bar det"><i style="width:${Math.round(l.frac * 100)}%"></i></div>
+    <div class="bar det"><i style="transform:scaleX(${l.frac.toFixed(3)})"></i></div>
     ${part?.site_F != null ? `<div class="provisional"><p class="verdict ${part.verdict}">${VERDICT_LONG[part.verdict]}</p>
       <p class="note" style="margin:0">Provisional, from ${part.passes_used} passes so far. It can still change.</p>
       <div class="strip">${strip(part, true)}</div></div>` : ""}
