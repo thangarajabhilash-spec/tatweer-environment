@@ -1,0 +1,311 @@
+"""Backcast assessment of one mangrove planting plot.
+
+Uses only free, open data (Microsoft Planetary Computer, no account):
+  - Sentinel-2 L2A: inundation frequency before planting (MNDWI on clear pixels), NDVI after planting.
+  - ESA WorldCover 2021: mangrove class 95, used to find nearby natural reference stands.
+
+Method (reference-site hydroperiod, after Glamore et al. 2021, PLOS ONE):
+  the plot's share of clear passes in which it was wet is compared with the same measure around
+  nearby mangrove stands. Canopy hides water, so a stand's setting is measured on the bare ground
+  within 40 m of it.
+"""
+from __future__ import annotations
+
+import base64
+import datetime as dt
+import io
+import math
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+import planetary_computer as pc
+import pystac_client
+import rasterio
+import rasterio.windows
+from PIL import Image
+from rasterio.enums import Resampling
+from rasterio.features import rasterize
+from rasterio.transform import from_origin
+from rasterio.warp import reproject, transform_bounds, transform_geom
+from rasterio.windows import from_bounds
+from scipy import ndimage
+
+import os
+os.environ.setdefault("GDAL_HTTP_TIMEOUT", "30")
+os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "2")
+os.environ.setdefault("GDAL_HTTP_RETRY_DELAY", "1")
+os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
+STAC = "https://planetarycomputer.microsoft.com/api/stac/v1"
+RES = 20.0            # metres; B11 is native 20 m
+BUFFER_M = 3000       # search radius for reference stands
+CLEAR = [4, 5, 6, 7]  # SCL: vegetation, bare, water, unclassified
+WET_THRESHOLD = 0.2   # MNDWI > 0.2 = standing water; 0.0 also flags damp mud (see data/mirfa/ktp40_*.json)
+TOL = 0.05            # tolerance either side of the reference band
+MIN_PRE_SCENES = 20
+
+
+def _catalog():
+    return pystac_client.Client.open(STAC, modifier=pc.sign_inplace)
+
+
+def _tile_of(item):
+    return item.id.split("_")[4]
+
+
+def _grid(polygon_lonlat, crs):
+    """A 20 m grid in the scene CRS covering the plot plus BUFFER_M."""
+    geom = {"type": "Polygon", "coordinates": [polygon_lonlat]}
+    g = transform_geom("EPSG:4326", crs, geom)
+    xs = [p[0] for p in g["coordinates"][0]]
+    ys = [p[1] for p in g["coordinates"][0]]
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    half = max(max(xs) - min(xs), max(ys) - min(ys)) / 2 + BUFFER_M
+    left, top = math.floor((cx - half) / RES) * RES, math.ceil((cy + half) / RES) * RES
+    n = int(math.ceil(2 * half / RES))
+    tr = from_origin(left, top, RES, RES)
+    plot = rasterize([(g, 1)], out_shape=(n, n), transform=tr, fill=0, all_touched=True).astype(bool)
+    return tr, n, plot, (left, top - n * RES, left + n * RES, top)
+
+
+def _read(href, bounds, n, resampling):
+    """Read bounds onto an n x n grid. Clips to the file instead of boundless=True, which is ~1000x slower on COGs."""
+    with rasterio.open(href) as s:
+        return read_clipped(s, bounds, n, n, resampling)
+
+
+def read_clipped(s, bounds, h, w, resampling):
+    out = np.zeros((h, w), s.dtypes[0])
+    l, b, r, t = bounds
+    cl, cb, cr, ct = max(l, s.bounds.left), max(b, s.bounds.bottom), min(r, s.bounds.right), min(t, s.bounds.top)
+    if cl >= cr or cb >= ct:
+        return out
+    x0, x1 = int(round((cl - l) / (r - l) * w)), int(round((cr - l) / (r - l) * w))
+    y0, y1 = int(round((t - ct) / (t - b) * h)), int(round((t - cb) / (t - b) * h))
+    if x1 <= x0 or y1 <= y0:
+        return out
+    out[y0:y1, x0:x1] = s.read(1, window=from_bounds(cl, cb, cr, ct, s.transform), out_shape=(y1 - y0, x1 - x0),
+                               resampling=resampling)
+    return out
+
+
+def _search(cat, bbox, start, end, max_cloud):
+    items = cat.search(collections=["sentinel-2-l2a"], bbox=bbox, datetime=f"{start}/{end}",
+                       query={"eo:cloud_cover": {"lt": max_cloud}}).items()
+    return list(items)
+
+
+def _one_per_date(items):
+    seen, out = set(), []
+    for it in sorted(items, key=lambda i: (i.id.split("_")[2][:8], i.properties.get("eo:cloud_cover", 100))):
+        d = it.id.split("_")[2][:8]
+        if d not in seen:
+            seen.add(d)
+            out.append(it)
+    return out
+
+
+def _one_per_month(items):
+    best = {}
+    for it in items:
+        m = it.id.split("_")[2][:6]
+        if m not in best or it.properties["eo:cloud_cover"] < best[m].properties["eo:cloud_cover"]:
+            best[m] = it
+    return [best[k] for k in sorted(best)]
+
+
+def _bearing(dy, dx):
+    names = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+    ang = (math.degrees(math.atan2(dx, dy)) + 360) % 360   # dy positive = north
+    return names[int((ang + 22.5) // 45) % 8]
+
+
+def _png_overlay(F, plot, ref_mask, tr, crs, n):
+    """F map reprojected to lat/lon, coloured dry (sand) to wet (blue). Returns data URL + bounds."""
+    b = transform_bounds(crs, "EPSG:4326", tr.c, tr.f - n * RES, tr.c + n * RES, tr.f)
+    w = h = n
+    dst_tr = from_origin(b[0], b[3], (b[2] - b[0]) / w, (b[3] - b[1]) / h)
+    out = np.full((h, w), np.nan, "f4")
+    reproject(F.astype("f4"), out, src_transform=tr, src_crs=crs, dst_transform=dst_tr, dst_crs="EPSG:4326",
+              resampling=Resampling.nearest, src_nodata=np.nan, dst_nodata=np.nan)
+    ref = np.zeros((h, w), "u1")
+    reproject(ref_mask.astype("u1"), ref, src_transform=tr, src_crs=crs, dst_transform=dst_tr,
+              dst_crs="EPSG:4326", resampling=Resampling.nearest)
+    dry, wet = np.array([214, 190, 140]), np.array([28, 84, 140])
+    v = np.nan_to_num(out, nan=0)[..., None]
+    rgb = (dry * (1 - v) + wet * v).astype("u1")
+    alpha = np.where(np.isnan(out), 0, 200).astype("u1")
+    rgb[ref == 1] = [46, 110, 64]
+    alpha[ref == 1] = 230
+    img = Image.fromarray(np.dstack([rgb, alpha]), "RGBA")
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(), [[b[1], b[0]], [b[3], b[2]]]
+
+
+def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: float = WET_THRESHOLD, log=print):
+    planted_d = dt.date.fromisoformat(planted)
+    today = dt.date.today()
+    future = planted_d > today
+    end_d = min(planted_d, today)          # a planned planting uses the latest two years of imagery
+    start = (end_d - dt.timedelta(days=int(pre_months * 30.4))).isoformat()
+    lons = [p[0] for p in polygon_lonlat]
+    lats = [p[1] for p in polygon_lonlat]
+    centre = [(min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2]
+    cat = _catalog()
+
+    pre = _search(cat, [centre[0] - 0.001, centre[1] - 0.001, centre[0] + 0.001, centre[1] + 0.001],
+                  start, end_d.isoformat(), 30)
+    if not pre:
+        raise ValueError("No Sentinel-2 passes found before the planting date. Sentinel-2 coverage here starts in 2017.")
+    tile = max(set(map(_tile_of, pre)), key=lambda t: sum(_tile_of(i) == t for i in pre))
+    pre = _one_per_date([i for i in pre if _tile_of(i) == tile])
+    with rasterio.open(pre[0].assets["SCL"].href) as s:
+        crs = s.crs
+    tr, n, plot, bounds = _grid(polygon_lonlat, crs)
+    log(f"{len(pre)} passes before planting on tile {tile}")
+
+    def pre_scene(it):
+        try:
+            scl = _read(it.assets["SCL"].href, bounds, n, Resampling.nearest)
+            g = _read(it.assets["B03"].href, bounds, n, Resampling.average).astype("f4")
+            sw = _read(it.assets["B11"].href, bounds, n, Resampling.nearest).astype("f4")
+            clear = np.isin(scl, CLEAR) & (g > 0) & (sw > 0)
+            if clear[plot].mean() < 0.8:
+                return None
+            wet = clear & ((g - sw) / (g + sw + 1e-6) > wet_threshold)
+            return clear, wet
+        except Exception:
+            return None
+
+    wetc = np.zeros((n, n), "u2")
+    valc = np.zeros((n, n), "u2")
+    used = 0
+    with ThreadPoolExecutor(8) as ex:
+        for r in ex.map(pre_scene, pre):
+            if r is None:
+                continue
+            valc += r[0]
+            wetc += r[1]
+            used += 1
+    if used < MIN_PRE_SCENES:
+        raise ValueError(f"Only {used} clear passes over the plot before planting; at least {MIN_PRE_SCENES} are needed.")
+    F = np.where(valc >= MIN_PRE_SCENES, wetc / np.maximum(valc, 1), np.nan)
+
+    # Reference stands: WorldCover 2021 mangroves, excluding the plot and 100 m around it
+    wgs_bounds = transform_bounds(crs, "EPSG:4326", *bounds)
+    mang = np.zeros((n, n), "f4")
+    for it in cat.search(collections=["esa-worldcover"], bbox=wgs_bounds).items():
+        if "2021" not in it.id:
+            continue
+        with rasterio.open(it.assets["map"].href) as s:
+            w = from_bounds(*wgs_bounds, s.transform).round_offsets().round_lengths()
+            w = w.intersection(rasterio.windows.Window(0, 0, s.width, s.height))
+            a = (s.read(1, window=w) == 95).astype("f4")
+            d = np.zeros((n, n), "f4")
+            reproject(a, d, src_transform=s.window_transform(w), src_crs=s.crs, dst_transform=tr, dst_crs=crs,
+                      resampling=Resampling.average)
+            mang = np.maximum(mang, d)
+    keepout = ndimage.binary_dilation(plot, iterations=5)
+    M = (mang >= 0.5) & ~keepout
+    bare = (mang < 0.05) & ~np.isnan(F)
+    lab, npatch = ndimage.label(M)
+    ref_vals, ref_w = [], []
+    for k, sl in enumerate(ndimage.find_objects(lab), 1):
+        patch = np.zeros_like(M)
+        patch[sl] = lab[sl] == k
+        if patch.sum() < 4:
+            continue
+        ring = ndimage.binary_dilation(patch, iterations=2) & ~patch & bare & ~keepout
+        if ring.sum() >= 8:
+            ref_vals.append(float(np.median(F[ring])))
+            ref_w.append(int(patch.sum()))
+    site_vals = F[plot & ~np.isnan(F)]
+    site_F = float(np.median(site_vals))
+    site_iqr = [float(np.percentile(site_vals, 25)), float(np.percentile(site_vals, 75))]
+
+    result = dict(
+        mode="planned" if future else "backcast", window_end=end_d.isoformat(),
+        tile=tile, passes_searched=len(pre), passes_used=used, pre_start=start, planted=planted,
+        wet_threshold=wet_threshold, plot_pixels=int(plot.sum()), plot_ha=round(plot.sum() * RES * RES / 1e4, 2),
+        site_F=site_F, site_iqr=site_iqr, reference_patches=len(ref_vals),
+        reference_ha=round(sum(ref_w) * RES * RES / 1e4, 1),
+    )
+
+    if len(ref_vals) >= 3:
+        v, w = np.array(ref_vals), np.array(ref_w, "f8")
+        o = np.argsort(v)
+        c = np.cumsum(w[o]) / w.sum()
+        lo, hi = float(v[o][np.searchsorted(c, 0.25)]), float(v[o][np.searchsorted(c, 0.75)])
+        result["reference_band"] = [lo, hi]
+        if site_F > hi + TOL:
+            verdict = "too_wet"
+        elif site_F < lo - TOL:
+            verdict = "too_dry"
+        else:
+            verdict = "in_band"
+        # Nearest bare ground (within 1.5 km) whose flooding falls inside the reference band
+        cand = bare & (F >= lo) & (F <= hi) & ~ndimage.binary_dilation(plot, iterations=1)
+        yy, xx = np.nonzero(plot)
+        cy, cx = yy.mean(), xx.mean()
+        cy_c, cx_c = np.nonzero(cand)
+        move = None
+        if cy_c.size:
+            d = np.hypot(cy_c - cy, cx_c - cx) * RES
+            i = int(np.argmin(d))
+            if d[i] <= 1500:
+                ty, tx = cy_c[i], cx_c[i]
+                px, py = tr * (tx + 0.5, ty + 0.5)
+                ll = transform_geom(crs, "EPSG:4326", {"type": "Point", "coordinates": [px, py]})["coordinates"]
+                move = dict(distance_m=int(round(float(d[i]), -1)), direction=_bearing(cy - ty, tx - cx),
+                            lon=ll[0], lat=ll[1], F=float(F[ty, tx]))
+        result.update(verdict=verdict, move=move)
+    else:
+        result.update(verdict="no_reference", reference_band=None, move=None)
+
+    # After planting: monthly NDVI on the plot and on the reference stands
+    post = [] if future else _search(cat, [centre[0] - 0.001, centre[1] - 0.001, centre[0] + 0.001, centre[1] + 0.001],
+                                     planted_d.isoformat(), today.isoformat(), 15)
+    post = _one_per_month([i for i in post if _tile_of(i) == tile])
+    pre_ndvi_items = _one_per_month(pre)[-6:]
+    ref_mask = M
+
+    def ndvi_scene(it):
+        try:
+            scl = _read(it.assets["SCL"].href, bounds, n, Resampling.nearest)
+            r = _read(it.assets["B04"].href, bounds, n, Resampling.average).astype("f4")
+            nir = _read(it.assets["B08"].href, bounds, n, Resampling.average).astype("f4")
+            ok = np.isin(scl, CLEAR) & (r > 0) & (nir > 0)
+            if ok[plot].mean() < 0.8:
+                return None
+            nd = (nir - r) / (nir + r + 1e-6)
+            refv = float(np.median(nd[ref_mask & ok])) if (ref_mask & ok).sum() > 10 else None
+            return it.id.split("_")[2][:8], float(np.median(nd[plot & ok])), refv
+        except Exception:
+            return None
+
+    with ThreadPoolExecutor(8) as ex:
+        before = [r for r in ex.map(ndvi_scene, pre_ndvi_items) if r]
+        after = [r for r in ex.map(ndvi_scene, post) if r]
+    series = [dict(date=d, plot=p, reference=r) for d, p, r in before + after]
+    result["ndvi"] = series
+    base = np.median([p for _, p, _ in before]) if before else None
+    recent = np.median([p for _, p, _ in after[-6:]]) if len(after) >= 3 else None
+    if base is not None and recent is not None:
+        gain = float(recent - base)
+        result["ndvi_baseline"] = float(base)
+        result["ndvi_recent"] = float(recent)
+        result["ndvi_gain"] = gain
+        # Canopy needs real vegetation (NDVI), not just a rise from water to bare ground
+        if recent >= 0.25 and gain >= 0.10:
+            result["canopy_seen"] = "visible"
+        elif recent >= 0.12 and gain >= 0.04:
+            result["canopy_seen"] = "faint"
+        else:
+            result["canopy_seen"] = "none"
+    else:
+        result["canopy_seen"] = "unknown"
+    result["years_since_planting"] = None if future else round((today - planted_d).days / 365.25, 1)
+
+    img, img_bounds = _png_overlay(F, plot, M, tr, crs, n)
+    result["overlay"] = dict(url=img, bounds=img_bounds)
+    return result

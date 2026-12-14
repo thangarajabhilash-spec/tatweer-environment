@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidewise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<nav class="side" aria-label="Main">
+  <a class="brand" href="#/home">Tidewise</a>
+  <a href="#/home" data-nav="home">Home</a>
+  <a href="#/projects" data-nav="projects">Projects</a>
+  <a href="#/credits" data-nav="credits">Credits</a>
+  <a href="#/settings" data-nav="settings" class="bottom">Settings</a>
+</nav>
+<main id="main">
+  <div id="page" class="page"></div>
+  <div id="mapwrap" class="mapwrap" hidden>
+    <div id="map" aria-label="Map"></div>
+    <aside id="panel" class="panel"></aside>
+  </div>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

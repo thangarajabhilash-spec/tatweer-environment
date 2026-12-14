@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marsad: patrol shortlist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#0d2a2b;--mute:#5d6b68;--line:#d9d2c3;--paper:#f6f1e7;--card:#fffdf8;--sea:#2f6f6d;--accent:#c4512f;--soft:#efe6d4;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Instrument Sans",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+header{display:flex;align-items:baseline;gap:24px;flex-wrap:wrap;padding:20px 28px 16px;border-bottom:1px solid var(--line)}
+h1{font:700 24px/1 Syne,sans-serif;margin:0;letter-spacing:-.01em}
+h2{font:600 18px/1.2 Syne,sans-serif;margin:0 0 4px}
+.sub{color:var(--mute)}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-left:auto}
+.seg button{font:inherit;border:0;background:transparent;padding:6px 16px;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+main{display:grid;grid-template-columns:minmax(340px,420px) 1fr;min-height:calc(100vh - 70px)}
+aside{border-right:1px solid var(--line);padding:24px 24px 40px;overflow:auto;max-height:calc(100vh - 70px)}
+#map{min-height:520px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 24px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.stat b{display:block;font:600 26px/1.1 Syne,sans-serif}
+.stat span{color:var(--mute);font-size:13px}
+ol{list-style:none;margin:12px 0 0;padding:0}
+li.z{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:10px;cursor:pointer}
+li.z[aria-current=true]{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--accent)}
+.zt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.zt strong{font:600 16px Syne,sans-serif}
+.coord{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px}
+.why{margin:6px 0 10px;color:var(--ink)}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--mute);margin-right:6px}
+.tag.warn{background:#f4dcd2;color:#8a3a20}
+.log{display:flex;gap:6px;flex-wrap:wrap}
+.log button{font:inherit;font-size:13px;border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--ink)}
+.log button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+.chart{margin-top:28px}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.foot{margin-top:28px;font-size:13px;color:var(--mute)}
+.foot button{font:inherit;font-size:13px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 14px;cursor:pointer;margin-top:10px}
+.zl{background:var(--ink);color:var(--paper);border:0;border-radius:999px;padding:0 7px;font:600 12px/18px "Instrument Sans",sans-serif;box-shadow:none}.zl::before{display:none}
+.leaflet-container{background:#dfe8e4;font:inherit}
+@media (max-width:860px){main{grid-template-columns:1fr}aside{max-height:none;border-right:0}#map{height:60vh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Marsad</h1>
+  <span class="sub">Where to patrol next, from boats that satellites saw with their transponders off</span>
+  <div class="seg" role="group" aria-label="Reserve">
+    <button data-r="marawah" aria-pressed="true">Marawah</button>
+    <button data-r="alyasat" aria-pressed="false">Al Yasat</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <h2 id="rname"></h2>
+    <div class="sub" id="rmeta"></div>
+    <div class="stats">
+      <div class="stat"><b id="sDark"></b><span>dark boats seen, last 90 days</span></div>
+      <div class="stat"><b id="sTrend"></b><span>same 90 days, a year earlier</span></div>
+    </div>
+    <h2>Patrol shortlist</h2>
+    <div class="sub">Five zones of about 5 km, ranked by recent dark detections. Log what you find after each patrol.</div>
+    <ol id="list"></ol>
+    <div class="chart">
+      <h2>Boats seen each month</h2>
+      <div id="chart"></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Transponder off</span><span><i style="background:#b9c7c2"></i>Transponder on</span></div>
+    </div>
+    <div class="foot">
+      Source: Global Fishing Watch, Sentinel-1 radar vessel detections matched against AIS. Boundaries: WDPA (UNEP-WCMC).
+      Radar passes every few days and misses boats under roughly 15 m, so a quiet zone is not a proven empty zone.
+      <br><span id="gen"></span>
+      <br><button id="export">Download patrol log (CSV)</button>
+    </div>
+  </aside>
+  <div id="map"></div>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const OUTCOMES = ["Boat found", "Nothing found", "Couldn't reach"];
+const LOG_KEY = "marsad-log";
+let DATA, cur = "marawah", map, layer, sel = null;
+const log = JSON.parse(localStorage.getItem(LOG_KEY) || "{}");
+const $ = id => document.getElementById(id);
+const monthName = m => ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1];
+
+function why(z) {
+  const parts = [`${z.dark} dark ${z.dark === 1 ? "boat" : "boats"} since 2024`];
+  parts.push(`last seen ${monthName(+z.last.slice(5))} ${z.last.slice(0,4)}`);
+  return parts.join(", ");
+}
+function busy(z) { return z.lit >= 2 * z.dark && z.lit > 20; }
+
+function render() {
+  const R = DATA.reserves[cur];
+  $("rname").textContent = R.name;
+  const ms = R.monthly, last = ms.slice(-3), prev = ms.filter(x => last.some(l => +l.m.slice(0,4) - 1 === +x.m.slice(0,4) && l.m.slice(5) === x.m.slice(5)));
+  const a = last.reduce((s,x) => s + x.dark, 0), b = prev.reduce((s,x) => s + x.dark, 0);
+  $("sDark").textContent = a;
+  $("sTrend").textContent = b;
+  $("rmeta").textContent = `${R.totals.dark} dark and ${R.totals.lit} broadcasting boats detected inside the boundary since Jan 2024`;
+  $("gen").textContent = `Data refreshed ${DATA.generated}.`;
+
+  const top = R.zones.slice(0, 5);
+  $("list").innerHTML = "";
+  top.forEach(z => {
+    const li = document.createElement("li"); li.className = "z"; li.dataset.id = z.id;
+    li.setAttribute("aria-current", sel === z.id);
+    li.innerHTML = `<div class="zt"><strong>${top.indexOf(z) + 1}. ${z.id}</strong><span class="coord">${z.lat.toFixed(3)}° N, ${z.lon.toFixed(3)}° E</span></div>
+      <div class="why">${why(z)}</div>
+      <div style="margin-bottom:10px">${z.peak_months.length ? `<span class="tag">Busiest: ${z.peak_months.map(monthName).join(", ")}</span>` : ""}${busy(z) ? `<span class="tag warn">Busy work area, many boats broadcasting</span>` : ""}</div>
+      <div class="log" role="group" aria-label="Log outcome for ${z.id}">${OUTCOMES.map(o => `<button data-o="${o}" aria-pressed="${log[z.id]?.outcome === o}">${o}</button>`).join("")}</div>`;
+    li.addEventListener("click", e => {
+      const o = e.target.dataset.o;
+      if (o) { log[z.id] = {outcome: o, at: new Date().toISOString(), reserve: cur, lat: z.lat, lon: z.lon}; localStorage.setItem(LOG_KEY, JSON.stringify(log)); }
+      focus(z.id); });
+    $("list").appendChild(li);
+  });
+  drawMap(R, top); drawChart(R.monthly);
+}
+
+function focus(id) {
+  sel = id; const R = DATA.reserves[cur]; const z = R.zones.find(z => z.id === id);
+  map.flyTo([z.lat, z.lon], 11, {duration: .6}); render();
+}
+
+function drawMap(R, top) {
+  if (layer) layer.remove();
+  layer = L.layerGroup().addTo(map);
+  const b = L.geoJSON(R.boundary, {style: {color: "#2f6f6d", weight: 1.5, fill: false, dashArray: "4 4"}}).addTo(layer);
+  const max = Math.max(...R.zones.map(z => z.score)), h = R.zone_deg / 2;
+  R.zones.forEach(z => {
+    const t = z.score / max;
+    L.rectangle([[z.lat - h, z.lon - h], [z.lat + h, z.lon + h]], {stroke: false, fillColor: "#c4512f", fillOpacity: .08 + .55 * t}).addTo(layer);
+  });
+  top.forEach((z, i) => {
+    const m = L.rectangle([[z.lat - h, z.lon - h], [z.lat + h, z.lon + h]], {color: sel === z.id ? "#0d2a2b" : "#7a2f1a", weight: sel === z.id ? 3 : 1.5, fill: false}).addTo(layer);
+    m.bindTooltip(String(i + 1), {permanent: true, direction: "center", className: "zl"}); m.on("click", () => focus(z.id));
+  });
+  if (!sel) map.fitBounds(b.getBounds(), {padding: [20, 20]});
+}
+
+function drawChart(ms) {
+  const W = 360, H = 120, bw = W / ms.length, max = Math.max(...ms.map(x => x.dark + x.lit));
+  let s = `<svg viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="Monthly boats detected">`;
+  ms.forEach((x, i) => {
+    const hd = x.dark / max * H, hl = x.lit / max * H, X = i * bw + 1;
+    s += `<rect x="${X}" y="${H - hd - hl}" width="${bw - 2}" height="${hl}" fill="#b9c7c2"><title>${x.m}: ${x.lit} broadcasting</title></rect>`;
+    s += `<rect x="${X}" y="${H - hd}" width="${bw - 2}" height="${hd}" fill="#c4512f"><title>${x.m}: ${x.dark} dark</title></rect>`;
+    if (x.m.endsWith("-01")) s += `<text x="${X}" y="${H + 14}" font-size="10" fill="#5d6b68">${x.m.slice(0,4)}</text>`;
+  });
+  $("chart").innerHTML = s + "</svg>";
+}
+
+$("export").onclick = () => {
+  const rows = [["zone","reserve","lat","lon","outcome","logged_at"], ...Object.entries(log).map(([k,v]) => [k, v.reserve, v.lat, v.lon, v.outcome, v.at])];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(",")).join("\n")], {type: "text/csv"}));
+  a.download = "marsad-patrol-log.csv"; a.click();
+};
+document.querySelectorAll(".seg button").forEach(btn => btn.onclick = () => {
+  cur = btn.dataset.r; sel = null;
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === btn)); render(); });
+
+map = L.map("map", {zoomControl: true});
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "&copy; OpenStreetMap contributors", maxZoom: 14}).addTo(map);
+fetch("data.json").then(r => r.json()).then(d => { DATA = d; render(); });
+</script>
+</body>
+</html>

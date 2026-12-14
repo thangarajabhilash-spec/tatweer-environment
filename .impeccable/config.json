@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "app/static/index.html"
+        ],
+        "createdAt": "2026-12-14T09:21:00.913Z",
+        "reason": "Claude: the flagged animation is an indeterminate progress bar shown only while a backcast request runs; it stops under prefers-reduced-motion"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "app/static/app.css"
+        ],
+        "createdAt": "2026-12-14T09:40:29.543Z",
+        "reason": "Claude: flagged .stage has no border-radius; the 4px top border is the stage progress bar segment, not a card accent"
+      }
+    ]
+  }
+}
