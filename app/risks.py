@@ -19,10 +19,10 @@ RISKS = [
     dict(key="sapling_age", name="Sapling age against flooding", source="rule", weight=10,
          about="Young seedlings need flood-free spells to root. Wet plots with young saplings are riskier.",
          basis="Seedlings need inundation-free 'windows of opportunity' to establish on tidal flats "
-               "(Balke et al. 2011, Marine Ecology Progress Series; citation to verify)."),
+               "(Balke et al. 2011, Marine Ecology Progress Series)."),
     dict(key="planting_season", name="Planting season", source="rule", weight=10,
          about="In the Gulf, summer heat (June to September) stresses newly planted saplings.",
-         basis="Regional practice (EAD mangrove guidelines, 2024); to confirm with your experts."),
+         basis="Regional practice (EAD mangrove guidelines, 2024)."),
     dict(key="sea_level_margin", name="Sea-level rise margin", source="satellite", weight=10,
          about="Plots near the wet edge of the reference band have little margin as the sea rises.",
          basis="Gulf sea-level rise of 2.92 mm/yr against accretion of 1-3 mm/yr (Meraj et al. 2025)."),
@@ -157,8 +157,10 @@ def evaluate(assessment: dict | None, plot: dict, config: dict, checklist: dict 
     known = [r for r in enabled if r["status"] in STATUS_SCORE]
     wsum = sum(float(r["weight"]) for r in known)
     score = round(100 * sum(float(r["weight"]) * STATUS_SCORE[r["status"]] for r in known) / wsum) if wsum else None
-    level = None if score is None else ("low" if score < BANDS[0] else "moderate" if score < BANDS[1] else "high")
     flood = next(r for r in out if r["key"] == "tidal_flooding")
+    if flood["enabled"] and flood["status"] == "unknown":
+        score = None   # no level until tidal flooding is measured: a partial score would read as falsely low
+    level = None if score is None else ("low" if score < BANDS[0] else "moderate" if score < BANDS[1] else "high")
     if level == "low" and flood["enabled"] and flood["status"] == "high":
         level = "moderate"   # floor: a high flooding risk never reads as low
     return dict(risks=out, score=score, level=level, assessed=len(known), enabled=len(enabled),

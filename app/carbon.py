@@ -45,9 +45,11 @@ Q = [  # id, section, kind (T = tool pre-fills, P = proponent), text, pd = PD se
     (12, "Activity design", "P", "Species, propagule or nursery source, planting density, phasing and schedule.", "1.13"),
     (13, "Activity design", "P", "Any earthworks (channel excavation, berm removal) or machinery?", "1.13, 3.6"),
     (14, "Activity design", "T", "Expected establishment by flooding band, from reference stands and the literature.", "1.13"),
-    (15, "Regulatory surplus and additionality", "P", "Is the planting required by any law, permit, EIA condition, offset obligation or concession?", "3.5.1"),
-    (16, "Regulatory surplus and additionality", "P", "Funding sources other than carbon, and the barriers that would stop the project without carbon revenue.", "3.5.2"),
-    (17, "Regulatory surplus and additionality", "T", "Share of the regional mangrove area already planted, and natural recruitment at the site.", "3.5.2"),
+    (15, "Additionality", "P", "Regulatory surplus: is the planting required by any law, permit, EIA condition, offset obligation or concession?", "3.5.1"),
+    (30, "Additionality", "P", "Would this planting go ahead without carbon revenue? Say why or why not.", "3.5.2"),
+    (16, "Additionality", "P", "Investment and barriers: other funding sources, and the financial, technical or institutional barriers that carbon revenue overcomes.", "3.5.2"),
+    (31, "Additionality", "P", "Common practice: is similar planting already happening nearby without carbon finance, and how does this project differ?", "3.5.3"),
+    (17, "Additionality", "T", "Natural recruitment at the site: are mangroves already spreading here on their own?", "3.5.2"),
     (18, "Carbon estimate inputs", "T", "Expected crown cover over time, and years to reach 15% and 50% cover.", "3.6"),
     (19, "Carbon estimate inputs", "P", "Field biomass plots, allometry, soil cores (%C, bulk density) or salinity data available?", "3.6, 4.2"),
     (20, "Carbon estimate inputs", "P", "Crediting period and project longevity (at least 40 years).", "1.9"),
@@ -83,12 +85,43 @@ def prefill(project, plots):
                          + (f"; nearby natural stands {round(band[0] * 100)}–{round(band[1] * 100)}%" if band else "; no stand within 3 km"))
         pre[3] = "; ".join(parts) + ". Measure: share of clear passes with MNDWI above 0.2. Not tied to a vertical datum."
         pre[5] = "Draft strata: flooding band (below, inside, above the reference range) by current cover (open water, mudflat or sand, sabkha, mangrove)."
-        refs = [p["assessment"].get("reference_patches", 0) for p in with_a]
-        pre[17] = f"Natural stands within 3 km of the plots: {', '.join(map(str, refs))} (ESA WorldCover 2021). Regional planted share: not computed yet."
+        rec = []
+        for p in with_a:
+            a = p["assessment"]
+            mp = a.get("plot_mangrove_pct")
+            rec.append(f"{p['name']}: {a.get('reference_patches', 0)} natural stands within 3 km"
+                       + (f", {mp:g}% of the plot already mapped as mangrove" if mp is not None else ""))
+        on_plot = any((p["assessment"].get("plot_mangrove_pct") or 0) >= 5 for p in with_a)
+        pre[17] = "; ".join(rec) + " (ESA WorldCover 2021)." + (
+            " Mangrove already on the plot suggests natural recruitment, which weakens additionality." if on_plot else "")
+        cov = [(p["name"], p["assessment"].get("green_cover_pct"), p["assessment"].get("green_cover_date")) for p in with_a]
+        cov = [c for c in cov if c[1] is not None]
+        if cov:
+            pre[18] = ("Current green cover from Sentinel-2 (share of plot pixels with NDVI 0.2 or more, latest clear passes): "
+                       + "; ".join(f"{n} {c:g}% ({d[:4]}-{d[4:6]})" for n, c, d in cov)
+                       + ". Expected cover over time is for the proponent to project.")
+        mapped = [(p["name"], p["assessment"].get("plot_mangrove_pct")) for p in with_a if p["assessment"].get("plot_mangrove_pct") is not None]
+        if mapped:
+            pre[7] = ("ESA WorldCover 2021 maps " + "; ".join(f"{n}: {v:g}%" for n, v in mapped)
+                      + " of the plot as mangrove. Earlier years (back to 1996, Global Mangrove Watch) are not checked yet.")
     purposes = sorted({p.get("purpose") for p in plots if p.get("purpose")})
     if purposes:
         pre[15] = ("Yes: at least one plot is planted under a permit or law." if "permit" in purposes
                    else "No plot is marked as required by a permit or law (from plot purposes: " + ", ".join(purposes) + ").")
+    if plots:
+        n = sum(p.get("sapling_count") or 0 for p in plots)
+        ha = sum(area_ha(p["polygon"]) for p in plots)
+        ages = sorted({p["sapling_age_months"] for p in plots if p.get("sapling_age_months") is not None})
+        dates = sorted({p["planting_date"] for p in plots if p.get("planting_date")})
+        bits = []
+        if n:
+            bits.append(f"{n:,} saplings over {ha:.1f} ha ({round(n / ha):,} per ha)")
+        if ages:
+            bits.append("sapling age at planting " + ", ".join(f"{a:g}" for a in ages) + " months")
+        if dates:
+            bits.append("planting " + (dates[0] if len(dates) == 1 else f"{dates[0]} to {dates[-1]}"))
+        if bits:
+            pre[12] = "; ".join(bits).capitalize() + ". Species and nursery source: to add."
     if with_a:
         pre[14] = "; ".join(f"{p['name']}: {p['assessment'].get('verdict', '').replace('_', ' ')} (screening, not a survival forecast)" for p in with_a)
     return pre
@@ -125,48 +158,59 @@ def estimate(plots, cover_pct=None, years=20):
 
 
 def pd_markdown(project, plots, answers, est):
+    """A short pre-feasibility draft: what is known, the red flags, and what is still missing."""
     ans = {int(k): (v.get("value") if isinstance(v, dict) else v) for k, v in answers.items()}
+    unknown = {int(k) for k, v in answers.items() if isinstance(v, dict) and v.get("status") == "unknown"}
     ans = {k: v for k, v in ans.items() if v}
     pre = prefill(project, plots)
-    get = lambda i: ans.get(i) or pre.get(i) or "_Not answered yet._"
+    val = lambda i: ans.get(i) or pre.get(i)
     meth = project.get("methodology") or "VM0033-2.1"
-    today = dt.date.today().isoformat()
+    mname = next((m["name"] for m in METHODOLOGIES if m["id"] == meth), meth)
     flags = red_flags(answers)
-    L = [f"# PDD draft: {project['name']}", "", "_Draft for the proponent to review. Not submitted to any registry._", "",
-         f"Draft generated {today} by the site-assessment tool. Template structure: VCS Project Description (see docs/methodology-requirements.md for versions). "
-         "This is a pre-feasibility draft for the proponent and a validation/verification body to complete. It is not a registered or validated document, and no credit volume is guaranteed.", ""]
+    use = [p for p in plots if p.get("in_carbon_area", True) and p.get("purpose") != "permit"]
+    saplings = sum(p.get("sapling_count") or 0 for p in use)
+    reg = (project.get("carbon") or {}).get("registry")
+
+    L = [f"# {project['name']}: project description draft", "",
+         f"_Draft for the proponent to review, {dt.date.today().isoformat()}. Not submitted to any registry; no credit volume is guaranteed._", "",
+         "## Summary", "",
+         f"- **Methodology:** {mname}" + (f", {reg}" if reg else ""),
+         f"- **Carbon area:** {est['area_ha']} ha in {len(use)} plot{'s' if len(use) != 1 else ''}" + (f", {saplings:,} saplings" if saplings else ""),
+         "- **Indicative estimate:** " + (f"about {est['tco2e']:,} tCO2e over {est['years']} years (soil carbon default only, not verified)"
+                                        if est.get("tco2e") is not None else "needs expected crown cover"),
+         ]
     if flags:
-        L += ["## Red flags", ""] + [f"- **{f['level'].capitalize()}** (question {f['q']}): {f['text']}" for f in flags] + [""]
-    L += ["## 1. Project details", "",
-          f"**1.4/1.5 Proponent and other entities.** {get(29)}", "",
-          f"**1.6 Program and registry.** {get(28)}", "",
-          f"**1.9 Crediting period.** {get(20)}", "",
-          f"**1.11/1.15 Ownership and compliance.** {get(2)}", "",
-          f"**1.12 Project start and land history.** {get(6)}", "",
-          f"**1.13 Project activity.** {get(12)} Earthworks: {get(13)}", "",
-          f"**1.14 Location.** {get(1)}", "",
-          "## 2. Safeguards", "",
-          f"**2.1 Non-permanence and sea-level rise.** {get(21)} Accretion: {get(22)} Landward room: {get(23)} Other risks: {get(24)}", "",
-          f"**2.2/2.3 Stakeholders.** {get(25)}", "",
-          f"**2.4 Ecosystem health.** {get(26)}", "",
-          f"**2.5 Sustainable development.** {get(27)}", "",
-          "## 3. Application of methodology", "",
-          f"**3.1 Methodology.** {next((m['name'] for m in METHODOLOGIES if m['id'] == meth), meth)}", "",
-          f"**3.2.2 Applicability.** Prior mangrove: {get(7)} Origin of the bare flat: {get(8)} Recovery plan: {get(9)} Displaced uses: {get(10)} Hydrology and soil: {get(11)}", "",
-          f"**3.3 Project boundary and stratification.** {get(3)} {get(5)} Datum survey: {get(4)}", "",
-          f"**3.5 Additionality.** Regulatory surplus: {get(15)} Barriers: {get(16)} Common practice: {get(17)}", "",
-          f"**3.6 Quantification inputs.** {get(18)} Field data: {get(19)}", "",
-          "### Indicative estimate, not verified", "",
-          (f"{est['area_ha']} ha in the carbon area × 1.46 t C/ha/yr × 44/12 × cover factor {est['cover_factor']} "
-           f"(at {est['cover_pct']:g}% expected crown cover) × {est['years']} years = about {est['tco2e']} tCO2e. "
-           if est.get("tco2e") is not None else "Expected crown cover not entered, so no estimate. ")
-          + "Soil carbon default only (VM0033 v2.1 §8.1.4.2.3). Leaves out tree biomass, methane, deductions and the buffer. Arid Gulf mangroves may earn less.", "",
-          "## Plots", "", "| Plot | Area (ha) | Saplings | Planting date | Purpose | In carbon area | Flooding | Verdict |", "|---|---|---|---|---|---|---|---|"]
+        L += [f"- **{f['level'].capitalize()}:** {f['text']}" for f in flags]
+    L += ["", "## Plots", "", "| Plot | Area (ha) | Saplings | Planting | Flooding vs stands | Green cover |", "|---|---|---|---|---|---|"]
     for p in plots:
         a = p.get("assessment") or {}
-        L.append(f"| {p['name']} | {area_ha(p['polygon']):.2f} | {p['sapling_count'] if p.get('sapling_count') is not None else '–'} | {p.get('planting_date') or '–'} | {p.get('purpose') or '–'} | "
-                 f"{'yes' if p.get('in_carbon_area', True) and p.get('purpose') != 'permit' else 'no'} | "
-                 f"{str(round(a['site_F'] * 100)) + '%' if a else '–'} | {a.get('verdict', 'not assessed').replace('_', ' ')} |")
-    L += ["", "## Still needed from the field", "", "- Tide gauge or datum survey to tie flooding frequency to elevation",
+        band = a.get("reference_band")
+        flood = (f"{round(a['site_F'] * 100)}% vs {round(band[0] * 100)}–{round(band[1] * 100)}%" if band else f"{round(a['site_F'] * 100)}%") if a else "not assessed"
+        cover = f"{a['green_cover_pct']:g}%" if a.get("green_cover_pct") is not None else "–"
+        excl = "" if p in use else " (outside carbon area)"
+        L.append(f"| {p['name']}{excl} | {area_ha(p['polygon']):.2f} | {p['sapling_count']:,} | " if p.get("sapling_count") is not None
+                 else f"| {p['name']}{excl} | {area_ha(p['polygon']):.2f} | – | ")
+        L[-1] += f"{p.get('planting_date') or '–'} | {flood} | {cover} |"
+    L += ["", "Flooding is the share of clear Sentinel-2 passes in which the plot was under water, against the range of nearby natural stands. "
+          "Green cover is the share of plot pixels with NDVI of 0.2 or more on the latest clear passes. Boundaries: KML export of this project.", ""]
+
+    missing = []
+    sec_order = []
+    for q in QUESTIONS:
+        if q["section"] not in sec_order:
+            sec_order.append(q["section"])
+    for sec in sec_order:
+        qs = [q for q in QUESTIONS if q["section"] == sec and q["id"] != 1]
+        known = [(q, val(q["id"])) for q in qs if val(q["id"])]
+        missing += [q for q in qs if not val(q["id"])]
+        if not known:
+            continue
+        L += [f"## {sec}", ""]
+        for q, v in known:
+            L.append(f"- **{q['text'].split('?')[0].split(':')[0].rstrip('.')}.** {v}")
+        L.append("")
+    if missing:
+        L += ["## Still to answer", ""] + [f"- {q['text']}" + (" _(marked unknown)_" if q["id"] in unknown else "") for q in missing] + [""]
+    L += ["## Still needed from the field", "", "- Tide or datum survey, to tie flooding frequency to elevation",
           "- Soil cores (% carbon, bulk density) and biomass plots", "- Land tenure and carbon-rights evidence", "- Stakeholder consultation records", ""]
     return "\n".join(L)

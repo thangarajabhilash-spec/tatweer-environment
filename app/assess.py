@@ -31,6 +31,7 @@ from rasterio.windows import from_bounds
 from scipy import ndimage
 
 import os
+import time
 os.environ.setdefault("GDAL_HTTP_TIMEOUT", "30")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "2")
 os.environ.setdefault("GDAL_HTTP_RETRY_DELAY", "1")
@@ -142,7 +143,52 @@ def _png_overlay(F, plot, ref_mask, tr, crs, n):
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(), [[b[1], b[0]], [b[3], b[2]]]
 
 
-def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: float = WET_THRESHOLD, log=print):
+MAX_PASSES = 60       # evenly spaced over the window; frequency error ~±0.06, enough for screening
+MAX_CLOUD = 10        # scene-level cloud %, before the per-plot clear check
+THREADS = 10
+
+
+def _even(items, k):
+    if len(items) <= k:
+        return items
+    idx = np.linspace(0, len(items) - 1, k).round().astype(int)
+    return [items[i] for i in sorted(set(idx))]
+
+
+def _reference(F, plot, M, bare, keepout):
+    """Median flooding on the bare ring around each nearby stand, area-weighted band, verdict and move."""
+    lab, _ = ndimage.label(M)
+    ref_vals, ref_w = [], []
+    for k, sl in enumerate(ndimage.find_objects(lab), 1):
+        patch = np.zeros_like(M)
+        patch[sl] = lab[sl] == k
+        if patch.sum() < 4:
+            continue
+        ring = ndimage.binary_dilation(patch, iterations=2) & ~patch & bare & ~keepout & ~np.isnan(F)
+        if ring.sum() >= 8:
+            ref_vals.append(float(np.median(F[ring])))
+            ref_w.append(int(patch.sum()))
+    site_vals = F[plot & ~np.isnan(F)]
+    if not site_vals.size:
+        return None
+    out = dict(site_F=float(np.median(site_vals)),
+               site_iqr=[float(np.percentile(site_vals, 25)), float(np.percentile(site_vals, 75))],
+               reference_patches=len(ref_vals), reference_ha=round(sum(ref_w) * RES * RES / 1e4, 1))
+    if len(ref_vals) < 3:
+        out.update(verdict="no_reference", reference_band=None, move=None)
+        return out
+    v, w = np.array(ref_vals), np.array(ref_w, "f8")
+    o = np.argsort(v)
+    c = np.cumsum(w[o]) / w.sum()
+    lo, hi = float(v[o][np.searchsorted(c, 0.25)]), float(v[o][np.searchsorted(c, 0.75)])
+    sf = out["site_F"]
+    out.update(reference_band=[lo, hi], verdict="too_wet" if sf > hi + TOL else "too_dry" if sf < lo - TOL else "in_band")
+    return out
+
+
+def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: float = WET_THRESHOLD, log=print,
+           progress=lambda **k: None):
+    t0 = time.time()
     planted_d = dt.date.fromisoformat(planted)
     today = dt.date.today()
     future = planted_d > today
@@ -151,47 +197,24 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
     lons = [p[0] for p in polygon_lonlat]
     lats = [p[1] for p in polygon_lonlat]
     centre = [(min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2]
+    progress(stage="search", done=0, total=0)
     cat = _catalog()
 
     pre = _search(cat, [centre[0] - 0.001, centre[1] - 0.001, centre[0] + 0.001, centre[1] + 0.001],
-                  start, end_d.isoformat(), 30)
+                  start, end_d.isoformat(), MAX_CLOUD)
     if not pre:
-        raise ValueError("No Sentinel-2 passes found before the planting date. Sentinel-2 coverage here starts in 2017.")
+        raise ValueError("No clear Sentinel-2 passes found in the two years before the planting date. "
+                         "Sentinel-2 coverage here starts in 2017.")
     tile = max(set(map(_tile_of, pre)), key=lambda t: sum(_tile_of(i) == t for i in pre))
-    pre = _one_per_date([i for i in pre if _tile_of(i) == tile])
+    pre_all = _one_per_date([i for i in pre if _tile_of(i) == tile])
+    pre = _even(pre_all, MAX_PASSES)
     with rasterio.open(pre[0].assets["SCL"].href) as s:
         crs = s.crs
     tr, n, plot, bounds = _grid(polygon_lonlat, crs)
-    log(f"{len(pre)} passes before planting on tile {tile}")
+    log(f"{len(pre)} of {len(pre_all)} passes on tile {tile}")
 
-    def pre_scene(it):
-        try:
-            scl = _read(it.assets["SCL"].href, bounds, n, Resampling.nearest)
-            g = _read(it.assets["B03"].href, bounds, n, Resampling.average).astype("f4")
-            sw = _read(it.assets["B11"].href, bounds, n, Resampling.nearest).astype("f4")
-            clear = np.isin(scl, CLEAR) & (g > 0) & (sw > 0)
-            if clear[plot].mean() < 0.8:
-                return None
-            wet = clear & ((g - sw) / (g + sw + 1e-6) > wet_threshold)
-            return clear, wet
-        except Exception:
-            return None
-
-    wetc = np.zeros((n, n), "u2")
-    valc = np.zeros((n, n), "u2")
-    used = 0
-    with ThreadPoolExecutor(8) as ex:
-        for r in ex.map(pre_scene, pre):
-            if r is None:
-                continue
-            valc += r[0]
-            wetc += r[1]
-            used += 1
-    if used < MIN_PRE_SCENES:
-        raise ValueError(f"Only {used} clear passes over the plot before planting; at least {MIN_PRE_SCENES} are needed.")
-    F = np.where(valc >= MIN_PRE_SCENES, wetc / np.maximum(valc, 1), np.nan)
-
-    # Reference stands: WorldCover 2021 mangroves, excluding the plot and 100 m around it
+    # Reference stands first (one small read), so the map can show them while passes load
+    progress(stage="stands", done=0, total=len(pre))
     wgs_bounds = transform_bounds(crs, "EPSG:4326", *bounds)
     mang = np.zeros((n, n), "f4")
     for it in cat.search(collections=["esa-worldcover"], bbox=wgs_bounds).items():
@@ -207,48 +230,61 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
             mang = np.maximum(mang, d)
     keepout = ndimage.binary_dilation(plot, iterations=5)
     M = (mang >= 0.5) & ~keepout
-    bare = (mang < 0.05) & ~np.isnan(F)
-    lab, npatch = ndimage.label(M)
-    ref_vals, ref_w = [], []
-    for k, sl in enumerate(ndimage.find_objects(lab), 1):
-        patch = np.zeros_like(M)
-        patch[sl] = lab[sl] == k
-        if patch.sum() < 4:
-            continue
-        ring = ndimage.binary_dilation(patch, iterations=2) & ~patch & bare & ~keepout
-        if ring.sum() >= 8:
-            ref_vals.append(float(np.median(F[ring])))
-            ref_w.append(int(patch.sum()))
-    site_vals = F[plot & ~np.isnan(F)]
-    site_F = float(np.median(site_vals))
-    site_iqr = [float(np.percentile(site_vals, 25)), float(np.percentile(site_vals, 75))]
+    bare = mang < 0.05
+    plot_mangrove_pct = round(float(mang[plot].mean()) * 100, 1)
 
+    def pre_scene(it):
+        try:
+            scl = _read(it.assets["SCL"].href, bounds, n, Resampling.nearest)
+            clear = np.isin(scl, CLEAR)
+            if clear[plot].mean() < 0.8:
+                return None     # skip the two band reads on cloudy passes
+            g = _read(it.assets["B03"].href, bounds, n, Resampling.average).astype("f4")
+            sw = _read(it.assets["B11"].href, bounds, n, Resampling.nearest).astype("f4")
+            clear &= (g > 0) & (sw > 0)
+            if clear[plot].mean() < 0.8:
+                return None
+            wet = clear & ((g - sw) / (g + sw + 1e-6) > wet_threshold)
+            return clear, wet
+        except Exception:
+            return None
+
+    wetc = np.zeros((n, n), "u2")
+    valc = np.zeros((n, n), "u2")
+    used = done = 0
+    min_valid = lambda: max(8, min(MIN_PRE_SCENES, used // 2))
+    progress(stage="flooding", done=0, total=len(pre))
+    with ThreadPoolExecutor(THREADS) as ex:
+        for r in ex.map(pre_scene, pre):
+            done += 1
+            if r is not None:
+                valc += r[0]
+                wetc += r[1]
+                used += 1
+            if done % 15 == 0 and used >= 10 and done < len(pre):
+                Fp = np.where(valc >= min_valid(), wetc / np.maximum(valc, 1), np.nan)
+                progress(stage="flooding", done=done, total=len(pre), partial=dict(_reference(Fp, plot, M, bare, keepout) or {}, passes_used=used))
+            else:
+                progress(stage="flooding", done=done, total=len(pre))
+    if used < MIN_PRE_SCENES:
+        raise ValueError(f"Only {used} clear passes over the plot before planting; at least {MIN_PRE_SCENES} are needed.")
+    F = np.where(valc >= MIN_PRE_SCENES, wetc / np.maximum(valc, 1), np.nan)
+    bare = bare & ~np.isnan(F)
+
+    ref = _reference(F, plot, M, bare, keepout)
     result = dict(
         mode="planned" if future else "backcast", window_end=end_d.isoformat(),
-        tile=tile, passes_searched=len(pre), passes_used=used, pre_start=start, planted=planted,
+        tile=tile, passes_searched=len(pre_all), passes_used=used, pre_start=start, planted=planted,
         wet_threshold=wet_threshold, plot_pixels=int(plot.sum()), plot_ha=round(plot.sum() * RES * RES / 1e4, 2),
-        site_F=site_F, site_iqr=site_iqr, reference_patches=len(ref_vals),
-        reference_ha=round(sum(ref_w) * RES * RES / 1e4, 1),
-    )
-
-    if len(ref_vals) >= 3:
-        v, w = np.array(ref_vals), np.array(ref_w, "f8")
-        o = np.argsort(v)
-        c = np.cumsum(w[o]) / w.sum()
-        lo, hi = float(v[o][np.searchsorted(c, 0.25)]), float(v[o][np.searchsorted(c, 0.75)])
-        result["reference_band"] = [lo, hi]
-        if site_F > hi + TOL:
-            verdict = "too_wet"
-        elif site_F < lo - TOL:
-            verdict = "too_dry"
-        else:
-            verdict = "in_band"
+        plot_mangrove_pct=plot_mangrove_pct, **ref)
+    move = None
+    if ref["reference_band"]:
+        lo, hi = ref["reference_band"]
         # Nearest bare ground (within 1.5 km) whose flooding falls inside the reference band
         cand = bare & (F >= lo) & (F <= hi) & ~ndimage.binary_dilation(plot, iterations=1)
         yy, xx = np.nonzero(plot)
         cy, cx = yy.mean(), xx.mean()
         cy_c, cx_c = np.nonzero(cand)
-        move = None
         if cy_c.size:
             d = np.hypot(cy_c - cy, cx_c - cx) * RES
             i = int(np.argmin(d))
@@ -258,15 +294,15 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
                 ll = transform_geom(crs, "EPSG:4326", {"type": "Point", "coordinates": [px, py]})["coordinates"]
                 move = dict(distance_m=int(round(float(d[i]), -1)), direction=_bearing(cy - ty, tx - cx),
                             lon=ll[0], lat=ll[1], F=float(F[ty, tx]))
-        result.update(verdict=verdict, move=move)
-    else:
-        result.update(verdict="no_reference", reference_band=None, move=None)
+    result["move"] = move
 
-    # After planting: monthly NDVI on the plot and on the reference stands
+    # Greenness: the last 6 months before, and every other month after planting (max 30 passes)
+    progress(stage="greenness", done=0, total=0, partial=dict(result))
     post = [] if future else _search(cat, [centre[0] - 0.001, centre[1] - 0.001, centre[0] + 0.001, centre[1] + 0.001],
                                      planted_d.isoformat(), today.isoformat(), 15)
     post = _one_per_month([i for i in post if _tile_of(i) == tile])
-    pre_ndvi_items = _one_per_month(pre)[-6:]
+    post = _even(post[::2] if len(post) > 30 else post, 30)
+    pre_ndvi_items = _one_per_month(pre_all)[-6:]
     ref_mask = M
 
     def ndvi_scene(it):
@@ -279,17 +315,17 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
                 return None
             nd = (nir - r) / (nir + r + 1e-6)
             refv = float(np.median(nd[ref_mask & ok])) if (ref_mask & ok).sum() > 10 else None
-            return it.id.split("_")[2][:8], float(np.median(nd[plot & ok])), refv
+            return it.id.split("_")[2][:8], float(np.median(nd[plot & ok])), refv, float((nd[plot & ok] >= 0.2).mean() * 100)
         except Exception:
             return None
 
-    with ThreadPoolExecutor(8) as ex:
+    with ThreadPoolExecutor(THREADS) as ex:
         before = [r for r in ex.map(ndvi_scene, pre_ndvi_items) if r]
         after = [r for r in ex.map(ndvi_scene, post) if r]
-    series = [dict(date=d, plot=p, reference=r) for d, p, r in before + after]
+    series = [dict(date=d, plot=p, reference=r, cover=c) for d, p, r, c in before + after]
     result["ndvi"] = series
-    base = np.median([p for _, p, _ in before]) if before else None
-    recent = np.median([p for _, p, _ in after[-6:]]) if len(after) >= 3 else None
+    base = np.median([p for _, p, _, _ in before]) if before else None
+    recent = np.median([p for _, p, _, _ in after[-6:]]) if len(after) >= 3 else None
     if base is not None and recent is not None:
         gain = float(recent - base)
         result["ndvi_baseline"] = float(base)
@@ -305,7 +341,12 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
     else:
         result["canopy_seen"] = "unknown"
     result["years_since_planting"] = None if future else round((today - planted_d).days / 365.25, 1)
+    # Current green cover on the plot (latest clear pass): share of pixels with NDVI >= 0.2
+    last = sorted(before + after)[-3:]
+    result["green_cover_pct"] = round(float(np.median([c for *_, c in last])), 1) if last else None
+    result["green_cover_date"] = last[-1][0] if last else None
 
     img, img_bounds = _png_overlay(F, plot, M, tr, crs, n)
     result["overlay"] = dict(url=img, bounds=img_bounds)
+    result["seconds"] = round(time.time() - t0)
     return result

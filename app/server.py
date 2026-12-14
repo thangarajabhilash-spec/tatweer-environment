@@ -25,6 +25,7 @@ STATIC = ROOT / "static"
 CACHE = ROOT.parent / "data" / "backcast" / "assessments"
 CACHE.mkdir(parents=True, exist_ok=True)
 JOBS: dict[str, threading.Thread] = {}
+PROGRESS: dict[str, dict] = {}   # plot id -> {stage, done, total, partial}
 FB_FIELDS = ["saved_at", "project", "plot", "planting_date", "plot_ha", "verdict", "site_F", "reference_band",
              "risk_score", "canopy_seen", "tester_name", "tester_role", "outcome", "agrees", "useful_fix", "notes"]
 
@@ -57,7 +58,17 @@ def plot_view(plot, with_overlay=True):
     r = risks.evaluate(a, plot, risk_config(), plot.get("checklist"))
     if a and not with_overlay:
         a = {k: v for k, v in a.items() if k not in ("overlay", "ndvi")}
-    return dict(plot, assessment=a, risk=r)
+    return dict(plot, assessment=a, risk=r, progress=PROGRESS.get(plot["id"]) if plot.get("assessment_status") == "running" else None,
+                typical_seconds=typical_seconds())
+
+
+RUN_SECONDS: list[int] = []
+
+
+def typical_seconds():
+    """Median run time of fresh assessments since start-up, for an honest wait estimate."""
+    xs = sorted(RUN_SECONDS[-20:])
+    return xs[len(xs) // 2] if xs else 180
 
 
 def run_assessment(plot_id):
@@ -66,8 +77,15 @@ def run_assessment(plot_id):
     f = CACHE / f"{key}.json"
     try:
         if not f.exists():
-            res = assess(plot["polygon"], plot["planting_date"])
+            def progress(**k):
+                cur = PROGRESS.setdefault(plot_id, {})
+                part = k.pop("partial", None)
+                cur.update(k)
+                if part:
+                    cur["partial"] = {x: y for x, y in part.items() if x not in ("overlay", "ndvi")}
+            res = assess(plot["polygon"], plot["planting_date"], progress=progress)
             res.update(id=key, polygon=plot["polygon"])
+            RUN_SECONDS.append(res["seconds"])
             f.write_text(json.dumps(res))
         store.update("plots", plot_id, assessment_status="done", assessment_key=key, assessment_error=None,
                      assessed_at=time.strftime("%Y-%m-%d %H:%M"))
@@ -76,6 +94,7 @@ def run_assessment(plot_id):
         store.update("plots", plot_id, assessment_status="error", assessment_error=str(e))
     finally:
         JOBS.pop(plot_id, None)
+        PROGRESS.pop(plot_id, None)
 
 
 def project_view(p, full=False):
@@ -109,6 +128,11 @@ def new_plot(project_id, name, ring, source, planting_date=None, sapling_age_mon
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(STATIC), **k)
+
+    def end_headers(self):
+        if not self.path.startswith("/api/"):
+            self.send_header("Cache-Control", "no-cache")   # always revalidate the app files
+        super().end_headers()
 
     def log_message(self, fmt, *args):
         if args and "/api/" in str(args[0]):
@@ -165,6 +189,13 @@ class Handler(SimpleHTTPRequestHandler):
     # ---- API ----
     def _api(self, m, p):
         S = self._send
+        if p == ["jobs"]:
+            out = []
+            for x in store.all("plots"):
+                if x.get("assessment_status") == "running":
+                    out.append(dict(id=x["id"], project_id=x["project_id"], name=x["name"], started=x.get("assessment_started"),
+                                    progress=PROGRESS.get(x["id"])))
+            return S(200, dict(running=out, typical_seconds=typical_seconds()))
         if p == ["summary"]:
             projects = [project_view(x) for x in store.all("projects")]
             fb = store.all("feedback")

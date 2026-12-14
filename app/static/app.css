@@ -23,7 +23,7 @@ body {
   font-size: 15px; line-height: 1.5; display: grid; grid-template-columns: 188px 1fr; height: 100vh;
 }
 a { color: var(--accent); }
-.num, table, .fig b, svg { font-variant-numeric: tabular-nums; }
+.num, td.num, .fig b, svg { font-variant-numeric: tabular-nums; }
 
 /* Side nav */
 .side { background: var(--ink); color: #dfe6e3; display: flex; flex-direction: column; padding: 22px 12px; gap: 2px; }
@@ -186,3 +186,34 @@ dialog::backdrop { background: rgba(23, 38, 42, .35); }
   .fig { border-left: 0; border-top: 1px solid var(--rule); }
   .stages { grid-template-columns: 1fr; }
 }
+
+/* Running assessments in the side nav */
+.side .jobs { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; }
+.side .jobs ~ .bottom { margin-top: 0; }
+.side .jobs a { display: block; font-size: 12.5px; line-height: 1.35; color: #c9d4d1; padding: 8px 12px; border-radius: var(--r); background: rgba(255,255,255,.06); font-weight: 400; }
+.side .jobs a b { display: block; color: #fff; font-weight: 600; font-size: 13px; }
+.mini { display: block; height: 3px; margin-top: 6px; background: rgba(255,255,255,.15); border-radius: 2px; overflow: hidden; }
+.mini i { display: block; height: 100%; background: #8fc3c9; transition: width .6s ease; }
+.bar.det i { animation: none; transition: width .6s ease; }
+
+/* Completion notices: stay until dismissed */
+.notices { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 2000; }
+.notice { display: flex; align-items: center; gap: 12px; background: var(--ink); color: #fff; padding: 10px 10px 10px 16px; border-radius: var(--r); font-size: 14px; max-width: 420px; box-shadow: 0 6px 20px rgba(23,38,42,.25); }
+.notice a { color: #8fc3c9; font-weight: 600; }
+.notice .x { background: none; border: 0; color: #c9d4d1; font-size: 18px; padding: 0 6px; cursor: pointer; }
+
+/* Provisional result while a check runs */
+.provisional { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--rule); }
+.provisional .verdict { font-size: 17px; opacity: .85; }
+
+/* Collapsible groups on the plot page */
+details.walk { margin-top: 14px; }
+details.walk > summary { cursor: pointer; font-weight: 600; display: flex; align-items: baseline; padding: 6px 0; list-style: none; }
+details.walk > summary::before { content: "▸"; margin-right: 8px; color: var(--muted); }
+details.walk[open] > summary::before { content: "▾"; }
+details.walk > summary::-webkit-details-marker { display: none; }
+button.small { padding: 4px 10px; font-size: 13px; margin-top: 8px; }
+.mtable td { vertical-align: top; font-size: 14px; }
+.mtable tr.sel td { background: #e3ece9; }
+.mtable .chip { margin-top: 8px; display: inline-block; }
+details.walk > summary .hint { margin-left: auto !important; font-weight: 400; }
