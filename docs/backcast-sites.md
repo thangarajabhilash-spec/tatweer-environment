@@ -38,3 +38,20 @@ Machine-readable version: `data/backcast/candidate_sites.json` (same 20 sites, s
 - **No published Abu Dhabi plot list.** We found no published plot list for Ras Ghurab, Bu Syayeef, Saadiyat, the Al Nouf 5-millionth seedling (Jan 2026, too recent) or the ADNOC/Distant Imagery 2023+ programme. Marawah and Jubail appear only as named sites in the Ghars Al Emarat release.
 - **Gujarat audit data is the richest labelled source we found.** CAG and GUIDE graded 67 sites as Good / Average / Poor and measured shortfalls by GIS at 45 sites. The site coordinates exist (GEC, GUIDE, BISAG) but are not published. Getting them would need a request to GEC or an RTI request.
 - **"Thrived" labels for Khor Al Yeefrah and the Devi estuary are NGO claims.** For Khor Al Yeefrah, our attribution of the 92% figure to this lagoon is an inference.
+
+## Real sites in the app, 15 December 2026
+
+`data/real_sites.json` holds eight past plantings with sources. Outlines are our estimates. `scripts/build_real_sites.py` packs those with a finished assessment into a loadable file.
+
+| Site | Flooding result |
+|---|---|
+| Jubail Island | Matches nearby stands, close call. No survival figure published |
+| Mirfa lagoon | No verdict: too few stands within 10 km |
+| Pakhiralay, west of the ghat | No verdict: already green before planting |
+| Pakhiralay, neighbouring stretch | No verdict: stands hemmed in by land |
+| Gobardhanpur | No verdict: stands hemmed in by land |
+| Kishorinagar; Minicoy (two sites) | Not run: 16, 1 and 6 clear passes, 20 needed |
+
+What changed: stand readings used to include farmland and forest behind embankments. Gobardhanpur came out "too wet" although mangroves now cover the outlined ground. Forest, farmland and buildings are now left out, and no verdict is given when more than 15% of the stands' edge is on such land (0-2% at eight Abu Dhabi plots, 29-85% at three in the Sundarbans). The 15% limit comes from these 11 plots only. No Abu Dhabi verdict changed.
+
+Known gap: the Sentinel-2 cloud mask labels the bright sand of the Mubarraz causeway as cloud, so plots there cannot be assessed.

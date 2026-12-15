@@ -53,6 +53,17 @@ def _in_gulf(lon, lat):
     return 47 <= lon <= 60 and 21 <= lat <= 31
 
 
+def why_no_verdict(a):
+    """One sentence on why an assessment could not judge flooding."""
+    r = a.get("no_verdict_reason")
+    if r == "land_edge":
+        return (f"The mangroves nearby are hemmed in by farmland or forest along {a['land_edge_pct']}% of their edge, "
+                "so satellite images cannot show how often they flood.")
+    if r == "canopy":
+        return "The plot was already green before planting, and leaves hide the water."
+    return f"Too few mapped mangrove stands within {a.get('search_km', 3)} km give a local reference."
+
+
 def evaluate(assessment: dict | None, plot: dict, config: dict, checklist: dict | None = None):
     """Return list of {key, name, source, status, reason, enabled, weight} and the weighted score."""
     checklist = checklist or {}
@@ -87,7 +98,7 @@ def evaluate(assessment: dict | None, plot: dict, config: dict, checklist: dict 
         else:
             add("tidal_flooding", "ok", f"Wet on {pct(F)} of passes; {rng}.")
     else:
-        add("tidal_flooding", "unknown", f"Wet on {pct(F)} of passes; no natural stand within 3 km to compare with.")
+        add("tidal_flooding", "unknown", f"Wet on {pct(F)} of passes. {why_no_verdict(a)}")
 
     # Sapling age against flooding
     age = plot.get("sapling_age_months")

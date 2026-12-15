@@ -6,8 +6,9 @@ Uses only free, open data (Microsoft Planetary Computer, no account):
 
 Method (reference-site hydroperiod, after Glamore et al. 2021, PLOS ONE):
   the plot's share of clear passes in which it was wet is compared with the same measure around
-  nearby mangrove stands. Canopy hides water, so a stand's setting is measured on the bare ground
-  within 40 m of it.
+  nearby mangrove stands. Canopy hides water, so a stand's setting is measured on the open ground
+  within 40 m of it, leaving out forest, farmland and buildings. A plot that was already under canopy
+  before planting gets no verdict for the same reason.
 """
 from __future__ import annotations
 
@@ -44,7 +45,11 @@ os.environ.setdefault("GDAL_HTTP_MERGE_CONSECUTIVE_RANGES", "YES")
 os.environ.setdefault("GDAL_INGESTED_BYTES_AT_OPEN", "32768")
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1"
 RES = 20.0            # metres; B11 is native 20 m
-BUFFER_M = 3000       # search radius for reference stands
+BUFFERS_M = [3000, 6000, 10000]   # search radius for reference stands; widened only when there are too few
+LAND = [10, 40, 50]   # WorldCover tree cover, cropland, built-up: ground the tide does not reach, often behind an embankment
+MAX_LAND_EDGE = 0.15  # above this share of stand edge on LAND, the stands' flooding cannot be read and no verdict is given.
+                      # Seen so far: 0-2% at eight Abu Dhabi plots, 29-85% at three in the Sundarbans. Not tested elsewhere.
+CANOPY_NDVI = 0.35    # above this before planting, leaves hide the water and the plot's flooding cannot be read
 CLEAR = [4, 5, 6, 7]  # SCL: vegetation, bare, water, unclassified
 WET_THRESHOLD = 0.2   # MNDWI > 0.2 = standing water; 0.0 also flags damp mud (see data/mirfa/ktp40_*.json)
 TOL = 0.05            # tolerance either side of the reference band
@@ -181,14 +186,14 @@ def _tile_of(item):
     return item.id.split("_")[4]
 
 
-def _grid(polygon_lonlat, crs):
-    """A 20 m grid in the scene CRS covering the plot plus BUFFER_M."""
+def _grid(polygon_lonlat, crs, buffer_m=BUFFERS_M[0]):
+    """A 20 m grid in the scene CRS covering the plot plus buffer_m."""
     geom = {"type": "Polygon", "coordinates": [polygon_lonlat]}
     g = transform_geom("EPSG:4326", crs, geom)
     xs = [p[0] for p in g["coordinates"][0]]
     ys = [p[1] for p in g["coordinates"][0]]
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-    half = max(max(xs) - min(xs), max(ys) - min(ys)) / 2 + BUFFER_M
+    half = max(max(xs) - min(xs), max(ys) - min(ys)) / 2 + buffer_m
     left, top = math.floor((cx - half) / RES) * RES, math.ceil((cy + half) / RES) * RES
     n = int(math.ceil(2 * half / RES))
     tr = from_origin(left, top, RES, RES)
@@ -285,19 +290,25 @@ def _even(items, k):
     return [items[i] for i in sorted(set(idx))]
 
 
-def _reference(F, plot, M, bare, keepout):
-    """Median flooding on the bare ring around each nearby stand, area-weighted band, verdict and move."""
+def _rings(M, bare, keepout):
+    """(stand size, ring of open ground within 40 m) for every stand with enough open ground to read."""
     lab, _ = ndimage.label(M)
-    ref_vals, ref_w = [], []
     for k, sl in enumerate(ndimage.find_objects(lab), 1):
-        patch = np.zeros_like(M)
-        patch[sl] = lab[sl] == k
+        sl = tuple(slice(max(a.start - 2, 0), a.stop + 2) for a in sl)
+        patch = lab[sl] == k
         if patch.sum() < 4:
             continue
-        ring = ndimage.binary_dilation(patch, iterations=2) & ~patch & bare & ~keepout & ~np.isnan(F)
+        ring = ndimage.binary_dilation(patch, iterations=2) & ~patch & bare[sl] & ~keepout[sl]
         if ring.sum() >= 8:
-            ref_vals.append(float(np.median(F[ring])))
-            ref_w.append(int(patch.sum()))
+            yield int(patch.sum()), sl, ring
+
+
+def _reference(F, plot, M, bare, keepout):
+    """Median flooding on the bare ring around each nearby stand, area-weighted band, verdict and move."""
+    ref_vals, ref_w = [], []
+    for size, sl, ring in _rings(M, bare & ~np.isnan(F), keepout):
+        ref_vals.append(float(np.median(F[sl][ring])))
+        ref_w.append(size)
     site_vals = F[plot & ~np.isnan(F)]
     if not site_vals.size:
         return None
@@ -305,7 +316,7 @@ def _reference(F, plot, M, bare, keepout):
                site_iqr=[float(np.percentile(site_vals, 25)), float(np.percentile(site_vals, 75))],
                reference_patches=len(ref_vals), reference_ha=round(sum(ref_w) * RES * RES / 1e4, 1))
     if len(ref_vals) < 3:
-        out.update(verdict="no_reference", reference_band=None, move=None)
+        out.update(verdict="no_reference", no_verdict_reason="stands", reference_band=None, move=None)
         return out
     v, w = np.array(ref_vals), np.array(ref_w, "f8")
     o = np.argsort(v)
@@ -314,6 +325,25 @@ def _reference(F, plot, M, bare, keepout):
     sf = out["site_F"]
     out.update(reference_band=[lo, hi], verdict="too_wet" if sf > hi + TOL else "too_dry" if sf < lo - TOL else "in_band")
     return out
+
+
+def _landcover(cat, tr, n, bounds, crs):
+    """Share of each grid cell that WorldCover 2021 maps as mangrove, and as LAND."""
+    wgs = transform_bounds(crs, "EPSG:4326", *bounds)
+    mang, land = np.zeros((n, n), "f4"), np.zeros((n, n), "f4")
+    for it in cat.search(collections=["esa-worldcover"], bbox=wgs).items():
+        if "2021" not in it.id:
+            continue
+        with rasterio.open(it.assets["map"].href) as s:
+            w = from_bounds(*wgs, s.transform).round_offsets().round_lengths()
+            w = w.intersection(Window(0, 0, s.width, s.height))
+            cls = s.read(1, window=w)
+            for out, codes in ((mang, [95]), (land, LAND)):
+                d = np.zeros((n, n), "f4")
+                reproject(np.isin(cls, codes).astype("f4"), d, src_transform=s.window_transform(w), src_crs=s.crs,
+                          dst_transform=tr, dst_crs=crs, resampling=Resampling.average)
+                np.maximum(out, d, out=out)
+    return mang, land
 
 
 def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: float = WET_THRESHOLD, log=print,
@@ -341,47 +371,50 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
     pre = [it for k in range(6) for it in pre[k::6]]   # interleave, so an early answer already spans the two years
     with rasterio.open(pre[0].assets["SCL"].href) as s:
         crs, origin = s.crs, s.transform
-    tr, n, plot, bounds = _grid(polygon_lonlat, crs)
-    r0, c0 = int(round((origin.f - bounds[3]) / RES)), int(round((bounds[0] - origin.c) / RES))
     log(f"{len(pre)} of {len(pre_all)} passes on tile {tile}")
 
     # Reference stands first (one small read), so the map can show them while passes load
     progress(stage="stands", done=0, total=len(pre))
-    wgs_bounds = transform_bounds(crs, "EPSG:4326", *bounds)
-    mang = np.zeros((n, n), "f4")
-    for it in cat.search(collections=["esa-worldcover"], bbox=wgs_bounds).items():
-        if "2021" not in it.id:
-            continue
-        with rasterio.open(it.assets["map"].href) as s:
-            w = from_bounds(*wgs_bounds, s.transform).round_offsets().round_lengths()
-            w = w.intersection(rasterio.windows.Window(0, 0, s.width, s.height))
-            a = (s.read(1, window=w) == 95).astype("f4")
-            d = np.zeros((n, n), "f4")
-            reproject(a, d, src_transform=s.window_transform(w), src_crs=s.crs, dst_transform=tr, dst_crs=crs,
-                      resampling=Resampling.average)
-            mang = np.maximum(mang, d)
-    keepout = ndimage.binary_dilation(plot, iterations=5)
-    M = (mang >= 0.5) & ~keepout
-    bare = mang < 0.05
+    for buffer_m in BUFFERS_M:
+        tr, n, plot, bounds = _grid(polygon_lonlat, crs, buffer_m)
+        mang, land = _landcover(cat, tr, n, bounds, crs)
+        keepout = ndimage.binary_dilation(plot, iterations=5)
+        M = (mang >= 0.5) & ~keepout
+        bare = (mang < 0.05) & (land < 0.5)
+        if sum(1 for _ in _rings(M, bare, keepout)) >= 3:
+            break
+    r0, c0 = int(round((origin.f - bounds[3]) / RES)), int(round((bounds[0] - origin.c) / RES))
     plot_mangrove_pct = round(float(mang[plot].mean()) * 100, 1)
+    edge = ndimage.binary_dilation(M, iterations=2) & ~M
+    land_edge = float((land[edge] >= 0.5).mean()) if edge.any() else 0.0
 
     stop = threading.Event()
     need = _needed(plot, M, r0, c0, n)
+
+    failed = []
 
     def pre_scene(it):
         if stop.is_set():
             return None
         try:
-            clear = _mosaic(lambda y, x: _clear(it, y, x), r0, c0, n, need)
-            if clear[plot].mean() < 0.8:
-                return None     # skip the two band reads on cloudy passes
-            m = _mosaic(lambda y, x: _mndwi(it, y, x), r0, c0, n, need)
-            clear = clear & (m != -128)
-            if clear[plot].mean() < 0.8:
-                return None
-            return clear, clear & (m > wet_threshold * 100)
+            return read_pass(it)
         except Exception:
+            pass
+        try:
+            return read_pass(it)
+        except Exception:
+            failed.append(it.id)
             return None
+
+    def read_pass(it):
+        clear = _mosaic(lambda y, x: _clear(it, y, x), r0, c0, n, need)
+        if clear[plot].mean() < 0.8:
+            return None     # skip the two band reads on cloudy passes
+        m = _mosaic(lambda y, x: _mndwi(it, y, x), r0, c0, n, need)
+        clear = clear & (m != -128)
+        if clear[plot].mean() < 0.8:
+            return None
+        return clear, clear & (m > wet_threshold * 100)
 
     wetc = np.zeros((n, n), "u2")
     valc = np.zeros((n, n), "u2")
@@ -411,6 +444,8 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
         raise
     finally:
         ex.shutdown(wait=False, cancel_futures=True)
+    if used < MIN_PRE_SCENES and len(failed) > 2:
+        raise ValueError(f"{len(failed)} of {len(pre)} satellite passes did not download. Try again in a few minutes.")
     if used < MIN_PRE_SCENES:
         raise ValueError(f"Only {used} clear passes over the plot before planting; at least {MIN_PRE_SCENES} are needed.")
     F = np.where(valc >= MIN_PRE_SCENES, wetc / np.maximum(valc, 1), np.nan)
@@ -421,7 +456,10 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
         mode="planned" if future else "backcast", window_end=end_d.isoformat(),
         tile=tile, passes_searched=len(pre_all), passes_used=used, pre_start=start, planted=planted,
         wet_threshold=wet_threshold, plot_pixels=int(plot.sum()), plot_ha=round(plot.sum() * RES * RES / 1e4, 2),
-        plot_mangrove_pct=plot_mangrove_pct, stopped_early=stop.is_set(), **ref)
+        plot_mangrove_pct=plot_mangrove_pct, search_km=buffer_m // 1000, land_edge_pct=round(land_edge * 100), failed_passes=len(failed), stopped_early=stop.is_set(), **ref)
+    if ref["reference_band"] and land_edge > MAX_LAND_EDGE:
+        ref["reference_band"] = None
+        result.update(verdict="no_reference", no_verdict_reason="land_edge", reference_band=None)
     move = None
     if ref["reference_band"]:
         lo, hi = ref["reference_band"]
@@ -475,6 +513,8 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
     series = [dict(date=d, plot=p, reference=r, cover=c) for d, p, r, c in before + after]
     result["ndvi"] = series
     base = np.median([p for _, p, _, _ in before]) if before else None
+    if base is not None and base > CANOPY_NDVI:
+        result.update(verdict="no_reference", no_verdict_reason="canopy", reference_band=None, move=None, borderline=False)
     recent = np.median([p for _, p, _, _ in after[-6:]]) if len(after) >= 3 else None
     if base is not None and recent is not None:
         gain = float(recent - base)

@@ -76,7 +76,12 @@ const SOURCE = { satellite: "Satellite", rule: "Rule of thumb", checklist: "Chec
 const VERDICT = { too_wet: "Too wet", too_dry: "Too dry", in_band: "In band", no_reference: "No reference" };
 const VERDICT_LONG = {
   too_wet: "Too wet for mangroves here", too_dry: "Too dry for mangroves here",
-  in_band: "Flooding matches nearby natural stands", no_reference: "No natural stand within 3 km to compare with",
+  in_band: "Flooding matches nearby natural stands", no_reference: "Not enough to judge flooding here",
+};
+const WHY_NONE = {
+  stands: a => `Too few mapped mangrove stands within ${a.search_km || 3} km give a local reference.`,
+  land_edge: a => `The mangroves nearby are hemmed in by farmland or forest along ${a.land_edge_pct}% of their edge, so satellite images cannot show how often they flood.`,
+  canopy: () => "The plot was already green before planting. Leaves hide the water, so its flooding cannot be read from space.",
 };
 const PURPOSE = { permit: "Required by a permit or law", voluntary: "Voluntary", csr: "CSR or community planting", carbon: "For carbon credits" };
 const LEVEL_COLOR = { low: "#4fd07f", moderate: "#ff9d42", high: "#ff4f6d" };
@@ -157,7 +162,7 @@ function nextStep(x) {
   if (x.assessment_status !== "done" || !a) return "Run the assessment";
   if (a.verdict === "too_wet") return a.move ? `Move about ${a.move.distance_m} m ${a.move.direction}` : "Raise the bed or find higher ground";
   if (a.verdict === "too_dry") return a.move ? `Move about ${a.move.distance_m} m ${a.move.direction}, or dig a channel` : "Dig a feeder channel";
-  if (a.verdict === "no_reference") return "Compare with a known site by hand";
+  if (a.verdict === "no_reference") return "Measure flooding on site";
   const open = x.risk.risks.filter(k => k.enabled && k.source === "checklist" && k.status === "unknown").length;
   return open ? `Walk the site, ${open} checks open` : "Ready to plan planting";
 }
@@ -416,6 +421,14 @@ function runBox(x, j) {
       <div class="strip">${strip(part, true)}</div></div>` : ""}
     <p class="note">You can leave this page. Tidewise tells you when it is ready.</p>`;
 }
+// Plots built from published plantings carry site_info: how we placed them, and what was reported afterwards
+const siteNote = i => i ? `<div class="callout"><b>Real past planting. The outline is our estimate.</b><br>${esc(i.location_basis)}${i.date_basis ? `<br>${esc(i.date_basis)}` : ""}</div>` : "";
+const siteOutcome = i => i ? `<section><details class="walk"><summary>What was published about this planting</summary>
+  <p class="hint">Testing the tool? Give your own answer first, then open this.</p>
+  <p>${esc(i.outcome)}</p>
+  ${i.caution ? `<p class="callout">${esc(i.caution)}</p>` : ""}
+  <p class="note">Sources: ${i.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join(", ")}</p></details></section>` : "";
+
 async function viewPlot(pid, id) {
   const [p, x] = await Promise.all([api("projects/" + pid), api("plots/" + id)]);
   showMap(true);
@@ -449,6 +462,7 @@ async function viewPlot(pid, id) {
       <h1>${esc(x.name)}</h1>
       <p class="hint" style="margin:0">${meta}</p>
       ${a ? `<div class="actions"><a class="btn ghost" href="/api/plots/${x.id}/report" target="_blank" rel="noopener">Export plot report</a></div>` : ""}
+      ${siteNote(x.site_info)}
       ${statusBlock()}
     </header>
     ${a ? `
@@ -482,6 +496,7 @@ async function viewPlot(pid, id) {
       <div class="actions"><button id="t-save">Save feedback</button></div><div id="t-msg"></div></section>` : ""}
     ` : `<section><h2>${running ? "While the satellite check runs" : "From the site"}</h2>
       <p class="hint">Answer what you know from walking the site. These count toward the screening score.</p>${siteWalk(r, true, x.id)}</section>`}
+    ${siteOutcome(x.site_info)}
     ${fieldWalks(x)}
     <section><details class="walk" ${!x.planting_date ? "open" : ""}><summary>Plot details</summary>${plotFields(x)}
       <label class="check"><input type="checkbox" id="f-carbon" ${x.in_carbon_area !== false ? "checked" : ""} ${x.purpose === "permit" ? "disabled" : ""}> Include in carbon project area</label>
@@ -542,7 +557,7 @@ function fixText(a) {
   if (a.verdict === "too_wet") return `<strong>Plant further upshore</strong>` + (m ? `The nearest bare ground that floods like the natural stands (${pct(b[0])}–${pct(b[1])}) is about ${m.distance_m} m to the ${m.direction}, marked on the map.` : `No bare ground within 1.5 km floods like the natural stands. Raising the bed with sediment is the remaining option.`);
   if (a.verdict === "too_dry") return `<strong>Bring the tide in, or move toward it</strong>` + (m ? `The nearest bare ground that floods like the natural stands is about ${m.distance_m} m to the ${m.direction}, marked on the map. Or dig a feeder channel: ` : "No bare ground within 1.5 km floods like the natural stands. Digging a feeder channel is the remaining option: ") + `at Mubarraz Island, seedlings along excavated channels survived best (Erftemeijer et al. 2020).`;
   if (a.verdict === "in_band") return `<strong>Look beyond flooding</strong>Tidal exposure matches the natural stands, so it is unlikely to cause failure. Check substrate, wave exposure, sediment burial, barnacles and grazing.`;
-  return `<strong>Compare by hand</strong>No mapped mangrove stand within 3 km gives a local reference. The plot was wet on ${pct(a.site_F)} of clear passes.`;
+  return `<strong>Measure on site</strong>${(WHY_NONE[a.no_verdict_reason] || WHY_NONE.stands)(a)} A tide gauge or water-level logger on the plot would settle it.`;
 }
 function chart(a, planted) {
   const pts = (a.ndvi || []).filter(d => d.plot != null);
