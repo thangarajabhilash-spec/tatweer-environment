@@ -2,9 +2,9 @@
  "note": "Real past plantings. Places are named in the sources; every outline is drawn by us on satellite imagery and is an estimate.",
  "projects": [
   {
-   "name": "Past plantings: Abu Dhabi",
+   "name": "Abu Dhabi",
    "region": "Abu Dhabi",
-   "notes": "Real past plantings for testing. Outlines are our estimates.",
+   "notes": "Outlines are our estimates.",
    "sites": [
     {
      "slug": "jubail",
@@ -117,9 +117,9 @@
    ]
   },
   {
-   "name": "Past plantings: Sundarbans",
+   "name": "Sundarbans",
    "region": "West Bengal, India",
-   "notes": "Real past plantings for testing. Outlines are our estimates.",
+   "notes": "Outlines are our estimates.",
    "sites": [
     {
      "slug": "pakhi-west",
@@ -288,9 +288,9 @@
    ]
   },
   {
-   "name": "Past plantings: Andaman and Lakshadweep",
+   "name": "Andaman and Lakshadweep",
    "region": "Andaman and Lakshadweep, India",
-   "notes": "Real past plantings for testing. Outlines are our estimates.",
+   "notes": "Outlines are our estimates.",
    "sites": [
     {
      "slug": "kishorinagar",

@@ -175,7 +175,7 @@ const group = x => !x.assessment ? "todo" : { too_wet: "out", too_dry: "out", in
 const homeView = { group: "all", project: "" };   // filters survive opening a plot and coming back
 async function viewHome() {
   const ps = (await api("summary")).projects, all = ps.flatMap(p => p.plots.map(x => ({ ...x, project: p })));
-  const head = `<div class="titlebar"><h1>Plots</h1><div class="actions"><button class="ghost" onclick="quickBackcast()">Check a past planting</button><button onclick="newProject()">New project</button></div></div>`;
+  const head = `<div class="titlebar"><h1>Plots</h1><div class="actions"><button onclick="newProject()">New project</button></div></div>`;
   const empty = ps.filter(p => !p.plots.length), links = empty.map(p => `<a href="#/projects/${p.id}">${esc(p.name)}</a>`).join(", ");
   if (!all.length) return page(head + `<p>${empty.length ? `No plots yet. Open a project to draw one: ${links}.` : "No plots yet. Create a project, then draw a plot on its map."}</p>`);
   const rank = x => x.assessment_status === "running" ? 0 : x.assessment_status === "error" ? 1 : group(x) === "out" ? 2 : x.risk.level === "high" ? 3 : !x.assessment ? 4 : x.risk.level === "moderate" ? 5 : 6;
@@ -223,23 +223,16 @@ async function newProject(opts = {}) {
     d.remove();
   });
 }
-async function quickBackcast() {
-  const ps = await api("projects");
-  let p = ps.find(x => x.name === "Backcast reviews");
-  if (!p) p = await api("projects", { method: "POST", body: { name: "Backcast reviews", region: "Abu Dhabi", notes: "Past plantings checked with experts." } });
-  sessionStorage.setItem("startDraw", "backcast");
-  location.hash = `#/projects/${p.id}`;
-}
 
 /* ---------- Projects list ---------- */
 async function viewProjects() {
   const ps = await api("projects");
   if (!ps.length) return page(`<h1>Projects</h1><p class="lede">No projects yet. Create a project, draw a planting block, and get a tidal flooding check in a few minutes.</p>
-    <div class="actions"><button onclick="newProject()">New project</button><button class="ghost" onclick="quickBackcast()">Check a past planting</button></div>`);
+    <div class="actions"><button onclick="newProject()">New project</button></div>`);
   const order = ["high", "moderate", "low"];
   page(`<div style="display:flex;justify-content:space-between;align-items:flex-start">
       <div><h1>Projects</h1><p class="lede">Each project holds the plots you plan to plant or have planted.</p></div>
-      <div class="actions" style="margin:0;align-items:center"><a href="javascript:quickBackcast()" style="font-size:14px">Check a past planting</a><button onclick="newProject()">New project</button></div></div>
+      <div class="actions" style="margin:0;align-items:center"><button onclick="newProject()">New project</button></div></div>
     <table><thead><tr><th>Name</th><th>Region</th><th class="num">Plots</th><th class="num">Area</th><th>Highest risk</th><th>Carbon</th></tr></thead><tbody>
     ${ps.map(p => {
       const lv = order.find(l => p.plots.some(x => x.risk.level === l));
@@ -268,7 +261,6 @@ function drawPlots(plots, activeId, onClick) {
 async function viewProject(id) {
   const p = await api("projects/" + id);
   showMap(true);
-  const backcastStart = sessionStorage.getItem("startDraw"); sessionStorage.removeItem("startDraw");
   const render = () => {
     const running = p.plots.some(x => x.assessment_status === "running");
     $("#panel").innerHTML = `
@@ -302,7 +294,7 @@ async function viewProject(id) {
       await api("projects/" + p.id, { method: "PATCH", body: { carbon: p.carbon } }); render();
     });
     $$(".plots li").forEach(li => li.onclick = () => location.hash = `#/projects/${p.id}/plots/${li.dataset.id}`);
-    $("#draw").onclick = () => startDraw(p, false);
+    $("#draw").onclick = () => startDraw(p);
     $("#imp").onclick = () => $("#file").click();
     $("#file").onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
@@ -320,15 +312,14 @@ async function viewProject(id) {
   render();
   const polys = drawPlots(p.plots, null, x => location.hash = `#/projects/${p.id}/plots/${x.id}`);
   if (polys.length) fit(L.featureGroup(polys).getBounds().pad(0.3)); else map.setView([24.22, 53.98], 10);
-  if (backcastStart) startDraw(p, true);
   JOBS.hooks.add(now => now.forEach((j, jid) => { const el = $(`[data-job="${jid}"]`); if (el) { const l = jobLine(j); el.textContent = l.count ? "Measuring," + l.count : l.stage; } }));
 }
 
-function startDraw(p, backcast) {
+function startDraw(p) {
   draw = { pts: [], line: null };
   const panel = $("#panel");
   panel.innerHTML = `<header><div class="crumb"><a href="#/projects/${p.id}">${esc(p.name)}</a></div><h1>Draw a plot</h1>
-    <p class="hint" style="margin:0">${backcast ? "Draw a past planting you know. We read only the satellite passes from before it was planted." : "Click the map to place the corners of the planting block."}</p></header>
+    <p class="hint" style="margin:0">Click the map to place the corners of the planting block.</p></header>
     <section><p id="dinfo">No corners yet.</p><div class="actions"><button id="dclose" disabled>Close plot</button><button class="ghost" id="dcancel">Cancel</button></div></section>`;
   draw.onChange = pts => {
     $("#dinfo").textContent = `${pts.length} corner${pts.length > 1 ? "s" : ""} placed${pts.length > 2 ? `, ${areaHa(pts).toFixed(1)} ha` : ""}.`;
@@ -338,13 +329,13 @@ function startDraw(p, backcast) {
   $("#dclose").onclick = () => {
     const pts = draw.pts; if (draw.line) layers.removeLayer(draw.line); draw = null;
     L.polygon(pts, { color: "#fff", weight: 3, fill: false }).addTo(layers);
-    plotForm(p, pts, backcast);
+    plotForm(p, pts);
   };
 }
 
-function plotFields(x = {}, backcast = false) {
+function plotFields(x = {}) {
   return `<label for="f-name">Plot name</label><input id="f-name" value="${esc(x.name || "")}" placeholder="e.g. North block">
-    <div class="row"><div><label for="f-date">Planting date</label><input id="f-date" type="date" value="${esc(x.planting_date || "")}" ${backcast ? `max="${today()}"` : ""}></div>
+    <div class="row"><div><label for="f-date">Planting date</label><input id="f-date" type="date" value="${esc(x.planting_date || "")}"></div>
     <div><label for="f-age">Sapling age at planting (months)</label><input id="f-age" type="number" min="0" max="60" value="${x.sapling_age_months ?? ""}">
     <p class="note" style="margin:4px 0 0">0 for propagules planted directly.</p></div></div>
     <label for="f-count">Number of saplings</label><input id="f-count" type="number" min="0" step="1" inputmode="numeric" data-ha="${x.area_ha || ""}" value="${x.sapling_count ?? ""}" placeholder="e.g. 25000">
@@ -366,10 +357,10 @@ function watchMode() {
   };
   $("#f-count").addEventListener("input", dens); dens();
 }
-function plotForm(p, pts, backcast) {
+function plotForm(p, pts) {
   $("#panel").innerHTML = `<header><div class="crumb"><a href="#/projects/${p.id}">${esc(p.name)}</a></div><h1>New plot</h1>
     <p class="hint" style="margin:0">${areaHa(pts).toFixed(1)} ha, ${pts.length} corners.</p></header>
-    <section>${plotFields({ area_ha: areaHa(pts) }, backcast)}<p class="err" id="f-err"></p>
+    <section>${plotFields({ area_ha: areaHa(pts) })}<p class="err" id="f-err"></p>
     <div class="actions"><button id="f-run">Save and run assessment</button><button class="ghost" id="f-save">Save without running</button><button class="ghost" id="f-cancel">Cancel</button></div></section>`;
   watchMode();
   const shape = pts.map(q => [+q.lng.toFixed(6), +q.lat.toFixed(6)]); shape.push(shape[0]);
@@ -422,7 +413,7 @@ function runBox(x, j) {
     <p class="note">You can leave this page. Tidewise tells you when it is ready.</p>`;
 }
 // Plots built from published plantings carry site_info: how we placed them, and what was reported afterwards
-const siteNote = i => i ? `<div class="callout"><b>Real past planting. The outline is our estimate.</b><br>${esc(i.location_basis)}${i.date_basis ? `<br>${esc(i.date_basis)}` : ""}</div>` : "";
+const siteNote = i => i ? `<div class="callout"><b>The outline is our estimate.</b><br>${esc(i.location_basis)}${i.date_basis ? `<br>${esc(i.date_basis)}` : ""}</div>` : "";
 const siteOutcome = i => i ? `<section><details class="walk"><summary>What was published about this planting</summary>
   <p class="hint">Testing the tool? Give your own answer first, then open this.</p>
   <p>${esc(i.outcome)}</p>
@@ -486,7 +477,7 @@ async function viewPlot(pid, id) {
       <p class="hint" style="margin-top:8px">${{ visible: "Canopy is visible from space.", faint: "A faint gain in greenness, possibly young plants.", none: "No canopy visible from space.", unknown: "Not enough clear passes after planting to say." }[a.canopy_seen]}</p>
       <p class="note">Young seedlings are smaller than a 10–20 m satellite pixel, so a bare-looking record in the first few years is not proof of failure.</p></section>
     <section id="fbsec"><h2>What actually happened</h2>
-      ${fb.length ? `<p class="hint">${fb.length} review${fb.length > 1 ? "s" : ""} saved: ${fb.map(f => `${esc(f.tester_name || "Anonymous")} (${esc(f.outcome)}, verdict ${esc(f.agrees).toLowerCase()})`).join("; ")}.</p>` : `<p class="hint">Your answer is the test. It is saved with this backcast so we can score the tool.</p>`}
+      ${fb.length ? `<p class="hint">${fb.length} review${fb.length > 1 ? "s" : ""} saved: ${fb.map(f => `${esc(f.tester_name || "Anonymous")} (${esc(f.outcome)}, verdict ${esc(f.agrees).toLowerCase()})`).join("; ")}.</p>` : `<p class="hint">Your answer is the test. It is saved with this plot so we can score the tool.</p>`}
       <div class="row"><div><label for="t-name">Your name</label><input id="t-name"></div>
       <div><label for="t-role">Your role</label><select id="t-role"><option>Mangrove scientist</option><option>Restoration practitioner</option><option>Planting contractor</option><option>Government or regulator</option><option>Carbon project developer</option><option>Other</option></select></div></div>
       <label for="t-out">How did the planting do?</label><select id="t-out"><option value="">Choose one</option><option>Thrived</option><option>Partly survived</option><option>Failed</option><option>Don't know</option></select>
@@ -824,7 +815,7 @@ async function viewSettings(tab = "risks") {
   if (tab === "feedback") {
     const rows = await api("feedback"), s = await api("summary");
     page(`<h1>Settings</h1>${tabs}
-      <p class="hint">${rows.length ? `Experts reviewed ${s.feedback.total} past planting${s.feedback.total > 1 ? "s" : ""}. The verdict matched in ${s.feedback.yes}, partly in ${s.feedback.partly}, and missed in ${s.feedback.no}.` : "No expert reviews yet. Run a backcast on a past planting and ask someone who knows the site."}</p>
+      <p class="hint">${rows.length ? `Experts reviewed ${s.feedback.total} past planting${s.feedback.total > 1 ? "s" : ""}. The verdict matched in ${s.feedback.yes}, partly in ${s.feedback.partly}, and missed in ${s.feedback.no}.` : "No expert reviews yet. Assess a plot that is already planted and ask someone who knows the site."}</p>
       ${rows.length ? `<table><thead><tr><th>Site</th><th>Planted</th><th>Verdict</th><th>Outcome</th><th>Match</th><th>Reviewer</th><th>Notes</th><th>Date</th></tr></thead><tbody>
       ${rows.map(f => `<tr class="click" onclick="location.hash='#/projects/${f.project_id}/plots/${f.plot_id}'"><td>${esc(f.plot_name)}</td><td>${fmtDate(f.planting_date)}</td><td>${VERDICT[f.verdict] || "–"}</td><td>${esc(f.outcome)}</td><td>${esc(f.agrees)}</td><td>${esc(f.tester_role)}${f.tester_name ? ", " + esc(f.tester_name) : ""}</td><td>${esc(f.notes)}</td><td>${new Date(f.created * 1000).toLocaleDateString("en-GB")}</td></tr>`).join("")}</tbody></table>` : ""}
       <div class="actions"><a class="btn ghost" href="/api/feedback.csv">Download all feedback (CSV)</a></div>`);
