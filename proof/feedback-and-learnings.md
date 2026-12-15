@@ -11,7 +11,7 @@ Four people tested Tidewise on 15 December 2026, in recorded video calls of 11 t
 | Tester | Background | Connection to the team | Who used the app | Length |
 |---|---|---|---|---|
 | 1 | Ecologist. Three years in the Andaman Islands, including mangrove plot monitoring | **Close personal connection to the team lead** | A team member, with the tester directing and asking questions | 22 min |
-| 2 | Not recorded | **Colleague or contact of the team lead** | The tester | 11 min |
+| 2 | Product Designer | **Colleague or contact of the team lead** | The tester | 11 min |
 | 3 | Social worker. Four years in the Andaman Islands on waste, water and livelihoods. No mangrove planting experience | None before this | The tester | 26 min |
 | 4 | Five years in the development sector, about four on environmental work. Has worked in the Andaman Islands. Limited mangrove knowledge | None before this | The tester | 21 min |
 
