@@ -59,7 +59,7 @@ async function finished(j) {
   const x = await api("plots/" + j.id).catch(() => null);
   if (!x) return;
   track("assessment finished", { status: x.assessment_status, verdict: x.assessment?.verdict, seconds: x.assessment?.seconds });
-  notice(x.assessment_status === "done" ? `${x.name} is ready: ${VERDICT_LONG[x.assessment?.verdict] || "assessed"}.` : `${x.name}: the assessment did not finish.`,
+  notice(x.assessment_status === "done" ? `${x.name} is ready: ${VERDICT_LONG[x.assessment?.verdict] || "assessed"}.` : x.assessment_cloudy ? `${x.name}: too cloudy to judge.` : `${x.name}: the assessment did not finish.`,
     `#/projects/${x.project_id}/plots/${x.id}`);
   const h = location.hash;
   if (draw || $("#f-name")) return;   // never throw away a drawing or a half-filled form
@@ -209,7 +209,7 @@ function nextStep(x) {
   return open ? `Walk the site, ${open} checks open` : "Ready to plan planting";
 }
 const plotState = x => x.assessment_status === "running" ? `<span class="hint" data-job="${x.id}">Assessing</span>`
-  : x.assessment_status === "error" ? chip("high", "Failed") : x.assessment_status === "done" ? (x.risk.level ? chip(x.risk.level) : `<span class="chip none">Not scored</span>`) : chip(null);
+  : x.assessment_status === "error" ? (x.assessment_cloudy ? `<span class="chip none">Too cloudy</span>` : chip("high", "Failed")) : x.assessment_status === "done" ? (x.risk.level ? chip(x.risk.level) : `<span class="chip none">Not scored</span>`) : chip(null);
 const jobText = now => now.forEach((j, jid) => { const el = $(`[data-job="${jid}"]`); if (el) { const l = jobLine(j); el.textContent = l.count ? "Measuring," + l.count : l.stage; } });
 
 const RESULT = { too_wet: "Too wet", too_dry: "Too dry", in_band: "In range", low_edge: "Lower edge", high_edge: "Upper edge", no_reference: "No verdict" };
@@ -604,6 +604,7 @@ async function viewPlot(pid, id) {
   const statusBlock = () => {
     if (!x.planting_date) return `<p class="hint" style="margin-top:12px">Add a planting date to run the assessment. Use Edit plot.</p>`;
     if (running) return `<div id="runbox">${runBox(x, x.progress ? { progress: x.progress } : null)}</div>`;
+    if (x.assessment_status === "error" && x.assessment_cloudy) return `<div class="callout"><b>Too cloudy to judge from space.</b><br>${esc(x.assessment_error)} Running it again will not help. Measure flooding on site, or try a plot with clearer skies. Your plot is saved.</div>`;
     if (x.assessment_status === "error") return `<p class="err">The assessment did not finish: ${esc(x.assessment_error)} Your plot is saved.</p><div class="actions"><button id="run">Try again</button></div>`;
     if (!a) return `<div class="actions"><button id="run">Run assessment</button></div><p class="note">Takes about ${Math.max(1, Math.round((x.typical_seconds || 180) / 60))} minutes. You can keep working meanwhile.</p>`;
     return "";

@@ -43,7 +43,8 @@ A backcast checks a past planting using only images from before its planting dat
 | Gobardhanpur (G-Plot), Sundarbans | 1 Jul 2018 | Lower edge of the range, by tide: under water about 64% of the time | Too wet, then no verdict | About half the saplings survived, by the planters' own estimate |
 | Pakhiralay, west of the ghat, Sundarbans | 1 Aug 2020 | No verdict: already green before planting | Same | Washed away in March 2022 |
 | Pakhiralay, neighbouring stretch, Sundarbans | 1 Aug 2020 | No verdict: natural stands hemmed in by land, and no tide data | No verdict | Damaged by grazing |
-| Kishorinagar, and two sites on Minicoy | 2024 and 2025 | Not run: too few clear satellite passes | Same | No survival figure |
+| Kishorinagar, North Andaman | 10 Jul 2024 | No verdict: already green before planting | Not run: too few clear satellite passes | No survival figure |
+| Two sites on Minicoy | 5 Jun 2025 | Not run: too few clear satellite passes | Same | No survival figure |
 
 "By tide" means we compared the plot with rebuilt tide levels, because nearby natural mangroves could not be used. The limit we use is 56% of the time under water, measured at one Abu Dhabi site. Both plots read slightly past it but within our margin of error, so Tidewise says "lower edge" rather than "too wet". We added this after the first results, then ran all five sites again on fresh images and got the same results.
 

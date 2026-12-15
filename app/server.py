@@ -23,7 +23,7 @@ import geofiles  # noqa: E402
 import risks  # noqa: E402
 import species  # noqa: E402
 import store  # noqa: E402
-from assess import WET_THRESHOLD, assess  # noqa: E402
+from assess import WET_THRESHOLD, TooCloudy, assess  # noqa: E402
 
 ROOT = Path(__file__).parent
 STATIC = ROOT / "static"
@@ -129,7 +129,8 @@ def run_assessment(plot_id):
                      assessed_at=time.strftime("%Y-%m-%d %H:%M"))
     except Exception as e:
         traceback.print_exc()
-        store.update("plots", plot_id, assessment_status="error", assessment_error=str(e))
+        store.update("plots", plot_id, assessment_status="error", assessment_error=str(e),
+                     assessment_cloudy=isinstance(e, TooCloudy))
     finally:
         JOBS.pop(plot_id, None)
         PROGRESS.pop(plot_id, None)

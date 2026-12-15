@@ -302,6 +302,13 @@ MAX_CLOUD = 10        # scene-level cloud %, before the per-plot clear check
 THREADS = 10          # 24 and 40 were slower: download speed is the limit
 ENOUGH_STANDS = 12    # stop widening the search once this many natural stands are covered
 EARLY_MIN = 30        # never stop before this many clear passes
+EXTRA_CLOUD = 60      # when a plot has fewer than EARLY_MIN clear passes, cloudier scenes up to this % are checked too,
+                      # because the plot itself is often clear under them (Andaman Islands: 16 clear passes became 36)
+CLOUD_EDGE = 5        # in those scenes, pixels this close to cloud or shadow (5 x 20 m) are not trusted
+
+
+class TooCloudy(ValueError):
+    """Not enough clear passes: a limit of the site, not a fault, so running it again does not help."""
 
 
 def _even(items, k):
@@ -381,11 +388,12 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
     progress(stage="search", done=0, total=0)
     cat = _catalog()
 
-    pre = _search(cat, [centre[0] - 0.001, centre[1] - 0.001, centre[0] + 0.001, centre[1] + 0.001],
-                  start, end_d.isoformat(), MAX_CLOUD)
-    if not pre:
-        raise ValueError("No clear Sentinel-2 passes found in the two years before the planting date. "
-                         "Sentinel-2 coverage here starts in 2017.")
+    found = _search(cat, [centre[0] - 0.001, centre[1] - 0.001, centre[0] + 0.001, centre[1] + 0.001],
+                    start, end_d.isoformat(), EXTRA_CLOUD)
+    if not found:
+        raise TooCloudy("No usable Sentinel-2 passes found in the two years before the planting date. "
+                        "Sentinel-2 coverage here starts in 2017.")
+    pre = [i for i in found if i.properties["eo:cloud_cover"] < MAX_CLOUD] or found
     tile = _best_tile(pre, centre)
     pre_all = _one_per_date([i for i in pre if _tile_of(i) == tile])
     pre = _even(_spread(pre_all), MAX_PASSES)
@@ -411,35 +419,39 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
 
     stop = threading.Event()
     need = _needed(plot, M, r0, c0, n)
+    yy, xx = np.nonzero(plot)
+    under_plot = {(int((y + r0) // BLOCK), int((x + c0) // BLOCK)) for y, x in zip(yy, xx)}
 
-    failed = []
+    failed, good = [], []
 
-    def pre_scene(it):
+    def pre_scene(it, extra=False):
         if stop.is_set():
             return None
-        try:
-            return read_pass(it)
-        except Exception:
-            pass
-        try:
-            return read_pass(it)
-        except Exception:
-            failed.append(it.id)
-            return None
+        for _ in range(2):
+            try:
+                return read_pass(it, extra)
+            except Exception:
+                pass
+        failed.append(it.id)
+        return None
 
-    def read_pass(it):
+    def read_pass(it, extra):
+        if extra and _mosaic(lambda y, x: _clear(it, y, x), r0, c0, n, under_plot)[plot].mean() < 0.8:
+            return None     # most cloudy scenes end here, after one small read
         clear = _mosaic(lambda y, x: _clear(it, y, x), r0, c0, n, need)
+        if extra:
+            clear = ndimage.binary_erosion(clear, iterations=CLOUD_EDGE, border_value=1)
         if clear[plot].mean() < 0.8:
             return None     # skip the two band reads on cloudy passes
         m = _mosaic(lambda y, x: _mndwi(it, y, x), r0, c0, n, need)
         clear = clear & (m != -128)
         if clear[plot].mean() < 0.8:
             return None
-        return clear, clear & (m > wet_threshold * 100), it.datetime.replace(tzinfo=None)
+        return clear, clear & (m > wet_threshold * 100), it.datetime.replace(tzinfo=None), it
 
     wetc = np.zeros((n, n), "u2")
     valc = np.zeros((n, n), "u2")
-    used = done = 0
+    used = done = extra_used = 0
     last = None
     history = []        # time, and wet and clear on the plot's pixels, for the tide check
     progress(stage="flooding", done=0, total=len(pre))
@@ -451,6 +463,7 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
                 valc += r[0]
                 wetc += r[1]
                 history.append((r[2], r[1][plot], r[0][plot]))
+                good.append(r[3])
                 used += 1
             if done % 6 == 0 and used >= 10 and done < len(pre):
                 Fp = np.where(valc >= max(8, used // 2), wetc / np.maximum(valc, 1), np.nan)
@@ -462,6 +475,24 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
                 last = part["verdict"] if part else None
             else:
                 progress(stage="flooding", done=done, total=len(pre))
+        if not stop.is_set() and used < EARLY_MIN:
+            tried = {i.id for i in pre}
+            more = [i for i in _one_per_date([i for i in found if _tile_of(i) == tile]) if i.id not in tried]
+            more = [it for k in range(6) for it in more[k::6]]
+            total = len(pre) + len(more)
+            for k in range(0, len(more), THREADS):
+                for r in ex.map(lambda i: pre_scene(i, True), more[k:k + THREADS]):
+                    done += 1
+                    if r is not None:
+                        valc += r[0]
+                        wetc += r[1]
+                        history.append((r[2], r[1][plot], r[0][plot]))
+                        good.append(r[3])
+                        used += 1
+                        extra_used += 1
+                progress(stage="flooding", done=done, total=total)
+                if used >= EARLY_MIN:
+                    break
     except BaseException:
         stop.set()
         raise
@@ -470,14 +501,14 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
     if used < MIN_PRE_SCENES and len(failed) > 2:
         raise ValueError(f"{len(failed)} of {len(pre)} satellite passes did not download. Try again in a few minutes.")
     if used < MIN_PRE_SCENES:
-        raise ValueError(f"Only {used} clear passes over the plot before planting; at least {MIN_PRE_SCENES} are needed.")
+        raise TooCloudy(f"Clouds hid this plot too often: {used} clear satellite passes in the two years before planting, and {MIN_PRE_SCENES} are needed.")
     F = np.where(valc >= MIN_PRE_SCENES, wetc / np.maximum(valc, 1), np.nan)
     bare = bare & ~np.isnan(F)
 
     ref = _reference(F, plot, M, bare, keepout)
     result = dict(
         mode="planned" if future else "backcast", window_end=end_d.isoformat(),
-        tile=tile, passes_searched=len(pre_all), passes_used=used, pre_start=start, planted=planted,
+        tile=tile, passes_searched=len(pre_all), passes_used=used, extra_passes=extra_used, pre_start=start, planted=planted,
         wet_threshold=wet_threshold, plot_pixels=int(plot.sum()), plot_ha=round(plot.sum() * RES * RES / 1e4, 2),
         plot_mangrove_pct=plot_mangrove_pct, search_km=buffer_m // 1000, land_edge_pct=round(land_edge * 100), failed_passes=len(failed), stopped_early=stop.is_set(), **ref)
     if ref["reference_band"] and land_edge > MAX_LAND_EDGE:
@@ -509,10 +540,11 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
     # Greenness: the last 6 months before, and up to 20 monthly passes after planting
     progress(stage="greenness", done=0, total=0, partial=dict(result))
     post = [] if future else _search(cat, [centre[0] - 0.001, centre[1] - 0.001, centre[0] + 0.001, centre[1] + 0.001],
-                                     planted_d.isoformat(), today.isoformat(), 15)
+                                     planted_d.isoformat(), today.isoformat(), EXTRA_CLOUD if extra_used else 15)
     post = _one_per_month([i for i in post if _tile_of(i) == tile])
     post = _even(post, 20)
-    pre_ndvi_items = _one_per_month(pre_all)[-6:]
+    # At cloudy sites use passes already known to be clear: with none, dense canopy would go unnoticed
+    pre_ndvi_items = _one_per_month(good if extra_used else pre_all)[-6:]
     ref_mask = M
 
     def ndvi_scene(it):

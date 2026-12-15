@@ -50,7 +50,8 @@ Machine-readable version: `data/backcast/candidate_sites.json` (same 20 sites, s
 | Pakhiralay, west of the ghat | No verdict: already green before planting |
 | Pakhiralay, neighbouring stretch | No verdict: stands hemmed in by land, and no tide data reaches it |
 | Gobardhanpur | Lower edge, by tide: about 49 cm below mean sea level, under water about 64% of the time |
-| Kishorinagar; Minicoy (two sites) | Not run: 16, 1 and 6 clear passes, 20 needed |
+| Kishorinagar | No verdict: already green before planting |
+| Minicoy (two sites) | Not run: 3 and 10 clear passes, 20 needed |
 
 What changed: stand readings used to include farmland and forest behind embankments. Gobardhanpur came out "too wet" although mangroves now cover the outlined ground. Forest, farmland and buildings are now left out, and no verdict is given when more than 15% of the stands' edge is on such land (0-2% at eight Abu Dhabi plots, 29-85% at three in the Sundarbans). The 15% limit comes from these 11 plots only. No Abu Dhabi verdict changed.
 
@@ -67,3 +68,22 @@ Checks made on 15 December 2026:
 - The method separates low ground well. It is weak on high ground, because few passes coincide with the highest tides.
 - The first version of the error margin left out the error from having few passes and called Gobardhanpur "too wet" by 1 cm. The margin now includes it. We knew the outcome when we made that change, so Gobardhanpur does not count as a test of the method.
 - The 56% limit comes from one site and one species, *Avicennia marina*. It has not been tested for the Sundarbans.
+
+### Cloudy sites
+
+On 15 December 2026 a tester's plot in the Andaman Islands failed with only 8 clear passes. Part of the cause was our own filter: it skipped every scene with more than 10% cloud, even when the plot itself was clear, and then tried one scene per 12 days.
+
+Now, when a plot has fewer than 30 clear passes, Tidewise also checks scenes with up to 60% cloud. It keeps those that are clear over the plot and ignores pixels within 100 m of cloud or shadow.
+
+| Site | Clear passes before | After | Result after |
+|---|---|---|---|
+| Kishorinagar | 16 | 32 | No verdict: already green |
+| Forest near Loha Barrack (our approximate point) | 11 | 28 | No verdict: already green |
+| Forest near Tarmugli (our approximate point) | 15 | 30 | No verdict: already green |
+| Gobardhanpur | 22 | 27 | Unchanged |
+| Pakhiralay, west of the ghat | 22 | 27 | Still no verdict, but the reason changes to stands hemmed in by land. Its greenness sits right at our limit |
+| Pakhiralay, neighbouring stretch | 23 | 30 | Unchanged |
+| Mirfa, Jubail Island | 21, 38 | 21, 38 | Unchanged |
+| Minicoy (two sites) | 1, 6 | 3, 10 | Still too cloudy |
+
+This gets past the clouds, not the trees. Leaves hide the water, so a plot that is already forest still gets no verdict. We have not yet tested an open mudflat in the Andamans.
