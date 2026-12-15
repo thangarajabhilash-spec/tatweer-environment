@@ -175,6 +175,7 @@ details.walk > summary::before { content: "▸"; margin-right: 8px; color: var(-
 details.walk[open] > summary::before { content: "▾"; }
 details.walk > summary::-webkit-details-marker { display: none; }
 button.small { padding: 4px 10px; font-size: 13px; margin-top: 8px; }
+td button.small { margin-top: 0; }
 details.walk > summary .hint { margin-left: auto !important; font-weight: 400; }
 
 /* ---------- Shell: deep water, hairlines, one bright accent ---------- */
