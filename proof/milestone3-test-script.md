@@ -9,6 +9,8 @@ The official Milestone 3 text asks only for a working core tested with at least 
 - Ask for a past planting they know: rough location, year planted, and nothing about the outcome yet.
 - Create the plot and run the assessment in advance. A new plot usually takes 1 to 5 minutes.
 - Let them drive, either on the hosted site or through remote control of your screen.
+- Write down any connection they have to the team, and tell them it will be declared in the proof log.
+- If they are close to a team member, have a different team member run the session.
 - Ask permission to record, and ask whether their name, role and recording can be shared with the judges.
 
 ## The session

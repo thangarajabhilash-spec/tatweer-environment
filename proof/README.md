@@ -6,10 +6,12 @@ What we have tested, with whom, and what happened. Misses stay in.
 
 Milestone 3 asks for "your working core, tested with at least 2 real people" ([schedule](https://tatweerhackathon.com/schedule)).
 
-| # | Role | Date | Who used the app | Recording | Notes | What we changed |
-|---|---|---|---|---|---|---|
-| 1 | Pending | | | | | |
-| 2 | Pending | | | | | |
+| # | Role | Connection to the team | Date | Who used the app | Recording | Notes | What we changed |
+|---|---|---|---|---|---|---|---|
+| 1 | Mangrove conservation background (session pending) | **Partner of a team member** | | | | | |
+| 2 | Pending | | | | | | |
+
+**Conflicts of interest.** We declare any personal, family or work connection between a tester and the team. Tester 1 is the partner of a team member. Their feedback draws on real subject knowledge, but it is not independent, so we do not use it alone to support any claim about accuracy or demand.
 
 **Adding a session**
 1. Follow the [test script](milestone3-test-script.md).

@@ -4,6 +4,8 @@
 |---|---|
 | Name (only with permission) | |
 | Role and experience | |
+| Connection to the team | None / describe it (partner, family, friend, colleague) |
+| Paid or rewarded for this? | No / describe it |
 | Date and length | |
 | Who controlled the app | Tester / us, following their instructions |
 | Recording link | |
