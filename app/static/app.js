@@ -62,7 +62,8 @@ async function finished(j) {
   notice(x.assessment_status === "done" ? `${x.name} is ready: ${VERDICT_LONG[x.assessment?.verdict] || "assessed"}.` : `${x.name}: the assessment did not finish.`,
     `#/projects/${x.project_id}/plots/${x.id}`);
   const h = location.hash;
-  if (h === "#/home" || !h || h.endsWith("/plots/" + x.id) || (h === `#/projects/${x.project_id}` && !draw && !$("#f-name"))) route();
+  if (draw || $("#f-name")) return;   // never throw away a drawing or a half-filled form
+  if (h === "#/home" || !h || h.endsWith("/plots/" + x.id) || h === `#/projects/${x.project_id}` || h.startsWith(`#/projects/${x.project_id}/plots/`)) route();
 }
 function notice(msg, href) {   // stays until dismissed
   const n = document.createElement("div");
@@ -126,8 +127,8 @@ map.on("click", e => {
 });
 // Fit to the part of the map the floating panel leaves visible
 function fit(bounds, maxZoom = 15) {
-  const wide = innerWidth > 960;
-  map.fitBounds(bounds, { maxZoom, paddingTopLeft: [24, 24], paddingBottomRight: [wide ? 480 : 24, 24] });
+  const wide = innerWidth > 960, list = wide && !$("#plots").hidden && plotList.open;
+  map.fitBounds(bounds, { maxZoom, paddingTopLeft: [list ? 340 : 24, 24], paddingBottomRight: [wide ? 480 : 24, 24] });
 }
 const ring = poly => poly.map(([x, y]) => [y, x]);
 function showMap(on) {
@@ -166,7 +167,30 @@ async function route() {
 }
 window.addEventListener("hashchange", route);
 watchJobs();
-function page(html) { showMap(false); $("#page").innerHTML = html; $("#page").scrollTop = 0; }
+let keepFocus = false;
+function page(html) {
+  // On a repaint, the field being typed in keeps its focus and its text
+  const el = document.activeElement, key = keepFocus && $("#page").contains(el) && (el.id ? `[id="${el.id}"]` : el.dataset.sap ? `[data-sap="${el.dataset.sap}"]` : el.dataset.inc ? `[data-inc="${el.dataset.inc}"]` : null);
+  const typed = key && el.matches("input:not([type=checkbox], [type=radio])") && el.value !== el.defaultValue ? el.value : null;
+  showMap(false); $("#page").innerHTML = html; $("#page").scrollTop = 0;
+  const now = key && $(key);
+  if (!now) return;
+  now.focus({ preventScroll: true });
+  if (typed != null) {      // the browser fires no change event for text put back by a script, so save it on leaving the field
+    let saved = false; now.value = typed;
+    now.addEventListener("change", () => saved = true, { once: true });
+    now.addEventListener("blur", () => !saved && now.isConnected && now.dispatchEvent(new Event("change")), { once: true });
+  }
+}
+/** Ask before something that cannot be undone. Resolves to true or false. */
+function confirmDialog(title, text, label) {
+  return new Promise(done => {
+    const d = document.createElement("dialog");
+    d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="actions"><button value="yes" class="danger">${esc(label)}</button><button value="no" class="ghost" autofocus>Cancel</button></div></form>`;
+    document.body.append(d); d.showModal();
+    d.addEventListener("close", () => { d.remove(); done(d.returnValue === "yes"); });
+  });
+}
 
 /* ---------- Home ---------- */
 function nextStep(x) {
@@ -258,25 +282,32 @@ function deleteDialog(p, x) {
 const chip = (level, label) => level ? `<span class="chip ${level}">${label || LEVEL[level] || STATUS[level]}</span>` : `<span class="chip none">Not assessed</span>`;
 const stageName = k => META.stages.find(s => s.key === k)?.name;
 
-async function newProject(opts = {}) {
-  const d = document.createElement("dialog");
-  d.innerHTML = `<form method="dialog"><h2>New project</h2>
-    <label for="np-name">Project name</label><input id="np-name" required placeholder="e.g. Mirfa phase 2">
-    <label for="np-region">Region</label><select id="np-region"><option>Abu Dhabi</option><option>India</option><option>Other</option></select>
-    <label for="np-notes">Notes</label><textarea id="np-notes"></textarea>
+/** One form for a project, new or existing. onSaved gets the saved project. */
+function projectForm(p, onSaved) {
+  const regions = ["Abu Dhabi", "India", "Other"], region = p?.region || regions[0], d = document.createElement("dialog");
+  if (!regions.includes(region)) regions.unshift(region);
+  d.innerHTML = `<form method="dialog"><h2>${p ? "Edit project" : "New project"}</h2>
+    <label for="np-name">Project name</label><input id="np-name" required placeholder="e.g. Mirfa phase 2" value="${esc(p?.name || "")}">
+    <label for="np-region">Region</label><select id="np-region">${regions.map(x => `<option ${x === region ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+    <label for="np-notes">Notes</label><textarea id="np-notes">${esc(p?.notes || "")}</textarea>
+    <label class="check"><input type="checkbox" id="np-carbon" ${p?.carbon?.intent === "yes" ? "checked" : ""}> For carbon offsets</label>
+    <p class="note" style="margin:4px 0 0">Adds the project to Credits. You can change this at any time.</p>
     <p class="err" id="np-err"></p>
-    <div class="actions"><button value="ok" id="np-ok">Create project</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div></form>`;
+    <div class="actions"><button value="ok">${p ? "Save changes" : "Create project"}</button><button type="button" class="ghost" id="np-cancel">Cancel</button></div></form>`;
   document.body.append(d); d.showModal();
-  d.addEventListener("close", async () => {
-    if (d.returnValue === "ok") {
-      try {
-        const p = await api("projects", { method: "POST", body: { name: $("#np-name", d).value, region: $("#np-region", d).value, notes: $("#np-notes", d).value } });
-        location.hash = `#/projects/${p.id}`;
-      } catch (e) { toast(e.message); }
-    }
-    d.remove();
-  });
+  $("#np-cancel", d).onclick = () => d.close();
+  d.addEventListener("close", () => d.remove());
+  $("form", d).onsubmit = async e => {
+    e.preventDefault();      // stay open until it is saved, so an error loses nothing
+    const carbon = $("#np-carbon", d).checked, body = { name: $("#np-name", d).value, region: $("#np-region", d).value, notes: $("#np-notes", d).value };
+    if (!p) body.for_carbon = carbon; else if (carbon !== (p.carbon?.intent === "yes")) body.carbon = { intent: carbon ? "yes" : "no" };
+    try {
+      const saved = await api(p ? "projects/" + p.id : "projects", { method: p ? "PATCH" : "POST", body });
+      d.close(); onSaved(saved);
+    } catch (err) { $("#np-err", d).textContent = err.message; }
+  };
 }
+const newProject = () => projectForm(null, p => location.hash = `#/projects/${p.id}`);
 
 /* ---------- Projects list ---------- */
 async function viewProjects() {
@@ -297,89 +328,134 @@ async function viewProjects() {
 }
 
 /* ---------- Project (map) ---------- */
+let drawn = new Map();      // plot id -> its shape on the map
+let dots = new Map();       // plot id -> a dot, shown while the shape is too small to see
+function showDots() {
+  dots.forEach((dot, id) => {
+    const b = drawn.get(id).getBounds(), a = map.latLngToLayerPoint(b.getNorthWest()), z = map.latLngToLayerPoint(b.getSouthEast());
+    const small = Math.max(z.x - a.x, z.y - a.y) < 16 && !draw;
+    if (small) dot.addTo(layers); else layers.removeLayer(dot);
+    const e = small && dot.getElement(); if (e) e.style.opacity = drawn.get(id).getElement()?.style.opacity || "";
+  });
+}
+map.on("zoomend", showDots);
 function drawPlots(plots, activeId, onClick) {
-  layers.clearLayers();
-  const group = [];
+  layers.clearLayers(); drawn = new Map(); dots = new Map();
   for (const x of plots) {
     const lv = x.risk?.level, active = x.id === activeId;
     const pl = L.polygon(ring(x.polygon), {
       color: "#fff", weight: active ? 3 : 1.5, dashArray: lv ? null : "5 4", fillColor: LEVEL_COLOR[lv] || "#7d8a8a",
       fillOpacity: active ? 0 : lv ? 0.35 : 0.12,
-    }).addTo(layers).bindTooltip(`${esc(x.name)} · ${lv ? LEVEL[lv] : x.assessment_status === "running" ? "Assessing" : "Not assessed"}`);
+    }).addTo(layers).bindTooltip(`${esc(x.name)}: ${lv ? LEVEL[lv] + " risk" : x.assessment_status === "running" ? "assessing" : x.assessment_status === "done" ? "not scored" : "not assessed"}`);
     if (onClick) pl.on("click", () => !draw && onClick(x));
-    group.push(pl);
+    drawn.set(x.id, pl);
+    const dot = L.circleMarker(pl.getBounds().getCenter(), { radius: 7, color: "#fff", weight: 2, fillColor: LEVEL_COLOR[lv] || "#7d8a8a", fillOpacity: 1 }).bindTooltip(pl.getTooltip().getContent());
+    if (onClick) dot.on("click", () => !draw && onClick(x));
+    dots.set(x.id, dot);
   }
-  return group;
+  showDots();
+  return [...drawn.values()];
+}
+
+/* The plot list on the left of the map. It stays while you move between a project's plots, and can be hidden. */
+const plotList = { project: null, q: "", open: localStorage.plotList ? localStorage.plotList === "open" : innerWidth > 1180 };
+function plotsPanel(p, activeId) {
+  const el = $("#plots"), wrap = $("#mapwrap");
+  el.hidden = !p;
+  if (!p) return wrap.classList.remove("listed");
+  if (plotList.project !== p.id) Object.assign(plotList, { project: p.id, q: "" });
+  const n = p.plots.length;
+  const show = open => {
+    plotList.open = open; wrap.classList.toggle("listed", open); el.classList.toggle("closed", !open);
+    $("#pl-body").hidden = !open; $("#pl-toggle").setAttribute("aria-expanded", open); $("#pl-toggle").textContent = open ? "Hide" : `Show plots (${n})`;
+  };
+  el.innerHTML = `<div class="pl-head"><h2>Plots</h2><button class="ghost small" id="pl-toggle" aria-controls="pl-body"></button></div>
+    <div id="pl-body">
+      ${n ? `<div class="pl-search"><input type="search" id="pl-q" aria-label="Search plots" placeholder="Search by name, result or year" value="${esc(plotList.q)}" autocomplete="off"><p class="note" id="pl-count" aria-live="polite"></p></div>
+      <ul class="plots">${p.plots.map(x => `<li data-id="${x.id}"><a href="#/projects/${p.id}/plots/${x.id}" ${x.id === activeId ? 'aria-current="page"' : ""}>
+        <span class="top"><span class="name">${esc(x.name)}</span>${plotState(x)}</span>
+        <span class="meta">${fmt(x.area_ha, 2)} ha, ${x.planting_date ? `${isPlanned(x.planting_date) ? "planned" : "planted"} ${fmtDate(x.planting_date)}` : "no planting date"}${x.assessment ? `. Flooding: ${RESULT[x.assessment.verdict].toLowerCase()}` : ""}</span></a></li>`).join("")}</ul>`
+      : `<p class="hint pl-empty">Draw the planting area on the map, or import a KML or GeoJSON file. One plot per planting block works best.</p>`}
+      <div class="pl-foot"><button id="draw">Draw a plot</button><button class="ghost" id="imp">Import file</button><input type="file" id="file" accept=".kml,.geojson,.json" hidden></div>
+    </div>`;
+  const text = x => [x.name, x.planting_date, x.planting_date && fmtDate(x.planting_date), x.assessment ? RESULT[x.assessment.verdict] : "not assessed", x.risk.level && LEVEL[x.risk.level] + " risk"].filter(Boolean).join(" ").toLowerCase();
+  const filter = () => {
+    const words = plotList.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const hit = new Set(p.plots.filter(x => words.every(w => text(x).includes(w))).map(x => x.id));
+    $$(".plots li", el).forEach(li => li.hidden = !hit.has(li.dataset.id));
+    drawn.forEach((pl, id) => { const e = pl.getElement(); if (e) e.style.opacity = hit.has(id) || id === activeId ? "" : .2; });
+    showDots();
+    $("#pl-count").textContent = !words.length ? "" : hit.size ? `${hit.size} of ${n} plots` : "No plots match. Try a name, a year, or a result such as too wet.";
+  };
+  if (n) {
+    $("#pl-q").oninput = e => { plotList.q = e.target.value; filter(); };
+    $("#pl-q").onkeydown = e => { if (e.key === "Enter") $(".plots li:not([hidden]) a", el)?.click(); };
+    filter();
+  }
+  $("#pl-toggle").onclick = () => { show(!plotList.open); localStorage.plotList = plotList.open ? "open" : "closed"; };
+  $("#draw").onclick = () => startDraw(p);
+  $("#imp").onclick = () => $("#file").click();
+  $("#file").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const r = await api(`projects/${p.id}/import`, { method: "POST", body: { filename: f.name, content: await f.text() } });
+      toast(`Imported ${r.created} plot${r.created === 1 ? "" : "s"}. Add a planting date to each, then run the assessment.`);
+      const to = `#/projects/${p.id}`; if (location.hash === to) viewProject(p.id); else location.hash = to;
+    } catch (err) { toast(err.message); }
+    e.target.value = "";
+  };
+  show(plotList.open || !n);
+  $('[aria-current="page"]', el)?.scrollIntoView({ block: "nearest" });
+  JOBS.hooks.add(jobText);
 }
 
 async function viewProject(id) {
   const p = await api("projects/" + id);
   showMap(true);
-  const render = () => {
-    const running = p.plots.some(x => x.assessment_status === "running");
-    $("#panel").innerHTML = `
-      <header>
-        <div class="crumb"><a href="#/projects">Projects</a></div>
-        <h1>${esc(p.name)}</h1>
-        <p class="hint" style="margin:0">${esc(p.region || "")} · ${p.plots.length} plot${p.plots.length === 1 ? "" : "s"} · ${fmt(p.area_ha, 1)} ha${p.saplings ? ` · ${fmt(p.saplings, 0)} saplings` : ""}</p>
-        <label style="margin-top:14px">Registered for carbon offsets</label>
-        <div class="seg" role="group" aria-label="Registered for carbon offsets">
-          <button data-ci="yes" class="${p.carbon?.intent === "yes" ? "on" : ""}">Yes</button><button data-ci="no" class="${p.carbon?.intent === "no" ? "on" : ""}">No</button></div>
-        ${p.carbon?.intent === "yes" ? ` <a href="#/credits/${p.id}" style="margin-left:10px;font-size:14px">Set up in Credits</a>` : ""}
-        <p class="note" style="margin:8px 0 0">Registries register whole projects. You choose which plots count on each plot.</p>
-      </header>
-      <section>
-        <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Plots</h2>
-          <div class="actions" style="margin:0"><button id="draw">Draw on map</button><button class="ghost" id="imp">Import file</button>
-          <input type="file" id="file" accept=".kml,.geojson,.json" hidden></div></div>
-        ${p.plots.length ? `<ul class="plots" style="margin-top:10px">${p.plots.map(x => `
-          <li data-id="${x.id}"><div class="top"><span class="name">${esc(x.name)}</span>
-            ${x.assessment_status === "done" ? chip(x.risk.level) : x.assessment_status === "running" ? `<span class="hint" style="margin:0" data-job="${x.id}">Assessing</span>` : x.assessment_status === "error" ? '<span class="chip high">Failed</span>' : '<span class="chip none">Not assessed</span>'}</div>
-            <div class="meta">${fmt(x.area_ha, 2)} ha${x.sapling_count != null ? ` · ${fmt(x.sapling_count, 0)} saplings` : ""} · ${x.planting_date ? fmtDate(x.planting_date) + (x.planting_date >= today() ? " · Planned" : " · Planted") : "No planting date"}
-            ${x.assessment ? " · " + VERDICT[x.assessment.verdict] : ""}</div></li>`).join("")}</ul>`
-          : `<p class="hint" style="margin-top:10px">Draw the planting area or import a file. One plot per planting block works best.</p>`}
-        <p class="note" style="margin-top:10px">Import KML or GeoJSON polygons. Verra asks for the project area as KML. Shapefile import is coming later.</p>
-        ${running ? `<p class="note">Assessments run in the background. You can draw the next plot meanwhile.</p>` : ""}
-      </section>
-      <section><div class="actions" style="margin:0">${p.plots.length ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export project report</a>` : ""}<a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Download plot boundaries (KML)</a></div></section>`;
-    $$("[data-ci]").forEach(b => b.onclick = async () => {
-      p.carbon = { ...(p.carbon || {}), intent: b.dataset.ci };
-      await api("projects/" + p.id, { method: "PATCH", body: { carbon: p.carbon } }); render();
-    });
-    $$(".plots li").forEach(li => li.onclick = () => location.hash = `#/projects/${p.id}/plots/${li.dataset.id}`);
-    $("#draw").onclick = () => startDraw(p);
-    $("#imp").onclick = () => $("#file").click();
-    $("#file").onchange = async e => {
-      const f = e.target.files[0]; if (!f) return;
-      try {
-        const r = await api(`projects/${p.id}/import`, { method: "POST", body: { filename: f.name, content: await f.text() } });
-        toast(`Imported ${r.created} plot${r.created === 1 ? "" : "s"}. Add a planting date to each, then run the assessment.`);
-        viewProject(p.id);
-      } catch (err) { toast(err.message); }
-    };
-  };
-  render();
+  const on = p.carbon?.intent === "yes", n = p.plots.length, counted = p.counted_plots;
+  $("#panel").innerHTML = `
+    <header>
+      <div class="crumb"><a href="#/projects">Projects</a></div>
+      <h1>${esc(p.name)}</h1>
+      <p class="hint" style="margin:0">${[esc(p.region || ""), `${n} plot${n === 1 ? "" : "s"}`, `${fmt(p.area_ha, 1)} ha`, p.saplings ? `${fmt(p.saplings)} saplings` : ""].filter(Boolean).join(", ")}</p>
+      ${p.notes ? `<p class="pnotes">${esc(p.notes)}</p>` : ""}
+      <div class="actions"><button class="ghost" id="p-edit">Edit project</button>${n ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export report</a>` : ""}</div>
+    </header>
+    <section>
+      <div class="pair"><h2 id="ci-lab">For carbon offsets</h2><div class="seg" role="group" aria-labelledby="ci-lab">
+        ${[["yes", "Yes"], ["no", "No"]].map(([k, t]) => `<button data-ci="${k}" class="${(k === "yes") === on ? "on" : ""}" aria-pressed="${(k === "yes") === on}">${t}</button>`).join("")}</div></div>
+      ${on ? `<p class="hint">${!n ? "Draw a plot to get an estimate." : counted ? `${counted} of ${n} plot${n === 1 ? "" : "s"} counted, about ${tonnes(p.estimate.tco2e)} tCO2e over ${p.estimate.years} years.` : "No plots are counted yet. Choose them in Credits."}</p><a class="btn" href="#/credits/${p.id}">Open in Credits</a>`
+        : `<p class="hint" style="margin:0">Choose Yes to estimate credits and track this project in Credits. This works for past plantings too.</p>`}
+    </section>
+    ${n ? `<section><a href="/api/projects/${p.id}/boundary.kml">Download plot boundaries (KML)</a></section>` : ""}`;
+  $("#p-edit").onclick = () => projectForm(p, () => { toast("Changes saved."); viewProject(id); });
+  $$("[data-ci]").forEach(b => b.onclick = async () => {
+    if ((b.dataset.ci === "yes") === on) return;
+    try { await api("projects/" + p.id, { method: "PATCH", body: { carbon: { intent: b.dataset.ci } } }); toast(on ? "Removed from Credits. Its records are kept." : "Added to Credits."); viewProject(id); } catch (e) { toast(e.message); }
+  });
   const polys = drawPlots(p.plots, null, x => location.hash = `#/projects/${p.id}/plots/${x.id}`);
+  plotsPanel(p);
   if (polys.length) fit(L.featureGroup(polys).getBounds().pad(0.3)); else map.setView([24.22, 53.98], 10);
-  JOBS.hooks.add(now => now.forEach((j, jid) => { const el = $(`[data-job="${jid}"]`); if (el) { const l = jobLine(j); el.textContent = l.count ? "Measuring," + l.count : l.stage; } }));
 }
 
-function startDraw(p) {
+/** Draw an outline. With edit, redraw the outline in an open form: {x, pts, draft} as passed to plotForm. */
+function startDraw(p, edit) {
   draw = { pts: [], line: null };
-  const panel = $("#panel");
-  panel.innerHTML = `<header><div class="crumb"><a href="#/projects/${p.id}">${esc(p.name)}</a></div><h1>Draw a plot</h1>
+  plotsPanel(null); drawPlots(p.plots.filter(o => o.id !== edit?.x?.id));
+  if (edit?.x) L.polygon(ring(edit.x.polygon), { color: "#fff", weight: 1.5, dashArray: "3 5", fill: false, interactive: false }).addTo(layers);
+  $("#panel").innerHTML = `<header><div class="crumb"><a href="#/projects/${p.id}">${esc(p.name)}</a></div><h1>${edit ? "Redraw the outline" : "Draw a plot"}</h1>
     <p class="hint" style="margin:0">Click the map to place the corners of the planting block.</p></header>
-    <section><p id="dinfo">No corners yet.</p><div class="actions"><button id="dclose" disabled>Close plot</button><button class="ghost" id="dcancel">Cancel</button></div></section>`;
+    <section><p id="dinfo">No corners yet.</p><div class="actions"><button id="dclose" disabled>Finish outline</button><button class="ghost" id="dundo" disabled>Undo corner</button><button class="ghost" id="dcancel">Cancel</button></div></section>`;
   draw.onChange = pts => {
-    $("#dinfo").textContent = `${pts.length} corner${pts.length > 1 ? "s" : ""} placed${pts.length > 2 ? `, ${areaHa(pts).toFixed(1)} ha` : ""}.`;
-    $("#dclose").disabled = pts.length < 3;
+    $("#dinfo").textContent = pts.length ? `${pts.length} corner${pts.length > 1 ? "s" : ""} placed${pts.length > 2 ? `, ${areaHa(pts).toFixed(1)} ha` : ""}.` : "No corners yet.";
+    $("#dclose").disabled = pts.length < 3; $("#dundo").disabled = !pts.length;
   };
-  $("#dcancel").onclick = () => { draw = null; viewProject(p.id); };
-  $("#dclose").onclick = () => {
-    const pts = draw.pts; if (draw.line) layers.removeLayer(draw.line); draw = null;
-    L.polygon(pts, { color: "#fff", weight: 3, fill: false }).addTo(layers);
-    plotForm(p, pts);
+  $("#dundo").onclick = () => {
+    draw.pts.pop(); if (draw.line) layers.removeLayer(draw.line);
+    draw.line = L.polyline(draw.pts, { color: "#fff", weight: 2, dashArray: "4 4" }).addTo(layers); draw.onChange(draw.pts);
   };
+  $("#dcancel").onclick = () => { draw = null; if (edit) plotForm(p, edit); else viewProject(p.id); };
+  $("#dclose").onclick = () => { const pts = draw.pts; draw = null; plotForm(p, { ...edit, pts }); };
 }
 
 function plotFields(x = {}) {
@@ -391,9 +467,22 @@ function plotFields(x = {}) {
     <p class="note" style="margin:4px 0 0" id="f-density"></p>
     <p class="note" style="margin:4px 0 0" id="f-mode"></p>
     <label for="f-purpose">Why is this being planted?</label><select id="f-purpose"><option value="">Choose one</option>
-      ${Object.entries(PURPOSE).map(([k, v]) => `<option value="${k}" ${x.purpose === k ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+      ${Object.entries(PURPOSE).map(([k, v]) => `<option value="${k}" ${x.purpose === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+    <label class="check"><input type="checkbox" id="f-carbon" ${x.in_carbon_area !== false && x.purpose !== "permit" ? "checked" : ""}> Count toward carbon credits</label>
+    <p class="note" style="margin:4px 0 0" id="f-cnote"></p>`;
 }
-function watchMode() {
+const readPlot = () => ({ name: $("#f-name").value, planting_date: $("#f-date").value || null, sapling_age_months: $("#f-age").value === "" ? null : +$("#f-age").value,
+  sapling_count: $("#f-count").value === "" ? null : Math.round(+$("#f-count").value), purpose: $("#f-purpose").value || null, in_carbon_area: $("#f-carbon").checked });
+function watchMode(p) {
+  let was = $("#f-purpose").value;
+  const carbon = changed => {
+    const v = $("#f-purpose").value, box = $("#f-carbon"), inCredits = p.carbon?.intent === "yes";
+    if (changed) { if (v === "permit") box.checked = false; else if (was === "permit" || v === "carbon") box.checked = true; was = v; }
+    box.disabled = v === "permit";
+    $("#f-cnote").textContent = v === "permit" ? "Planting required by a permit or law is left out: in the UAE it is unlikely to qualify for credits."
+      : inCredits || !box.checked ? "" : v === "carbon" ? `Saving also adds ${p.name} to Credits.` : `${p.name} is not marked for carbon offsets, so nothing is counted yet.`;
+  };
+  $("#f-purpose").onchange = () => carbon(true); $("#f-carbon").onchange = () => carbon(); carbon();
   const upd = () => {
     const d = $("#f-date").value;
     $("#f-mode").textContent = !d ? "" : d >= today() ? "Planned planting: risks are read from the latest two years of imagery." : "Past planting: risks are read only from imagery before this date, then compared with what happened since.";
@@ -406,27 +495,40 @@ function watchMode() {
   };
   $("#f-count").addEventListener("input", dens); dens();
 }
-function plotForm(p, pts) {
-  $("#panel").innerHTML = `<header><div class="crumb"><a href="#/projects/${p.id}">${esc(p.name)}</a></div><h1>New plot</h1>
-    <p class="hint" style="margin:0">${areaHa(pts).toFixed(1)} ha, ${pts.length} corners.</p></header>
-    <section>${plotFields({ area_ha: areaHa(pts) })}<p class="err" id="f-err"></p>
-    <div class="actions"><button id="f-run">Save and run assessment</button><button class="ghost" id="f-save">Save without running</button><button class="ghost" id="f-cancel">Cancel</button></div></section>`;
-  watchMode();
-  const shape = pts.map(q => [+q.lng.toFixed(6), +q.lat.toFixed(6)]); shape.push(shape[0]);
-  api("prefetch", { method: "POST", body: { polygon: shape } }).catch(() => {});   // start the download while the form is filled in
+/** One form for a plot, new or existing. x: the saved plot when editing. pts: a newly drawn outline. draft: values typed before redrawing. */
+function plotForm(p, { x, pts, draft } = {}) {
+  plotsPanel(null); drawPlots(p.plots.filter(o => o.id !== x?.id));
+  const shape = pts && pts.map(q => [+q.lng.toFixed(6), +q.lat.toFixed(6)]); shape?.push(shape[0]);
+  const outline = shape || x.polygon, ha = pts ? areaHa(pts) : x.area_ha;
+  const poly = L.polygon(ring(outline), { color: "#fff", weight: 3, fill: false }).addTo(layers);
+  if (!pts) fit(poly.getBounds().pad(1));
+  $("#panel").innerHTML = `<header><div class="crumb"><a href="#/projects">Projects</a> / <a href="#/projects/${p.id}">${esc(p.name)}</a></div><h1>${x ? "Edit plot" : "New plot"}</h1>
+    <p class="hint" style="margin:0">${fmt(ha, 2)} ha, ${outline.length - 1} corners. <button class="link" id="f-redraw">Redraw the outline</button></p></header>
+    <section>${plotFields({ ...(x || {}), ...(draft || {}), area_ha: ha })}<p class="callout" id="f-stale" hidden>The date or outline changed, so the flooding check has to run again.</p><p class="err" id="f-err"></p>
+    <div class="actions"><button id="f-run">Save and run assessment</button><button id="f-save">Save without running</button><button class="ghost" id="f-cancel">Cancel</button></div></section>`;
+  $("#panel").scrollTop = 0;
+  watchMode(p);
+  const buttons = () => {      // an edit that leaves the date and outline alone needs no new assessment
+    const changed = !x || !!pts || ($("#f-date").value || null) !== (x.planting_date || null);
+    $("#f-run").hidden = !changed; $("#f-save").className = changed ? "ghost" : ""; $("#f-save").textContent = changed ? "Save without running" : "Save changes";
+    $("#f-stale").hidden = !(changed && x?.assessment);
+  };
+  $("#f-date").addEventListener("input", buttons); buttons();
+  if (shape) api("prefetch", { method: "POST", body: { polygon: shape } }).catch(() => {});   // start the download while the form is filled in
   const save = async run => {
-    const polygon = pts.map(q => [+q.lng.toFixed(6), +q.lat.toFixed(6)]); polygon.push(polygon[0]);
-    const body = { polygon, name: $("#f-name").value, planting_date: $("#f-date").value || null,
-      sapling_age_months: $("#f-age").value === "" ? null : +$("#f-age").value, sapling_count: $("#f-count").value === "" ? null : Math.round(+$("#f-count").value), purpose: $("#f-purpose").value || null };
+    const body = { ...readPlot(), ...(shape ? { polygon: shape } : {}) };
     if (run && !body.planting_date) { $("#f-err").textContent = "Add the planting date first. Use a future date for a planned planting."; return; }
     try {
-      const x = await api(`projects/${p.id}/plots`, { method: "POST", body });
-      if (run) await api(`plots/${x.id}/assess`, { method: "POST", body: {} }).then(watchJobs, e => toast("Plot saved. " + e.message));
-      location.hash = `#/projects/${p.id}/plots/${x.id}`;
+      const saved = await api(x ? "plots/" + x.id : `projects/${p.id}/plots`, { method: x ? "PATCH" : "POST", body });
+      let msg = (x ? "Changes saved." : "Plot saved.") + (saved.added_to_credits ? ` ${p.name} is now in Credits.` : "");
+      if (run) await api(`plots/${saved.id}/assess`, { method: "POST", body: {} }).then(watchJobs, e => msg += " " + e.message);
+      toast(msg);
+      if (x) viewPlot(p.id, x.id); else location.hash = `#/projects/${p.id}/plots/${saved.id}`;
     } catch (e) { $("#f-err").textContent = e.message; }
   };
   $("#f-run").onclick = () => save(true); $("#f-save").onclick = () => save(false);
-  $("#f-cancel").onclick = () => { api("prefetch", { method: "POST", body: {} }).catch(() => {}); viewProject(p.id); };
+  $("#f-redraw").onclick = () => startDraw(p, { x, pts, draft: readPlot() });
+  $("#f-cancel").onclick = () => { if (shape) api("prefetch", { method: "POST", body: {} }).catch(() => {}); if (x) viewPlot(p.id, x.id); else viewProject(p.id); };
 }
 
 /* ---------- Plot ---------- */
@@ -462,7 +564,7 @@ function runBox(x, j) {
     <p class="note">You can leave this page. Tidewise tells you when it is ready.</p>`;
 }
 // Plots built from published plantings carry site_info: how we placed them, and what was reported afterwards
-const siteNote = i => i ? `<div class="callout"><b>The outline is our estimate.</b><br>${esc(i.location_basis)}${i.date_basis ? `<br>${esc(i.date_basis)}` : ""}</div>` : "";
+const siteNote = i => i && !i.outline_edited ? `<div class="callout"><b>The outline is our estimate.</b><br>${esc(i.location_basis)}${i.date_basis ? `<br>${esc(i.date_basis)}` : ""}</div>` : "";
 const siteOutcome = i => i ? `<section><details class="walk"><summary>What was published about this planting</summary>
   <p class="hint">Testing the tool? Give your own answer first, then open this.</p>
   <p>${esc(i.outcome)}</p>
@@ -480,6 +582,7 @@ async function viewPlot(pid, id) {
   }
   moveMarker = a?.move && a.verdict !== "in_band" ? L.circleMarker([a.move.lat, a.move.lon], { radius: 8, color: "#fff", weight: 2, fillColor: "#2e6e40", fillOpacity: 1 })
     .addTo(layers).bindTooltip("Nearest ground that floods like the natural stands") : null;
+  plotsPanel(p, x.id);
   fit(L.polygon(ring(x.polygon)).getBounds().pad(a ? 2 : 1));
 
   const planned = isPlanned(x.planting_date);
@@ -487,9 +590,9 @@ async function viewPlot(pid, id) {
   const r = x.risk, running = x.assessment_status === "running";
   const meta = [`${fmt(x.area_ha, 2)} ha`, x.planting_date ? `${planned ? "planned" : "planted"} ${fmtDate(x.planting_date)}` : "no planting date",
     x.sapling_count != null ? `${fmt(x.sapling_count, 0)} saplings (${fmt(Math.round(x.sapling_count / x.area_ha), 0)} per ha)` : null,
-    x.sapling_age_months != null ? `saplings ${x.sapling_age_months} months old at planting` : null].filter(Boolean).join(" · ");
+    x.sapling_age_months != null ? `saplings ${x.sapling_age_months} months old at planting` : null].filter(Boolean).join(", ");
   const statusBlock = () => {
-    if (!x.planting_date) return `<p class="hint">Add a planting date in plot details to run the assessment.</p>`;
+    if (!x.planting_date) return `<p class="hint" style="margin-top:12px">Add a planting date to run the assessment. Use Edit plot.</p>`;
     if (running) return `<div id="runbox">${runBox(x, x.progress ? { progress: x.progress } : null)}</div>`;
     if (x.assessment_status === "error") return `<p class="err">The assessment did not finish: ${esc(x.assessment_error)} Your plot is saved.</p><div class="actions"><button id="run">Try again</button></div>`;
     if (!a) return `<div class="actions"><button id="run">Run assessment</button></div><p class="note">Takes about ${Math.max(1, Math.round((x.typical_seconds || 180) / 60))} minutes. You can keep working meanwhile.</p>`;
@@ -501,7 +604,7 @@ async function viewPlot(pid, id) {
       <div class="crumb"><a href="#/projects">Projects</a> / <a href="#/projects/${p.id}">${esc(p.name)}</a></div>
       <h1>${esc(x.name)}</h1>
       <p class="hint" style="margin:0">${meta}</p>
-      ${a ? `<div class="actions"><a class="btn ghost" href="/api/plots/${x.id}/report" target="_blank" rel="noopener">Export plot report</a></div>` : ""}
+      <div class="actions"><button class="ghost" id="x-edit">Edit plot</button>${a ? `<a class="btn ghost" href="/api/plots/${x.id}/report" target="_blank" rel="noopener">Export report</a>` : ""}</div>
       ${siteNote(x.site_info)}
       ${statusBlock()}
     </header>
@@ -538,13 +641,8 @@ async function viewPlot(pid, id) {
     ` : `<section><h2>${running ? "While the satellite check runs" : "From the site"}</h2>
       <p class="hint">Answer what you know from walking the site. These count toward the screening score.</p>${siteWalk(r, true, x.id)}</section>`}
     ${siteOutcome(x.site_info)}
-    ${fieldWalks(x)}
-    <section><details class="walk" ${!x.planting_date ? "open" : ""}><summary>Plot details</summary>${plotFields(x)}
-      <label class="check"><input type="checkbox" id="f-carbon" ${x.in_carbon_area !== false ? "checked" : ""} ${x.purpose === "permit" ? "disabled" : ""}> Include in carbon project area</label>
-      ${x.purpose === "permit" ? `<p class="note" style="margin:4px 0 0">Plots planted under a permit or law are left out: in the UAE they are unlikely to qualify for credits.</p>` : ""}
-      <p class="err" id="f-err"></p>
-      <div class="actions"><button id="f-save">Save changes</button></div></details></section>`;
-  watchMode();
+    ${fieldWalks(x)}`;
+  $("#x-edit").onclick = () => plotForm(p, { x });
   $("#showmove")?.addEventListener("click", () => { map.setView(moveMarker.getLatLng(), 16); moveMarker.openTooltip(); });
   $("#run")?.addEventListener("click", async () => {
     try { await api(`plots/${x.id}/assess`, { method: "POST", body: {} }); watchJobs(); viewPlot(pid, id); } catch (e) { toast(e.message); }
@@ -562,16 +660,6 @@ async function viewPlot(pid, id) {
       toast("Feedback saved."); viewPlot(pid, id);
     } catch (e) { $("#t-msg").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   });
-  $("#f-save").onclick = async () => {
-    try {
-      const body = { name: $("#f-name").value, planting_date: $("#f-date").value || null,
-        sapling_age_months: $("#f-age").value === "" ? null : +$("#f-age").value, sapling_count: $("#f-count").value === "" ? null : Math.round(+$("#f-count").value), purpose: $("#f-purpose").value || null,
-        in_carbon_area: $("#f-carbon").checked };
-      const changed = body.planting_date !== x.planting_date;
-      await api("plots/" + x.id, { method: "PATCH", body });
-      toast(changed ? "Saved. The date changed, so run the assessment again." : "Changes saved."); viewPlot(pid, id);
-    } catch (e) { $("#f-err").textContent = e.message; }
-  };
   if (running) JOBS.hooks.add(now => { const j = now.get(x.id); const box = $("#runbox"); if (j && box) box.innerHTML = runBox(x, j); });
 }
 
@@ -631,7 +719,7 @@ const SEC_INTRO = {
   Additionality: "Registries credit only planting that would not happen anyway: not legally required, dependent on carbon revenue, and not already common nearby.",
 };
 // Re-render a page without losing the reader's place
-async function repaint(fn) { const y = $("#page").scrollTop; await fn(); $("#page").scrollTop = y; }
+async function repaint(fn) { const y = $("#page").scrollTop; keepFocus = true; try { await fn(); } finally { keepFocus = false; } $("#page").scrollTop = y; }
 
 function rateFields() {
   const own = SETTINGS.price_is_own, r = META.rates.find(x => x.id === SETTINGS.rate_id);
@@ -648,18 +736,31 @@ function wireRate(after) {
 }
 
 async function viewCredits() {
-  const ps = (await api("projects")).filter(p => p.carbon?.intent === "yes");
-  const total = ps.reduce((a, p) => a + (p.estimate.tco2e || 0), 0);
-  if (!ps.length) return page(`<h1 class="big">No carbon projects yet</h1><p class="lede">Open a project and switch on "Registered for carbon offsets" to see what it could earn.</p>
-    <div class="actions"><a class="btn" href="#/projects">Go to projects</a></div>`);
-  page(`<h1 class="big">About ${tonnes(total)} tCO2e</h1>
-    <p class="lede">Worth roughly ${about(total)} at USD ${rate2(price())} per tonne, across ${ps.length} carbon project${ps.length === 1 ? "" : "s"}. Estimated from the saplings planted, not verified.</p>
-    <table><thead><tr><th>Project</th><th>Stage</th><th>Last step</th><th class="num">Saplings</th><th class="num">Estimate, tCO2e</th><th class="num">Value</th></tr></thead><tbody>
-      ${ps.map(p => { const last = p.credit_events.at(-1); return `<tr class="click" onclick="location.hash='#/credits/${p.id}'"><td><a href="#/credits/${p.id}">${esc(p.name)}</a></td>
-        <td>${stageName(p.stage) || "Pre-registration"}</td><td>${last ? esc(last.step) : "Nothing recorded"}</td><td class="num">${fmt(p.estimate.planted)}${p.estimate.assumed_plots.length ? " (part assumed)" : ""}</td>
-        <td class="num">${tonnes(p.estimate.tco2e)}</td><td class="num">${about(p.estimate.tco2e || 0)}</td></tr>`; }).join("")}</tbody></table>
+  const all = await api("projects"), ps = all.filter(p => p.carbon?.intent === "yes"), rest = all.filter(p => p.carbon?.intent !== "yes");
+  const total = ps.reduce((a, p) => a + (p.estimate.tco2e || 0), 0), sum = k => ps.reduce((a, p) => a + p.actuals[k], 0);
+  const issued = sum("issued"), verified = sum("verified");
+  const others = !rest.length ? "" : `<h2 class="after">${ps.length ? "Projects not in Credits" : "Your projects"}</h2>
+    <p class="hint">Add a project at any time, including one that is already planted.</p>
+    <table class="others"><thead><tr><th>Project</th><th class="num">Plots</th><th class="num">Area</th><th></th></tr></thead><tbody>${rest.map(p => `<tr><td><a href="#/projects/${p.id}">${esc(p.name)}</a></td>
+      <td class="num">${p.plots.length}</td><td class="num">${fmt(p.area_ha, 1)} ha</td><td class="num"><button class="ghost small" data-add="${p.id}" aria-label="Add ${esc(p.name)} to Credits">Add to Credits</button></td></tr>`).join("")}</tbody></table>`;
+  const wireAdd = () => $$("[data-add]").forEach(b => b.onclick = async () => {
+    try { await api("projects/" + b.dataset.add, { method: "PATCH", body: { carbon: { intent: "yes" } } }); toast("Added to Credits."); repaint(viewCredits); } catch (e) { toast(e.message); }
+  });
+  if (!ps.length) {
+    page(`<h1>No carbon projects yet</h1><p class="lede">${all.length ? "Add a project to see what it could earn." : "Create a project and tick For carbon offsets to see what it could earn."}</p>
+      ${others || `<div class="actions"><button onclick="newProject()">New project</button></div>`}`);
+    return wireAdd();
+  }
+  page(`<h1 class="big">${total ? `About ${tonnes(total)} tCO2e` : "No estimate yet"}</h1>
+    <p class="lede">${total ? `Worth roughly ${about(total)} at USD ${rate2(price())} per tonne, across ${ps.length} carbon project${ps.length === 1 ? "" : "s"}. Estimated from the saplings planted, not verified.` : "Draw a plot, or choose which plots count, to get an estimate."}${issued || verified ? ` Confirmed so far: ${tonnes(verified)} verified, ${tonnes(issued)} issued.` : ""}</p>
+    <table><thead><tr><th>Project</th><th>Stage</th><th>Last step</th><th class="num">Plots counted</th><th class="num">Saplings</th><th class="num">Estimate, tCO2e</th><th class="num">Value</th></tr></thead><tbody>
+      ${ps.map(p => { const last = p.credit_events.at(-1), n = p.plots.length, none = !p.counted_plots; return `<tr class="click" onclick="location.hash='#/credits/${p.id}'"><td><a href="#/credits/${p.id}">${esc(p.name)}</a></td>
+        <td>${stageName(p.stage) || "Not started"}</td><td>${last ? esc(last.step) : p.carbon.already_registered ? "Already registered" : "Nothing recorded"}</td><td class="num">${n ? `${p.counted_plots} of ${n}` : "No plots yet"}</td>
+        <td class="num">${none ? "–" : `${fmt(p.estimate.planted)}${p.estimate.assumed_plots.length ? `<span class="sub">${p.estimate.assumed_plots.length === p.counted_plots ? "assumed" : "part assumed"}</span>` : ""}`}</td>
+        <td class="num">${none ? "–" : tonnes(p.estimate.tco2e)}</td><td class="num">${none ? "–" : about(p.estimate.tco2e || 0)}</td></tr>`; }).join("")}</tbody></table>
+    ${others}
     <div class="narrow">${rateFields()}</div>`);
-  wireRate(() => repaint(viewCredits));
+  wireAdd(); wireRate(() => repaint(viewCredits));
 }
 
 async function viewCreditsProject(id, tab = "estimate") {
@@ -670,17 +771,26 @@ async function viewCreditsProject(id, tab = "estimate") {
   const tabs = [["estimate", "Estimate"], ["eligibility", registered ? "Registration" : "Eligibility and PDD"], ["progress", "Progress"]];
   const body = { estimate: estimateTab, eligibility: eligibilityTab, progress: progressTab }[tab] || estimateTab;
   const view = body(p, { registered, again, patch });
-  page(`<div class="crumb"><a href="#/credits">Credits</a></div><div class="titlebar"><h1>${esc(p.name)}</h1>${p.plots.length ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export project report</a>` : ""}</div>
-    ${c.intent !== "yes" ? `<div class="banner info">This project is not marked for carbon offsets. <a href="javascript:setIntent('${p.id}')">Mark it for carbon offsets</a></div>` : ""}
+  page(`<div class="crumb"><a href="#/credits">Credits</a></div><div class="titlebar"><h1>${esc(p.name)}</h1><div class="actions"><button class="ghost" id="p-edit">Edit project</button><a class="btn ghost" href="#/projects/${p.id}">Open map</a>${p.plots.length ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export report</a>` : ""}</div></div>
+    ${c.intent !== "yes" ? `<div class="banner info">This project is not in Credits, so it is left out of the totals. <button class="link" id="p-add">Add to Credits</button></div>` : ""}
     <nav class="tabs" aria-label="Project credits">${tabs.map(([k, n]) => `<a href="#/credits/${p.id}/${k}" class="${k === tab ? "on" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
     ${view.html}`);
   view.wire();
+  $("#p-edit").onclick = () => projectForm(p, () => { toast("Changes saved."); again(); });
+  $("#p-add")?.addEventListener("click", async () => { await patch({ carbon: { intent: "yes" } }); toast("Added to Credits."); again(); });
 }
 
 function estimateTab(p, { again, patch }) {
   const e = p.estimate, inp = p.estimate_inputs || {};
-  const use = p.plots.filter(x => x.in_carbon_area !== false && x.purpose !== "permit"), out = p.plots.length - use.length;
-  const html = !use.length ? `<p class="lede">No plots count toward carbon yet. <a href="#/projects/${p.id}">${p.plots.length ? "Include a plot in its details" : "Draw a plot"}</a> to get an estimate.</p>` : `
+  const counts = x => x.in_carbon_area !== false && x.purpose !== "permit", use = p.plots.filter(counts);
+  const plots = `<h2>Plots that count</h2>
+        <table><thead><tr><th>Count</th><th>Plot</th><th class="num">Area</th><th>Saplings</th><th class="num">Per hectare</th></tr></thead><tbody>
+          ${p.plots.map(x => { const inn = counts(x), law = x.purpose === "permit"; return `<tr class="${inn ? "" : "left-out"}"><td><input type="checkbox" data-inc="${x.id}" ${inn ? "checked" : ""} ${law ? "disabled" : ""} aria-label="Count ${esc(x.name)}"></td>
+            <td><a href="#/projects/${p.id}/plots/${x.id}">${esc(x.name)}</a>${law ? `<span class="sub">Required by a permit or law</span>` : ""}</td><td class="num">${fmt(x.area_ha, 2)} ha</td>
+            <td><input class="short" type="number" min="0" step="1" data-sap="${x.id}" aria-label="Saplings in ${esc(x.name)}" value="${x.sapling_count ?? ""}" placeholder="${fmt(x.area_ha * 2500)} assumed"></td>
+            <td class="num">${x.sapling_count != null ? fmt(x.sapling_count / x.area_ha) : "2,500 assumed"}</td></tr>`; }).join("")}</tbody></table>`;
+  const html = !p.plots.length ? `<p class="lede">This project has no plots yet. Draw one to get an estimate.</p><a class="btn" href="#/projects/${p.id}">Open map</a>`
+    : !use.length ? `<p class="lede">No plots count toward carbon yet. Tick the ones that should.</p>${plots}` : `
     <div class="split">
       <div>
         <p class="big num">${tonnes(e.tco2e)} <small>tCO2e over ${e.years} years</small></p>
@@ -692,11 +802,7 @@ function estimateTab(p, { again, patch }) {
           <tr><td>Carbon in trees</td><td class="num">${tonnes(e.biomass_tco2e)} tCO2e</td></tr>
           <tr><td>Carbon in soil</td><td class="num">${tonnes(e.soil_tco2e)} tCO2e</td></tr></tbody></table>
         ${e.soil_tco2e === 0 ? `<p class="callout">Soil carbon counts only above 15% crown cover. This area would need about ${fmt(e.saplings_for_soil)} saplings to reach that by year ${e.years}.</p>` : ""}
-        <h2>Saplings by plot</h2>
-        <table><thead><tr><th>Plot</th><th class="num">Area</th><th>Saplings</th><th class="num">Per hectare</th></tr></thead><tbody>
-          ${use.map(x => `<tr><td>${esc(x.name)}</td><td class="num">${fmt(x.area_ha, 2)} ha</td><td><input class="short" type="number" min="0" step="1" data-sap="${x.id}" aria-label="Saplings in ${esc(x.name)}" value="${x.sapling_count ?? ""}" placeholder="${fmt(x.area_ha * 2500)} assumed"></td>
-            <td class="num">${x.sapling_count != null ? fmt(x.sapling_count / x.area_ha) : "2,500 assumed"}</td></tr>`).join("")}</tbody></table>
-        ${out ? `<p class="note">${out} plot${out === 1 ? " is" : "s are"} left out because of a permit or your own choice.</p>` : ""}
+        ${plots}
       </div>
       <div class="side-card"><h2>Assumptions</h2>
         <label for="e-cover">Crown cover at year ${e.years} (%)</label><input id="e-cover" type="number" min="0" max="95" step="1" value="${inp.cover_pct ?? ""}" placeholder="${fmt(e.cover_pct, 1)} from saplings">
@@ -710,14 +816,18 @@ function estimateTab(p, { again, patch }) {
           <p class="note">Mubarraz trees grew beside dug channels, so poorer sites will store less. Leakage, methane, uncertainty and buffer deductions are not taken off.</p></details></div>
     </div>`;
   const wire = () => {
+    $$("[data-inc]").forEach(i => i.onchange = async () => {
+      try { await api("plots/" + i.dataset.inc, { method: "PATCH", body: { in_carbon_area: i.checked } }); } catch (e) { toast(e.message); }
+      again();
+    });
+    $$("[data-sap]").forEach(i => i.onchange = async () => {
+      try { await api("plots/" + i.dataset.sap, { method: "PATCH", body: { sapling_count: i.value === "" ? null : Math.round(+i.value) } }); again(); } catch (e) { toast(e.message); }
+    });
     if (!use.length) return;
     const val = s => $(s).value === "" ? null : +$(s).value;
     const save = async (over = {}) => { await patch({ estimate_inputs: { cover_pct: val("#e-cover"), survival_pct: val("#e-surv"), years: +$("#e-years").value, ...over } }); again(); };
     ["#e-cover", "#e-surv", "#e-years"].forEach(s => $(s).onchange = () => save());
     $("#e-reset")?.addEventListener("click", () => save({ cover_pct: null }));
-    $$("[data-sap]").forEach(i => i.onchange = async () => {
-      try { await api("plots/" + i.dataset.sap, { method: "PATCH", body: { sapling_count: i.value === "" ? null : Math.round(+i.value) } }); again(); } catch (e) { toast(e.message); }
-    });
     wireRate(again);
   };
   return { html, wire };
@@ -735,7 +845,7 @@ function eligibilityTab(p, { registered, again, patch }) {
   const c = p.carbon || {}, ans = p.answers || {};
   const saved = (q, k) => ans[q]?.fields?.[k], sug = (q, k) => p.suggested[q]?.[k];
   const val = (q, k) => saved(q, k) ?? sug(q, k);
-  const ask = `<div class="ask"><span>Is this project already registered?</span><div class="seg" role="group" aria-label="Already registered">
+  const ask = `<div class="ask"><span>Is this project already registered with a carbon registry?</span><div class="seg" role="group" aria-label="Already registered">
     <button data-ar="yes" class="${registered ? "on" : ""}">Yes</button><button data-ar="no" class="${c.already_registered === false ? "on" : ""}">No</button></div></div>`;
   const fields = META.questions.flatMap(q => q.fields.map(f => [q, f]));
   const left = fields.filter(([q, f]) => [undefined, null, "", "Don't know yet"].includes(val(q.id, f.key))).length;
@@ -762,10 +872,10 @@ function eligibilityTab(p, { registered, again, patch }) {
       <a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Boundaries (KML)</a><a class="btn ghost" href="/api/projects/${p.id}/pd.md" download>Download PDD draft</a><button id="pdd">Preview PDD draft</button></div>`;
   else html += `<p class="lede">If it is, we only need the registry and methodology. If not, a short set of choices builds your PDD draft.</p>`;
   const wire = () => {
-    $$("[data-ar]").forEach(b => b.onclick = async () => { await patch({ carbon: { ...c, intent: "yes", already_registered: b.dataset.ar === "yes" } }); again(); });
-    $$('[name="meth"]').forEach(r => r.onchange = async () => { await patch({ carbon: { ...c, methodology: r.value } }); again(); });
+    $$("[data-ar]").forEach(b => b.onclick = async () => { await patch({ carbon: { already_registered: b.dataset.ar === "yes" } }); again(); });
+    $$('[name="meth"]').forEach(r => r.onchange = async () => { await patch({ carbon: { methodology: r.value } }); again(); });
     $("#c-save")?.addEventListener("click", async () => {
-      await patch({ carbon: { ...c, registry: $("#c-reg").value, methodology: $("#c-meth").value, registry_project_id: $("#c-pid").value } });
+      await patch({ carbon: { registry: $("#c-reg").value, methodology: $("#c-meth").value, registry_project_id: $("#c-pid").value } });
       toast("Registration saved."); again();
     });
     $$("[data-q]").forEach(i => i.onchange = async () => {
@@ -784,15 +894,16 @@ function eligibilityTab(p, { registered, again, patch }) {
 }
 
 function progressTab(p, { again }) {
-  const evs = p.credit_events, idx = evs.length ? META.stages.findIndex(s => s.key === p.stage) : -1;
+  const evs = p.credit_events, idx = META.stages.findIndex(s => s.key === p.stage), reg = p.carbon?.already_registered === true;
+  const lastIn = s => evs.filter(e => e.stage === s.key).at(-1)?.step || (reg && s.key === "registration" ? "Already registered" : null);
   const last = evs.at(-1), cur = META.stages[Math.max(idx, 0)];
   const at = last && last.stage === cur.key ? cur.steps.indexOf(last.step) : -1;
-  const roll = at === cur.steps.length - 1 && idx < META.stages.length - 1;      // suggest the next step in order
+  const roll = (at === cur.steps.length - 1 || (reg && at < 0 && cur.key === "registration")) && idx < META.stages.length - 1;      // suggest the next step in order
   const nStage = roll ? META.stages[idx + 1] : cur, nStep = roll ? 0 : Math.min(at + 1, cur.steps.length - 1);
   const est = p.estimate.tco2e;
   const steps = (s, sel) => s.steps.map((x, i) => `<option ${i === sel ? "selected" : ""}>${x}</option>`).join("");
   const html = `
-    <ol class="stages">${META.stages.map((s, i) => `<li class="${i < idx ? "done" : i === idx ? "cur" : ""}" ${i === idx ? 'aria-current="step"' : ""}><b>${s.name}</b><span>${i === idx ? esc(last.step) : i < idx ? "Done" : "Not started"}</span></li>`).join("")}</ol>
+    <ol class="stages">${META.stages.map((s, i) => `<li class="${i < idx ? "done" : i === idx ? "cur" : ""}" ${i === idx ? 'aria-current="step"' : ""}><b>${s.name}</b><span>${esc(lastIn(s) || (i < idx ? "Nothing recorded" : "Not started"))}</span></li>`).join("")}</ol>
     <div class="split">
       <div><h2>History</h2>${evs.length ? `<table><thead><tr><th>Date</th><th>Step</th><th class="num">tCO2e</th><th class="num">Rate</th><th class="num">Value</th><th>Evidence</th><th></th></tr></thead><tbody>
         ${[...evs].reverse().map(e => `<tr><td>${fmtDate(e.date)}</td><td>${esc(e.step || "")}<div class="hint">${stageName(e.stage)}</div></td><td class="num">${tonnes(e.tco2e)}<div class="hint">${KIND[e.kind] || ""}</div></td>
@@ -801,7 +912,7 @@ function progressTab(p, { again }) {
       <div class="side-card"><h2>Record progress</h2>
         <label for="r-stage">Stage</label><select id="r-stage">${META.stages.map(s => `<option value="${s.key}" ${s === nStage ? "selected" : ""}>${s.name}</option>`).join("")}</select>
         <label for="r-step">Step</label><select id="r-step">${steps(nStage, nStep)}</select>
-        <label for="r-date">Date</label><input id="r-date" type="date" value="${today()}">
+        <label for="r-date">Date</label><input id="r-date" type="date" max="${today()}" value="${today()}">
         <label for="r-q">Quantity (tCO2e)</label><input id="r-q" type="number" min="0" step="0.1" value="${est ?? ""}"><p class="note" id="r-note"></p>
         <label class="check" id="r-conf-wrap" hidden><input type="checkbox" id="r-conf"> A report confirms this quantity</label>
         <dl class="value"><div><dt>Current rate</dt><dd>USD ${rate2(price())}</dd></div><div><dt>Value</dt><dd id="r-val"></dd></div></dl>
@@ -813,7 +924,7 @@ function progressTab(p, { again }) {
     const upd = () => {
       const q = $("#r-q").value, final = ["verified", "issued"].includes($("#r-stage").value);
       $("#r-val").textContent = q === "" ? "–" : money(+q);
-      $("#r-note").textContent = est == null ? "Add a plot to get an estimate." : q !== "" && +q === est ? `Estimated from ${fmt(p.estimate.planted)} saplings over ${p.estimate.years} years.` : `Your number. The estimate is ${tonnes(est)}.`;
+      $("#r-note").textContent = est == null ? "There is no estimate yet, because no plots count." : q !== "" && +q === est ? `Estimated from ${fmt(p.estimate.planted)} saplings over ${p.estimate.years} years.` : `Your number. The estimate is ${tonnes(est)}.`;
       $("#r-conf-wrap").hidden = !final; $("#r-evwrap").hidden = $("#r-evt").value === META.evidence_types[0];
     };
     $("#r-stage").onchange = e => { $("#r-step").innerHTML = steps(META.stages.find(s => s.key === e.target.value), 0); upd(); };
@@ -825,13 +936,9 @@ function progressTab(p, { again }) {
         toast("Progress recorded."); again();
       } catch (e) { $("#r-err").textContent = e.message; }
     };
-    $$("[data-delev]").forEach(b => b.onclick = async () => { if (!confirm("Remove this entry from the credit record?")) return; await api(`projects/${p.id}/credits/${b.dataset.delev}`, { method: "DELETE" }); again(); });
+    $$("[data-delev]").forEach(b => b.onclick = async () => { if (!await confirmDialog("Remove this entry?", "It disappears from the credit record and the report. This cannot be undone.", "Remove entry")) return; await api(`projects/${p.id}/credits/${b.dataset.delev}`, { method: "DELETE" }); again(); });
   };
   return { html, wire };
-}
-async function setIntent(id) {
-  const p = await api("projects/" + id);
-  await api("projects/" + id, { method: "PATCH", body: { carbon: { ...(p.carbon || {}), intent: "yes" } } }); viewCreditsProject(id);
 }
 function mdToHtml(md) {
   const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/_(.+?)_/g, "<i>$1</i>");

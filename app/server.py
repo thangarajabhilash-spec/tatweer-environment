@@ -164,9 +164,47 @@ def prefetch(polygon):
     threading.Thread(target=run, daemon=True).start()
 
 
+def credit_events(project_id):
+    """The credit record in the order things happened, whatever order it was typed in."""
+    def when(e):
+        stage = carbon.STAGE_KEYS.index(e["stage"])
+        steps = carbon.STAGES[stage]["steps"]
+        return e["date"], stage, steps.index(e["step"]) if e.get("step") in steps else -1
+    return sorted(store.children("credit_events", project_id), key=when)
+
+
+def current_stage(p, events):
+    """Stage of the latest step. A project that came in already registered is at registration or beyond."""
+    at = [carbon.STAGE_KEYS.index(events[-1]["stage"])] if events else []
+    if (p.get("carbon") or {}).get("already_registered"):
+        at.append(carbon.STAGE_KEYS.index("registration"))
+    return carbon.STAGE_KEYS[max(at)] if at else None
+
+
+def counts(x):
+    """Whether a plot counts toward its project's carbon estimate."""
+    return x.get("in_carbon_area", True) and x.get("purpose") != "permit"
+
+
+def add_to_credits(project_id, include_plots=False):
+    """Mark a project for carbon offsets, at any time. True if it was not marked before.
+    If none of its plots count yet, all of them start to, except those planted under a permit."""
+    p = store.get("projects", project_id)
+    c = p.get("carbon") or {}
+    if c.get("intent") == "yes":
+        return False
+    store.update("projects", project_id, carbon={**c, "intent": "yes"})
+    plots = store.children("plots", project_id)
+    if include_plots and not any(map(counts, plots)):
+        for x in plots:
+            if x.get("purpose") != "permit":
+                store.update("plots", x["id"], in_carbon_area=True)
+    return True
+
+
 def project_view(p, full=False):
     plots = store.children("plots", p["id"])
-    events = store.children("credit_events", p["id"])
+    events = credit_events(p["id"])
     views = [plot_view(x, with_overlay=False) for x in plots]
     est_in = p.get("estimate_inputs") or {}
     for x, v in zip(plots, views):
@@ -174,7 +212,7 @@ def project_view(p, full=False):
     out = dict(p, plots=views, credit_events=events, estimate=carbon.estimate(plots, **est_in),
                area_ha=round(sum(geofiles.area_ha(x["polygon"]) for x in plots), 2),
                saplings=sum(x.get("sapling_count") or 0 for x in plots),
-               stage=events[-1]["stage"] if events else None)
+               stage=current_stage(p, events), actuals=carbon.actuals(events), counted_plots=sum(map(bool, map(counts, plots))))
     if full:
         out["prefill"] = carbon.prefill(p, [dict(x, assessment=load_assessment(x)) for x in plots])
         out["red_flags"] = carbon.red_flags(p.get("answers") or {}, [dict(x, assessment=load_assessment(x)) for x in plots])
@@ -186,10 +224,10 @@ MAX_ASSESS_HA = 500  # one planting block; larger areas read thousands of km² o
 PLOT_FIELDS = ("name", "planting_date", "sapling_age_months", "sapling_count", "checklist", "polygon", "purpose", "in_carbon_area")
 
 
-def new_plot(project_id, name, ring, source, planting_date=None, sapling_age_months=None, purpose=None, sapling_count=None):
+def new_plot(project_id, name, ring, source, planting_date=None, sapling_age_months=None, purpose=None, sapling_count=None, in_carbon_area=True):
     return store.put("plots", dict(project_id=project_id, name=name, polygon=ring, source=source,
                                    planting_date=planting_date, sapling_age_months=sapling_age_months, sapling_count=sapling_count, checklist={},
-                                   purpose=purpose, in_carbon_area=purpose != "permit",
+                                   purpose=purpose, in_carbon_area=bool(in_carbon_area) and purpose != "permit",
                                    centroid=geofiles.centroid(ring), area_ha=round(geofiles.area_ha(ring), 2),
                                    assessment_status="none"), parent=project_id)
 
@@ -231,7 +269,7 @@ class Handler(SimpleHTTPRequestHandler):
         for x in store.children("plots", proj["id"]):
             a = load_assessment(x)
             rows.append((x, a, risks.evaluate(a, x, risk_config(), x.get("checklist"))))
-        html = report.build(proj, rows, store.children("credit_events", proj["id"]), price_usd(), plot_id)
+        html = report.build(proj, rows, credit_events(proj["id"]), price_usd(), plot_id)
         return self._send(200, html, "text/html; charset=utf-8")
 
     def _body(self):
@@ -352,7 +390,7 @@ class Handler(SimpleHTTPRequestHandler):
                     raise ValueError("Give the project a name.")
                 doc = store.put("projects", dict(name=name, region=self._last_body.get("region", "Abu Dhabi"),
                                                  notes=self._last_body.get("notes", ""),
-                                                 carbon=dict(intent="undecided", already_registered=None, registry=None,
+                                                 carbon=dict(intent="yes" if self._last_body.get("for_carbon") else "undecided", already_registered=None, registry=None,
                                                              methodology=None, registry_project_id=None),
                                                  answers={}, estimate_inputs=dict(cover_pct=None, years=20)))
                 return S(201, doc)
@@ -363,9 +401,17 @@ class Handler(SimpleHTTPRequestHandler):
                 return S(404, {"error": "Project not found."})
             if len(p) == 2:
                 if m == "PATCH":
-                    b = self._body()
-                    store.update("projects", proj["id"], **{k: v for k, v in b.items()
-                                                             if k in ("name", "region", "notes", "carbon", "answers", "estimate_inputs")})
+                    b = {k: v for k, v in self._body().items() if k in ("name", "region", "notes", "carbon", "answers", "estimate_inputs")}
+                    if "name" in b:
+                        b["name"] = (b["name"] or "").strip()
+                        if not b["name"]:
+                            raise ValueError("Give the project a name.")
+                    if "carbon" in b:
+                        new = b["carbon"] or {}
+                        if new.get("intent") == "yes":
+                            add_to_credits(proj["id"], include_plots=True)
+                        b["carbon"] = {**(store.get("projects", proj["id"]).get("carbon") or {}), **new}
+                    store.update("projects", proj["id"], **b)
                     proj = store.get("projects", proj["id"])
                 if m == "DELETE":
                     for x in store.children("plots", proj["id"]):
@@ -385,8 +431,9 @@ class Handler(SimpleHTTPRequestHandler):
                     raise ValueError("A plot needs at least three corners.")
                 n = len(store.children("plots", proj["id"])) + 1
                 doc = new_plot(proj["id"], (b.get("name") or "").strip() or f"Plot {n}", ring, b.get("source", "drawn"),
-                               b.get("planting_date"), b.get("sapling_age_months"), b.get("purpose"), b.get("sapling_count"))
-                return S(201, plot_view(doc))
+                               b.get("planting_date"), b.get("sapling_age_months"), b.get("purpose"), b.get("sapling_count"), b.get("in_carbon_area", True))
+                added = b.get("purpose") == "carbon" and add_to_credits(proj["id"])
+                return S(201, dict(plot_view(doc), added_to_credits=added))
             if p[2] == "import" and m == "POST":
                 b = self._body()
                 found = geofiles.parse_any(b["filename"], b["content"])
@@ -413,6 +460,8 @@ class Handler(SimpleHTTPRequestHandler):
                         raise ValueError("Choose a step from the list.")
                     if not b.get("date"):
                         raise ValueError("Add a date.")
+                    if b["date"] > time.strftime("%Y-%m-%d", time.localtime(time.time() + 86400)):   # a day of slack for time zones
+                        raise ValueError("This date is in the future. Record a step once it has happened.")
                     est = carbon.estimate(store.children("plots", proj["id"]), **(proj.get("estimate_inputs") or {}))["tco2e"]
                     q = b.get("tco2e")
                     q = est if q is None else float(q)
@@ -442,14 +491,27 @@ class Handler(SimpleHTTPRequestHandler):
                     sc = allowed.get("sapling_count")
                     if sc is not None and (not isinstance(sc, int) or sc < 0):
                         raise ValueError("Number of saplings must be a whole number, 0 or more.")
-                    if allowed.get("purpose") == "permit":
+                    if "name" in allowed:
+                        allowed["name"] = (allowed["name"] or "").strip() or plot["name"]
+                    was, now = plot.get("purpose"), allowed.get("purpose", plot.get("purpose"))
+                    if now == "permit":
                         allowed["in_carbon_area"] = False
+                    elif was != now and (was == "permit" or now == "carbon"):
+                        allowed.setdefault("in_carbon_area", True)
+                    if allowed.get("polygon") == plot["polygon"]:
+                        del allowed["polygon"]
                     if "polygon" in allowed:
+                        if len(allowed["polygon"]) < 4:
+                            raise ValueError("A plot needs at least three corners.")
+                        if plot.get("site_info"):
+                            allowed["site_info"] = dict(plot["site_info"], outline_edited=True)
                         allowed.update(centroid=geofiles.centroid(allowed["polygon"]),
                                        area_ha=round(geofiles.area_ha(allowed["polygon"]), 2))
                     if ("planting_date" in allowed and allowed["planting_date"] != plot.get("planting_date")) or "polygon" in allowed:
                         allowed["assessment_status"] = "none"  # inputs changed: the old assessment no longer applies
                     plot = store.update("plots", plot["id"], **allowed)
+                    added = was != now == "carbon" and add_to_credits(plot["project_id"])
+                    return S(200, dict(plot_view(plot), added_to_credits=added))
                 if m == "DELETE":
                     delete_plot(plot["id"])
                     return S(200, {"ok": True})
