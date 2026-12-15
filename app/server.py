@@ -488,8 +488,22 @@ class Handler(SimpleHTTPRequestHandler):
         return S(404, {"error": "not found"})
 
 
+def add_real_sites():
+    """Add the real past plantings once. After that they are ordinary projects: edits and deletions stick."""
+    if store.get("settings", "real_sites_added"):
+        return
+    for r in json.loads((ROOT / "real_sites_rows.json").read_text()):
+        if not store.get(r["tbl"], r["id"]):
+            store.put(r["tbl"], json.loads(r["doc"]), r["parent"])
+    store.put("settings", dict(id="real_sites_added"))
+
+
 if __name__ == "__main__":
     store.init()
+    try:
+        add_real_sites()
+    except Exception as e:   # the app still works without them, and the next start tries again
+        print("Could not add the real sites:", e, flush=True)
     for pl in store.all("plots"):  # jobs do not survive a restart
         if pl.get("assessment_status") == "running":
             store.update("plots", pl["id"], assessment_status="none")
