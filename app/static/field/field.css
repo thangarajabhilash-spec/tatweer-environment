@@ -31,3 +31,4 @@ input[type=text], input[type=number] { width: 100%; font: inherit; min-height: 5
 .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .dock { position: fixed; left: 0; right: 0; bottom: 0; background: var(--raised); border-top: 1px solid var(--rule); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
 .dock div { max-width: 568px; margin: 0 auto; display: flex; gap: 12px; align-items: center; } .dock button { flex: none; } .dock span { flex: 1; font-size: 15px; color: var(--muted); }
+header a { color: var(--side-ink); }

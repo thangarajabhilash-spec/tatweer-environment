@@ -5,7 +5,9 @@ import csv
 import hashlib
 import io
 import json
+import os
 import re
+import signal
 import sys
 import threading
 import time
@@ -48,11 +50,28 @@ def cache_key(plot):
     return hashlib.sha1(json.dumps([plot["polygon"], plot["planting_date"], end, WET_THRESHOLD, "m2"]).encode()).hexdigest()[:12]
 
 
+def cached(key):
+    """Path of a finished assessment on local disk, fetched from the remote store if needed. None if there is none."""
+    f = CACHE / f"{key}.json"
+    if not f.exists():
+        text = store.load_assessment(key)
+        if text is None:
+            return None
+        write_cache(f, text)
+    return f
+
+
+def write_cache(f, text):
+    tmp = f.with_name(f"{f.name}.{threading.get_ident()}.tmp")   # renamed when complete, so no reader sees half a file
+    tmp.write_text(text)
+    tmp.replace(f)
+
+
 def load_assessment(plot):
     if plot.get("assessment_status") != "done":
         return None
-    f = CACHE / f"{plot['assessment_key']}.json"
-    return json.loads(f.read_text()) if f.exists() else None
+    f = cached(plot["assessment_key"])
+    return json.loads(f.read_text()) if f else None
 
 
 def plot_view(plot, with_overlay=True):
@@ -78,7 +97,7 @@ def run_assessment(plot_id):
     key = cache_key(plot)
     f = CACHE / f"{key}.json"
     try:
-        if not f.exists():
+        if not cached(key):
             def progress(**k):
                 cur = PROGRESS.setdefault(plot_id, {})
                 part = k.pop("partial", None)
@@ -88,7 +107,9 @@ def run_assessment(plot_id):
             res = assess(plot["polygon"], plot["planting_date"], progress=progress)
             res.update(id=key, polygon=plot["polygon"])
             RUN_SECONDS.append(res["seconds"])
-            f.write_text(json.dumps(res))
+            text = json.dumps(res)
+            store.save_assessment(key, text)
+            write_cache(f, text)
         store.update("plots", plot_id, assessment_status="done", assessment_key=key, assessment_error=None,
                      assessed_at=time.strftime("%Y-%m-%d %H:%M"))
     except Exception as e:
@@ -431,7 +452,7 @@ class Handler(SimpleHTTPRequestHandler):
                     raise ValueError(f"This plot is {plot['area_ha']:,.0f} ha. Assessments work on planting blocks up to "
                                      f"{MAX_ASSESS_HA} ha, so split the area into smaller plots or redraw it.")
                 if plot["id"] not in JOBS:
-                    if (CACHE / f"{cache_key(plot)}.json").exists():
+                    if cached(cache_key(plot)):
                         run_assessment(plot["id"])
                     else:
                         store.update("plots", plot["id"], assessment_status="running", assessment_started=time.time())
@@ -473,5 +494,7 @@ if __name__ == "__main__":
         if pl.get("assessment_status") == "running":
             store.update("plots", pl["id"], assessment_status="none")
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8790
+    host = os.environ.get("HOST", "127.0.0.1")
+    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))   # container stop; every change is already saved
     print(f"Running on http://localhost:{port}", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    ThreadingHTTPServer((host, port), Handler).serve_forever()

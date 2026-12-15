@@ -37,7 +37,7 @@ CHECKS = [
 WATER = [dict(id="dry", label="Dry"), dict(id="wet", label="Wet mud or puddles"), dict(id="under", label="Under water")]
 _BY = {c["key"]: {o["id"]: o for o in c["options"]} for c in CHECKS}
 PHOTO = re.compile(r"data:image/jpeg;base64,[A-Za-z0-9+/=]+")
-MAX_PHOTOS, MAX_PHOTO = 3, 1_500_000
+MAX_PHOTOS, MAX_PHOTO = 3, 500_000   # a saved row on Cloudflare can hold 2 MB in all
 
 
 def clean(b):
@@ -72,7 +72,7 @@ def clean(b):
     photos = b.get("photos") or []
     if not isinstance(photos, list) or len(photos) > MAX_PHOTOS or any(
             not isinstance(p, str) or len(p) > MAX_PHOTO or not PHOTO.fullmatch(p) for p in photos):
-        raise ValueError(f"Attach up to {MAX_PHOTOS} photos.")
+        raise ValueError(f"Attach up to {MAX_PHOTOS} photos, each under {MAX_PHOTO // 1000} KB.")
     return dict(id=b["id"], walked_at=at.isoformat(timespec="seconds"), date=date, walker=str(b.get("walker") or "").strip()[:80],
                 answers=answers, water=water, counted=counted, alive=alive, location=loc, photos=photos)
 

@@ -18,7 +18,7 @@ async function db(store, mode, fn) {
   });
 }
 const saveWalk = w => db("walks", "readwrite", s => s.put(w));
-let BUNDLE = null, WALKS = [], ONLINE = false, BUSY = false, MESSAGE = "";
+let BUNDLE = null, WALKS = [], ONLINE = false, SIGNED_OUT = false, BUSY = false, MESSAGE = "";
 
 async function reach(path, opts = {}, ms = 8000) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
@@ -26,13 +26,16 @@ async function reach(path, opts = {}, ms = 8000) {
 }
 async function refresh() {
   try {
-    const r = await reach("/api/field/plots"); if (!r.ok) throw 0;
+    const r = await reach("/api/field/plots"); SIGNED_OUT = r.status === 401; if (!r.ok) throw 0;
     BUNDLE = await r.json(); ONLINE = true;
     await db("kv", "readwrite", s => s.put(BUNDLE, "bundle"));
   } catch { ONLINE = false; }
   net();
 }
-function net() { $("#net").textContent = ONLINE ? "Connected to Tidewise" : "Offline. Answers stay on this device"; }
+function net() {
+  if (SIGNED_OUT) return $("#net").innerHTML = `Signed out. <a href="/login">Sign in to submit</a>`;   // the sign-in page is never served from the saved copy
+  $("#net").textContent = ONLINE ? "Connected to Tidewise" : "Offline. Answers stay on this device";
+}
 
 const STATE = { draft: "Draft", ready: "Ready to submit", sent: "Submitted", failed: "Not accepted" };
 function home() {
@@ -48,7 +51,7 @@ function home() {
     <button class="ghost" id="upd">Update plots</button>
     <div class="dock"><div><span id="msg" role="status">${esc(MESSAGE) || (ready.length ? `${ready.length} walk${ready.length > 1 ? "s" : ""} waiting on this device` : "Nothing waiting to submit")}</span><button id="send" ${!ready.length || BUSY ? "disabled" : ""}>${BUSY ? "Submitting" : "Submit"}</button></div></div>`;
   $$("[data-p]").forEach(b => b.onclick = () => location.hash = "plot=" + b.dataset.p);
-  $("#upd").onclick = async () => { await refresh(); MESSAGE = ONLINE ? "Plots updated." : "No connection. Using the saved plots."; home(); };
+  $("#upd").onclick = async () => { await refresh(); MESSAGE = ONLINE ? "Plots updated." : SIGNED_OUT ? "Sign in to update the plots." : "No connection. Using the saved plots."; home(); };
   $("#send").onclick = submit;
 }
 
@@ -61,6 +64,7 @@ async function submit() {
     try {
       const r = await reach("/api/field/visits", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, 60000);
       const j = await r.json();
+      if (r.status === 401) { SIGNED_OUT = true; throw 0; }
       if (r.status >= 500) throw 0;
       if (r.ok) { Object.assign(w, { state: "sent", error: null, photos: [] }); sent++; }      // photos are dropped only once Tidewise has them
       else { Object.assign(w, { state: "failed", error: j.error }); refused++; }
@@ -68,7 +72,7 @@ async function submit() {
     } catch { lost = true; break; }
   }
   BUSY = false;
-  MESSAGE = lost ? `${sent ? `${sent} submitted. ` : ""}No connection. The rest is safe on this device.` : refused ? `${sent} submitted, ${refused} not accepted.` : `${sent} walk${sent === 1 ? "" : "s"} submitted.`;
+  MESSAGE = SIGNED_OUT ? "Sign in first, then submit. Your walks are safe on this device." : lost ? `${sent ? `${sent} submitted. ` : ""}No connection. The rest is safe on this device.` : refused ? `${sent} submitted, ${refused} not accepted.` : `${sent} walk${sent === 1 ? "" : "s"} submitted.`;
   await refresh(); home();
 }
 
@@ -95,7 +99,8 @@ function where(p, loc) {
 async function shrink(file) {
   const img = await createImageBitmap(file), k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas");
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", .72);   // redrawing also removes the hidden location data phones add
+  for (const q of [.72, .55, .4, .25, .1]) { const s = c.toDataURL("image/jpeg", q); if (s.length <= 480000) return s; }
+  throw new Error("too large");   // redrawing also removes the hidden location data phones add
 }
 
 async function plotPage(id) {
