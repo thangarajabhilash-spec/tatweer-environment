@@ -37,6 +37,7 @@ import threading
 import time
 from pathlib import Path
 
+import species as species_list
 import tide
 os.environ.setdefault("GDAL_HTTP_TIMEOUT", "30")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "2")
@@ -367,7 +368,7 @@ def _landcover(cat, tr, n, bounds, crs):
 
 
 def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: float = WET_THRESHOLD, log=print,
-           progress=lambda **k: None):
+           progress=lambda **k: None, species=species_list.DEFAULT):
     t0 = time.time()
     planted_d = dt.date.fromisoformat(planted)
     today = dt.date.today()
@@ -537,10 +538,15 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
     base = np.median([p for _, p, _, _ in before]) if before else None
     if base is not None and base > CANOPY_NDVI:
         result.update(verdict="no_reference", no_verdict_reason="canopy", reference_band=None, move=None, borderline=False)
+    result["species"] = species
+    if species != species_list.DEFAULT and result.get("no_verdict_reason") != "canopy":
+        # The map of natural stands does not say which species they are, so they cannot stand in for this one
+        result.update(verdict="no_reference", no_verdict_reason="species", reference_band=None, move=None, borderline=False)
     if result["verdict"] == "no_reference" and result["no_verdict_reason"] != "canopy":
         try:
             t = tide.position(centre[1], centre[0], [x[0] for x in history], np.array([x[1] for x in history]),
-                              np.array([x[2] for x in history]), dt.date.fromisoformat(start), end_d)
+                              np.array([x[2] for x in history]), dt.date.fromisoformat(start), end_d,
+                              species_list.get(species)["under"])
         except Exception as e:
             log(f"tide check failed: {e}")
             t = dict(verdict=None, reason="failed")

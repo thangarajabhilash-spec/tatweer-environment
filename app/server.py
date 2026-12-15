@@ -21,6 +21,7 @@ import carbon  # noqa: E402
 import field  # noqa: E402
 import geofiles  # noqa: E402
 import risks  # noqa: E402
+import species  # noqa: E402
 import store  # noqa: E402
 from assess import WET_THRESHOLD, assess  # noqa: E402
 
@@ -47,7 +48,9 @@ def risk_config():
 def cache_key(plot):
     # A planned planting reads the latest imagery, so its key includes today's date and refreshes daily
     end = min(plot["planting_date"], time.strftime("%Y-%m-%d"))
-    return hashlib.sha1(json.dumps([plot["polygon"], plot["planting_date"], end, WET_THRESHOLD, "m4"]).encode()).hexdigest()[:12]
+    kind = species.key(plot)
+    extra = [] if kind == species.DEFAULT else [kind, species.get(kind)["under"]]   # grey mangrove keeps its earlier results
+    return hashlib.sha1(json.dumps([plot["polygon"], plot["planting_date"], end, WET_THRESHOLD, "m4"] + extra).encode()).hexdigest()[:12]
 
 
 def cached(key):
@@ -113,8 +116,10 @@ def run_assessment(plot_id):
                 part = k.pop("partial", None)
                 cur.update(k)
                 if part:
+                    if species.key(plot) != species.DEFAULT:   # stands of unknown species give no early verdict either
+                        part.update(verdict="no_reference", no_verdict_reason="species", reference_band=None, move=None)
                     cur["partial"] = {x: y for x, y in part.items() if x not in ("overlay", "ndvi")}
-            res = assess(plot["polygon"], plot["planting_date"], progress=progress)
+            res = assess(plot["polygon"], plot["planting_date"], progress=progress, species=species.key(plot))
             res.update(id=key, polygon=plot["polygon"])
             RUN_SECONDS.append(res["seconds"])
             text = json.dumps(res)
@@ -221,11 +226,11 @@ def project_view(p, full=False):
 
 
 MAX_ASSESS_HA = 500  # one planting block; larger areas read thousands of km² of imagery per pass
-PLOT_FIELDS = ("name", "planting_date", "sapling_age_months", "sapling_count", "checklist", "polygon", "purpose", "in_carbon_area")
+PLOT_FIELDS = ("name", "species", "planting_date", "sapling_age_months", "sapling_count", "checklist", "polygon", "purpose", "in_carbon_area")
 
 
-def new_plot(project_id, name, ring, source, planting_date=None, sapling_age_months=None, purpose=None, sapling_count=None, in_carbon_area=True):
-    return store.put("plots", dict(project_id=project_id, name=name, polygon=ring, source=source,
+def new_plot(project_id, name, ring, source, planting_date=None, sapling_age_months=None, purpose=None, sapling_count=None, in_carbon_area=True, kind=None):
+    return store.put("plots", dict(project_id=project_id, name=name, species=species.check(kind), polygon=ring, source=source,
                                    planting_date=planting_date, sapling_age_months=sapling_age_months, sapling_count=sapling_count, checklist={},
                                    purpose=purpose, in_carbon_area=bool(in_carbon_area) and purpose != "permit",
                                    centroid=geofiles.centroid(ring), area_ha=round(geofiles.area_ha(ring), 2),
@@ -339,7 +344,7 @@ class Handler(SimpleHTTPRequestHandler):
                                  planting_date=plot.get("planting_date"), verdict=(a or {}).get("verdict")))
             return S(200, rows)
         if p == ["meta"]:
-            return S(200, dict(risks=risks.RISKS, methodologies=carbon.METHODOLOGIES, registries=carbon.REGISTRIES,
+            return S(200, dict(risks=risks.RISKS, species=species.SPECIES, default_species=species.DEFAULT, methodologies=carbon.METHODOLOGIES, registries=carbon.REGISTRIES,
                                stages=carbon.STAGES, questions=carbon.QUESTIONS,
                                evidence_types=carbon.EVIDENCE_TYPES, rates=carbon.RATES))
         if p == ["field", "plots"]:
@@ -431,7 +436,7 @@ class Handler(SimpleHTTPRequestHandler):
                     raise ValueError("A plot needs at least three corners.")
                 n = len(store.children("plots", proj["id"])) + 1
                 doc = new_plot(proj["id"], (b.get("name") or "").strip() or f"Plot {n}", ring, b.get("source", "drawn"),
-                               b.get("planting_date"), b.get("sapling_age_months"), b.get("purpose"), b.get("sapling_count"), b.get("in_carbon_area", True))
+                               b.get("planting_date"), b.get("sapling_age_months"), b.get("purpose"), b.get("sapling_count"), b.get("in_carbon_area", True), b.get("species"))
                 added = b.get("purpose") == "carbon" and add_to_credits(proj["id"])
                 return S(201, dict(plot_view(doc), added_to_credits=added))
             if p[2] == "import" and m == "POST":
@@ -491,6 +496,8 @@ class Handler(SimpleHTTPRequestHandler):
                     sc = allowed.get("sapling_count")
                     if sc is not None and (not isinstance(sc, int) or sc < 0):
                         raise ValueError("Number of saplings must be a whole number, 0 or more.")
+                    if "species" in allowed:
+                        allowed["species"] = species.check(allowed["species"])
                     if "name" in allowed:
                         allowed["name"] = (allowed["name"] or "").strip() or plot["name"]
                     was, now = plot.get("purpose"), allowed.get("purpose", plot.get("purpose"))
@@ -507,7 +514,8 @@ class Handler(SimpleHTTPRequestHandler):
                             allowed["site_info"] = dict(plot["site_info"], outline_edited=True)
                         allowed.update(centroid=geofiles.centroid(allowed["polygon"]),
                                        area_ha=round(geofiles.area_ha(allowed["polygon"]), 2))
-                    if ("planting_date" in allowed and allowed["planting_date"] != plot.get("planting_date")) or "polygon" in allowed:
+                    if ("planting_date" in allowed and allowed["planting_date"] != plot.get("planting_date")) or "polygon" in allowed \
+                            or allowed.get("species", species.key(plot)) != species.key(plot):
                         allowed["assessment_status"] = "none"  # inputs changed: the old assessment no longer applies
                     plot = store.update("plots", plot["id"], **allowed)
                     added = was != now == "carbon" and add_to_credits(plot["project_id"])
@@ -571,7 +579,7 @@ def add_real_sites():
         if old is None:
             if new:
                 store.put(r["tbl"], doc, r["parent"])
-        elif r["tbl"] == "plots" and old.get("assessment_key") != doc["assessment_key"] and all(old.get(k) == doc[k] for k in ("planting_date", "polygon")):
+        elif r["tbl"] == "plots" and species.key(old) == species.DEFAULT and old.get("assessment_key") != doc["assessment_key"] and all(old.get(k) == doc[k] for k in ("planting_date", "polygon")):
             store.update("plots", r["id"], assessment_key=doc["assessment_key"], site_info=doc["site_info"], assessment_status="done")
     if new:
         store.put("settings", dict(id="real_sites_added"))

@@ -38,7 +38,7 @@ A literature synthesis for the Al Dhafra mangrove site-assessment tool. Compiled
 
 ## 5. Gulf-specific constraints
 
-- **One species.** *A. marina* is the only mangrove in the Arabian Gulf, at the northern limit of mangroves in the Indo-Pacific. It grows on sandy, low-organic substrate and is threatened by coastal development and sea-level rise (Haseeba et al., 2025).
+- **One naturally surviving species.** *A. marina* is the only mangrove to have survived naturally in the Arabian Gulf (*Rhizophora mucronata* has been reintroduced in UAE trials; Yousif & Sen, 2020, zenodo.org/record/4317203, indexing not checked), at the northern limit of mangroves in the Indo-Pacific. It grows on sandy, low-organic substrate and is threatened by coastal development and sea-level rise (Haseeba et al., 2025).
 - **Main controls in Middle Eastern mangroves:** freshwater inputs, hypersalinity, heat and sheltering geomorphology. Stands are dwarf (about 2–4 m) and accrete sediment at roughly 1–3 mm a year, while sea level is rising at 2.92 mm a year (Meraj et al., 2025).
   - *Our inference:* if accretion lags sea-level rise, the suitable elevation band moves inland over time. A site assessment should account for this.
 - **Satellite studies in the Gulf mostly map extent.** A review of 58 Gulf studies (2010–2022) found most used NDVI from Landsat. LiDAR (5%) and drones (3.3%) were rarely used (Rondon et al., 2023).

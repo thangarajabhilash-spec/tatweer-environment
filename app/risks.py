@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import datetime as dt
 
+import species
+
 STATUS_SCORE = {"ok": 0.0, "watch": 0.5, "high": 1.0}
 BANDS = (25, 60)
 
@@ -61,6 +63,8 @@ def why_no_verdict(a):
                 "so satellite images cannot show how often they flood.")
     if r == "canopy":
         return "The plot was already green before planting, and leaves hide the water."
+    if r == "species":
+        return f"The map of natural mangroves does not show species, so it cannot tell how often {species.get(a.get('species'))['name']} floods here."
     return f"Too few mapped mangrove stands within {a.get('search_km', 3)} km give a local reference."
 
 
@@ -74,7 +78,7 @@ def tide_finding(a):
         found = "The plot was under water on almost every pass, even at the lowest tides seen."
     else:
         found = "The plot was dry on almost every pass, even at the highest tides seen."
-    return f"{found} Mangroves measured at one Abu Dhabi site were under water 33% to 56% of the time."
+    return f"{found} {species.get(a.get('species'))['found']}"
 
 
 def evaluate(assessment: dict | None, plot: dict, config: dict, checklist: dict | None = None):
@@ -82,6 +86,7 @@ def evaluate(assessment: dict | None, plot: dict, config: dict, checklist: dict 
     checklist = checklist or {}
     a = assessment or {}
     out = []
+    notes = species.get(species.key(plot))["notes"]
     band = a.get("reference_band")
     F = a.get("site_F")
     verdict = a.get("verdict")
@@ -91,7 +96,7 @@ def evaluate(assessment: dict | None, plot: dict, config: dict, checklist: dict 
         cfg = config.get(key, {})
         out.append(dict(key=key, name=meta["name"], source=meta["source"], status=status, reason=reason,
                         enabled=cfg.get("enabled", True), weight=cfg.get("weight", meta["weight"]),
-                        about=meta["about"], basis=meta["basis"]))
+                        about=meta["about"], basis=meta["basis"], species_note=notes.get(key)))
 
     pct = lambda v: f"{round(v * 100)}%"
     # Tidal flooding

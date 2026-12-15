@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import math
 
+import species
 from geofiles import area_ha, centroid
 
 METHODOLOGIES = [
@@ -81,7 +82,7 @@ Q = [  # id, section, short title, fields (empty = computed by the tool, nothing
     (11, "Eligibility", "Excluded practices", [
         sel("practice", "Will the project do any of these?", "None of these", "Lower the water table", "Burn organic soil", "Use nitrogen fertiliser")]),
     (12, "Planting", "Species and source", [
-        sel("species", "Species", "Avicennia marina (grey mangrove)", "Rhizophora mucronata", "Mixed species"),
+        sel("species", "Species", *[species.label(k) for k in species.SPECIES], "Mixed species"),
         sel("source", "Planting material", "Nursery saplings", "Propagules", "Drone-dropped seed"),
         num("phases", "Planting phases", "", 1, 20)]),
     (13, "Planting", "Earthworks", [
@@ -135,6 +136,9 @@ def suggest(plots):
     ages = [p["sapling_age_months"] for p in plots if p.get("sapling_age_months") is not None]
     if ages:
         out["12"] = {"source": "Propagules" if max(ages) == 0 else "Nursery saplings"}
+    kinds = {p["species"] for p in plots if p.get("species")}
+    if kinds:
+        out.setdefault("12", {})["species"] = species.label(*kinds) if len(kinds) == 1 else "Mixed species"
     return out
 
 

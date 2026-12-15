@@ -8,6 +8,7 @@ at which the ground goes under, and the full tide record then gives the share of
              that earlier years can be rebuilt. Only a coarse position (0.05 degrees) is sent.
   Limits     Vieira et al. 2026, Coasts 6(3):33: mangroves at one Abu Dhabi site were under water 33-56% of the time.
              The authors say mangroves there occur over a wider range and that more sites are needed.
+             Each species has its own limits, see species.py.
 """
 from __future__ import annotations
 
@@ -19,8 +20,6 @@ from pathlib import Path
 
 import numpy as np
 
-MAX_UNDER = 0.56      # wetter than this is below the published range
-MIN_UNDER = 0.05      # drier than this is reached only by the highest tides
 MAX_CELL_KM = 15      # no verdict when the nearest tide data is further away than this
 MAX_MISFIT = 0.20     # no verdict when the tide gets more than this share of passes wrong, as in lagoons that fill late
 MIN_PASSES = 20
@@ -106,12 +105,14 @@ def _threshold(H, wet, ok):
     return z, best
 
 
-def position(lat, lon, times, wet, ok, start, end):
+def position(lat, lon, times, wet, ok, start, end, limits):
     """Judge the plot from its wet/dry history. times: UTC datetimes; wet, ok: passes x pixels.
+    limits: least and most share of time under water for the species.
 
     Returns dict(verdict, close, ...) or dict(verdict=None, reason=...)."""
     if len(times) < MIN_PASSES:
         return dict(verdict=None, reason="passes")
+    least, most = limits
     h, sea, km = _record(lat, lon)
     if len(h) < 24 * 365 or km > MAX_CELL_KM:
         return dict(verdict=None, reason="no_tide", cell_km=round(km, 1) if len(h) else None)
@@ -143,14 +144,14 @@ def position(lat, lon, times, wet, ok, start, end):
     again = [v for v in again if math.isfinite(v)]
     spread = float(np.std(again)) if len(again) >= 100 else 0.0
     margin = 2 * math.hypot(rmse, spread)              # about 95%, from tide error and pass sampling together
-    floor = float(np.quantile(full, 1 - MAX_UNDER))    # ground at this height is under water MAX_UNDER of the time
+    floor = float(np.quantile(full, 1 - most))    # ground at this height is under water `most` of the time
     if level < floor - margin:
         v, close = "too_wet", False
     elif level < floor:
         v, close = "low_edge", True
-    elif under(level) < MIN_UNDER:
+    elif under(level) < least:
         # Ground never seen wet may start just above the highest tide any pass caught
-        v = "high_edge" if under((level if level != np.inf else float(H.max())) - margin) >= MIN_UNDER else "too_dry"
+        v = "high_edge" if under((level if level != np.inf else float(H.max())) - margin) >= least else "too_dry"
         close = v == "high_edge"
     else:
         v, close = "in_band", level < floor + margin

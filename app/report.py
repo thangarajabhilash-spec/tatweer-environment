@@ -7,6 +7,7 @@ from html import escape as esc
 
 import carbon
 import risks
+import species
 from geofiles import area_ha, centroid
 
 VERDICT = {"too_wet": "Too wet for mangroves here", "too_dry": "Too dry for mangroves here",
@@ -97,10 +98,11 @@ def _map(plot, a):
 def _action(a):
     m, v = a.get("move"), a["verdict"]
     if a.get("basis") == "tide":
+        src = species.get(a.get("species"))["source"]
         todo = {"too_wet": "Raise the bed or plant further upshore.", "low_edge": "Survey the ground height before planting, and consider raising the bed.",
                 "in_band": "Flooding is unlikely to be the problem. Check substrate, waves and grazing on site.",
                 "high_edge": "Survey the ground height before planting, and consider a feeder channel.", "too_dry": "Dig a feeder channel or plant closer to the tide."}[v]
-        return f"{todo} {risks.why_no_verdict(a)} So the plot was compared with the tide. {risks.tide_finding(a)} (Vieira et al. 2026, doi.org/10.3390/coasts6030033. Tides: Open-Meteo.)"
+        return f"{todo} {risks.why_no_verdict(a)} So the plot was compared with the tide. {risks.tide_finding(a)} ({src['name']}, {src['url'].removeprefix('https://')}. Tides: Open-Meteo.)"
     if v == "too_wet":
         return (f"Plant further upshore. The nearest bare ground that floods like the natural stands is about {m['distance_m']} m to the {m['direction']}." if m
                 else "No bare ground within 1.5 km floods like the natural stands. Raising the bed with sediment is the remaining option.")
@@ -153,7 +155,7 @@ def _credits(project, plots, events, rate, plot=None):
 
 
 def _plot(p, a, risk, est=None, heading=True):
-    facts = [("Plot size", f"{area_ha(p['polygon']):,.2f} ha"), ("Centre", _ll(*centroid(p["polygon"])))]
+    facts = [("Species", species.label(species.key(p))), ("Plot size", f"{area_ha(p['polygon']):,.2f} ha"), ("Centre", _ll(*centroid(p["polygon"])))]
     if p.get("planting_date"):
         facts.append(("Planting planned" if p["planting_date"] >= dt.date.today().isoformat() else "Planted", _date(p["planting_date"])))
     if p.get("sapling_count") is not None:

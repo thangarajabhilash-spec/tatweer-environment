@@ -85,6 +85,7 @@ const VERDICT_LONG = {
 const longVerdict = a => a.basis === "tide" && a.verdict === "in_band" ? "At the right tide height for mangroves" : VERDICT_LONG[a.verdict];
 const cm = m => `${Math.abs(Math.round(m * 100))} cm ${m < 0 ? "below" : "above"} mean sea level`;
 /** What the tide check found, for plots without natural mangroves to compare with. */
+const speciesOf = a => META.species[a.species || META.default_species];
 function tideText(a) {
   const t = a.tide, why = (WHY_NONE[a.no_verdict_reason] || WHY_NONE.stands)(a);
   const found = t.level_m != null ? `The ground sits about ${cm(t.level_m)} and is under water about ${pct(t.under)} of the time, give or take ${Math.round(t.margin_m * 100)} cm in height. The satellite passes at the same hour each time and misses some tides, so its ${pct(a.site_F)} of passes is not a share of time.`
@@ -92,6 +93,7 @@ function tideText(a) {
   return `${why} So we compared the plot with the tide instead. ${found}`;
 }
 const WHY_NONE = {
+  species: a => `The map of natural mangroves does not show species, so it cannot tell how often ${speciesOf(a).name} floods here.`,
   stands: a => `Too few mapped mangrove stands within ${a.search_km || 3} km give a local reference.`,
   land_edge: a => `The mangroves nearby are hemmed in by farmland or forest along ${a.land_edge_pct}% of their edge, so satellite images cannot show how often they flood.`,
   tide_far: () => "There is no tide data close enough to judge it that way either.",
@@ -459,7 +461,10 @@ function startDraw(p, edit) {
 }
 
 function plotFields(x = {}) {
-  return `<label for="f-name">Plot name</label><input id="f-name" value="${esc(x.name || "")}" placeholder="e.g. North block">
+  const kind = x.species || META.default_species;
+  return `<label for="f-species">Mangrove species</label><select id="f-species">${Object.entries(META.species).map(([k, s]) => `<option value="${k}" ${k === kind ? "selected" : ""}>${esc(s.name)} (${esc(s.common)})</option>`).join("")}</select>
+    <p class="note" style="margin:4px 0 0" id="f-snote"></p>
+    <label for="f-name">Plot name</label><input id="f-name" value="${esc(x.name || "")}" placeholder="e.g. North block">
     <div class="row"><div><label for="f-date">Planting date</label><input id="f-date" type="date" value="${esc(x.planting_date || "")}"></div>
     <div><label for="f-age">Sapling age at planting (months)</label><input id="f-age" type="number" min="0" max="60" value="${x.sapling_age_months ?? ""}">
     <p class="note" style="margin:4px 0 0">0 for propagules planted directly.</p></div></div>
@@ -471,9 +476,14 @@ function plotFields(x = {}) {
     <label class="check"><input type="checkbox" id="f-carbon" ${x.in_carbon_area !== false && x.purpose !== "permit" ? "checked" : ""}> Count toward carbon credits</label>
     <p class="note" style="margin:4px 0 0" id="f-cnote"></p>`;
 }
-const readPlot = () => ({ name: $("#f-name").value, planting_date: $("#f-date").value || null, sapling_age_months: $("#f-age").value === "" ? null : +$("#f-age").value,
+const readPlot = () => ({ species: $("#f-species").value, name: $("#f-name").value, planting_date: $("#f-date").value || null, sapling_age_months: $("#f-age").value === "" ? null : +$("#f-age").value,
   sapling_count: $("#f-count").value === "" ? null : Math.round(+$("#f-count").value), purpose: $("#f-purpose").value || null, in_carbon_area: $("#f-carbon").checked });
 function watchMode(p) {
+  const kind = () => {
+    const s = META.species[$("#f-species").value];
+    $("#f-snote").textContent = `${s.found} Salt tolerance: ${s.salt.toLowerCase()}.`;
+  };
+  $("#f-species").addEventListener("input", kind); kind();
   let was = $("#f-purpose").value;
   const carbon = changed => {
     const v = $("#f-purpose").value, box = $("#f-carbon"), inCredits = p.carbon?.intent === "yes";
@@ -504,16 +514,16 @@ function plotForm(p, { x, pts, draft } = {}) {
   if (!pts) fit(poly.getBounds().pad(1));
   $("#panel").innerHTML = `<header><div class="crumb"><a href="#/projects">Projects</a> / <a href="#/projects/${p.id}">${esc(p.name)}</a></div><h1>${x ? "Edit plot" : "New plot"}</h1>
     <p class="hint" style="margin:0">${fmt(ha, 2)} ha, ${outline.length - 1} corners. <button class="link" id="f-redraw">Redraw the outline</button></p></header>
-    <section>${plotFields({ ...(x || {}), ...(draft || {}), area_ha: ha })}<p class="callout" id="f-stale" hidden>The date or outline changed, so the flooding check has to run again.</p><p class="err" id="f-err"></p>
+    <section>${plotFields({ ...(x || {}), ...(draft || {}), area_ha: ha })}<p class="callout" id="f-stale" hidden>The species, date or outline changed, so the flooding check has to run again.</p><p class="err" id="f-err"></p>
     <div class="actions"><button id="f-run">Save and run assessment</button><button id="f-save">Save without running</button><button class="ghost" id="f-cancel">Cancel</button></div></section>`;
   $("#panel").scrollTop = 0;
   watchMode(p);
   const buttons = () => {      // an edit that leaves the date and outline alone needs no new assessment
-    const changed = !x || !!pts || ($("#f-date").value || null) !== (x.planting_date || null);
+    const changed = !x || !!pts || ($("#f-date").value || null) !== (x.planting_date || null) || $("#f-species").value !== (x.species || META.default_species);
     $("#f-run").hidden = !changed; $("#f-save").className = changed ? "ghost" : ""; $("#f-save").textContent = changed ? "Save without running" : "Save changes";
     $("#f-stale").hidden = !(changed && x?.assessment);
   };
-  $("#f-date").addEventListener("input", buttons); buttons();
+  $("#f-date").addEventListener("input", buttons); $("#f-species").addEventListener("input", buttons); buttons();
   if (shape) api("prefetch", { method: "POST", body: { polygon: shape } }).catch(() => {});   // start the download while the form is filled in
   const save = async run => {
     const body = { ...readPlot(), ...(shape ? { polygon: shape } : {}) };
@@ -536,7 +546,7 @@ let overlay = null, moveMarker = null;
 const isPlanned = d => d && d >= today();
 function riskRow(k) {
   return `<div class="risk"><div class="top"><span>${esc(k.name)}${k.source === "rule" ? ` <span class="tag" title="Placeholder threshold, not yet validated">Rule of thumb</span>` : ""}</span>${chip(k.status, STATUS[k.status])}</div>
-    <div class="why">${esc(k.reason)}</div>
+    <div class="why">${esc([k.reason, k.species_note].filter(Boolean).join(" "))}</div>
     ${k.source === "checklist" ? `<div class="seg" role="group" aria-label="${esc(k.name)}">${["ok", "watch", "high"].map(s => `<button data-ck="${k.key}" data-st="${s}" class="${k.status === s ? "on" : ""}">${STATUS[s]}</button>`).join("")}</div>` : ""}</div>`;
 }
 function fieldWalks(x) {
@@ -588,7 +598,7 @@ async function viewPlot(pid, id) {
   const planned = isPlanned(x.planting_date);
   const fb = !planned && a ? await api(`plots/${x.id}/feedback`) : [];
   const r = x.risk, running = x.assessment_status === "running";
-  const meta = [`${fmt(x.area_ha, 2)} ha`, x.planting_date ? `${planned ? "planned" : "planted"} ${fmtDate(x.planting_date)}` : "no planting date",
+  const meta = [META.species[x.species || META.default_species].name, `${fmt(x.area_ha, 2)} ha`, x.planting_date ? `${planned ? "planned" : "planted"} ${fmtDate(x.planting_date)}` : "no planting date",
     x.sapling_count != null ? `${fmt(x.sapling_count, 0)} saplings (${fmt(Math.round(x.sapling_count / x.area_ha), 0)} per ha)` : null,
     x.sapling_age_months != null ? `saplings ${x.sapling_age_months} months old at planting` : null].filter(Boolean).join(", ");
   const statusBlock = () => {
@@ -682,7 +692,7 @@ function fixText(a) {
   if (a.basis === "tide") {
     const todo = { too_wet: "Raise the bed or plant further upshore", low_edge: "Survey the height before planting", in_band: "Look beyond flooding", high_edge: "Survey the height before planting", too_dry: "Bring the tide in, or move toward it" }[a.verdict];
     const next = { low_edge: " Small errors matter here. Raising the bed would add safety.", high_edge: " Small errors matter here. A feeder channel would add safety." }[a.verdict] || "";
-    return `<strong>${todo}</strong>${tideText(a)}${next}<br><span class="hint">Mangroves measured at one Abu Dhabi site were under water 33% to 56% of the time (<a href="https://doi.org/10.3390/coasts6030033" target="_blank" rel="noopener">Vieira et al. 2026</a>). Other species and coasts can differ. Tides: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</span>`;
+    return `<strong>${todo}</strong>${tideText(a)}${next}<br><span class="hint">${esc(speciesOf(a).found)} (<a href="${speciesOf(a).source.url}" target="_blank" rel="noopener">${esc(speciesOf(a).source.name)}</a>) Tides: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</span>`;
   }
   if (a.verdict === "too_wet") return `<strong>Plant further upshore</strong>` + (m ? `The nearest bare ground that floods like the natural stands (${pct(b[0])}–${pct(b[1])}) is about ${m.distance_m} m to the ${m.direction}, marked on the map.` : `No bare ground within 1.5 km floods like the natural stands. Raising the bed with sediment is the remaining option.`);
   if (a.verdict === "too_dry") return `<strong>Bring the tide in, or move toward it</strong>` + (m ? `The nearest bare ground that floods like the natural stands is about ${m.distance_m} m to the ${m.direction}, marked on the map. Or dig a feeder channel: ` : "No bare ground within 1.5 km floods like the natural stands. Digging a feeder channel is the remaining option: ") + `at Mubarraz Island, seedlings along excavated channels survived best (Erftemeijer et al. 2020).`;
