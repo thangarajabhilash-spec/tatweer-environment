@@ -6,7 +6,7 @@ import math
 from html import escape as esc
 
 import carbon
-from geofiles import area_ha
+from geofiles import area_ha, centroid
 
 VERDICT = {"too_wet": "Too wet for mangroves here", "too_dry": "Too dry for mangroves here",
            "in_band": "Flooding matches nearby natural stands", "no_reference": "No natural stand nearby to compare with"}
@@ -25,6 +25,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font
 .credits{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:12px 0 8px}.credits>div{border-top:2px solid #17262a;padding-top:10px}.credits .none{border-color:#b9c6c3}
 .fig{font-size:34px;font-weight:300;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}.fig small{font-size:15px;letter-spacing:0}
 .plot{border-top:1px solid #17262a;margin-top:40px;padding-top:4px}.verdict{font-size:20px;font-weight:500;margin:0 0 4px}
+.facts{display:flex;flex-wrap:wrap;gap:14px 44px;margin:20px 0 0}.facts dt{color:#55666a;font-size:13px}.facts dd{margin:0;font-size:19px;font-variant-numeric:tabular-nums}
+.corners{columns:3 220px;margin:4px 0 8px;padding-left:22px;font-size:14px;font-variant-numeric:tabular-nums}.corners li{break-inside:avoid;padding:2px 0}
 .two{display:grid;grid-template-columns:300px 1fr;gap:28px;margin:16px 0}.two svg{width:100%;height:auto;display:block;border:1px solid #d3dcd9}
 .key{font-size:12px;color:#55666a;margin-top:6px}.key i{display:inline-block;width:10px;height:10px;margin:0 5px 0 0}.key span{margin-right:12px;white-space:nowrap}
 .bar{position:sticky;top:0;background:#fff;display:flex;gap:16px;align-items:center;padding:10px 0;margin-bottom:24px;border-bottom:1px solid #d3dcd9}
@@ -48,6 +50,24 @@ def _t(q):
 
 def _pct(v):
     return f"{round(v * 100)}%"
+
+
+def _ll(lon, lat):
+    return f"{abs(lat):.5f}° {'N' if lat >= 0 else 'S'}, {abs(lon):.5f}° {'E' if lon >= 0 else 'W'}"
+
+
+def _corners(p):
+    """Every corner of the plot in order, without the repeated closing point."""
+    ring = [tuple(c[:2]) for c in p["polygon"]]
+    if len(ring) > 1 and ring[0] == ring[-1]:
+        ring = ring[:-1]
+    if len(ring) > MAX_CORNERS:
+        return f'<h3>Boundary coordinates</h3><p>This boundary has {len(ring)} corners. Use the KML export for the full list.</p>'
+    return ('<h3>Boundary coordinates</h3><ol class="corners">' + "".join(f"<li>{_ll(*c)}</li>" for c in ring)
+            + '</ol><p class="small muted">Latitude and longitude in decimal degrees, WGS 84.</p>')
+
+
+MAX_CORNERS = 60
 
 
 def _map(plot, a):
@@ -125,17 +145,18 @@ def _credits(project, plots, events, rate, plot=None):
 
 
 def _plot(p, a, risk, est=None, heading=True):
-    head = [f"{area_ha(p['polygon']):,.2f} ha"]
+    facts = [("Plot size", f"{area_ha(p['polygon']):,.2f} ha"), ("Centre", _ll(*centroid(p["polygon"])))]
     if p.get("planting_date"):
-        head.append(("planned for " if p["planting_date"] >= dt.date.today().isoformat() else "planted ") + _date(p["planting_date"]))
+        facts.append(("Planting planned" if p["planting_date"] >= dt.date.today().isoformat() else "Planted", _date(p["planting_date"])))
     if p.get("sapling_count") is not None:
-        head.append(f"{p['sapling_count']:,} saplings")
+        facts.append(("Saplings", f"{p['sapling_count']:,}"))
     if p.get("sapling_age_months") is not None:
-        head.append(f"saplings {p['sapling_age_months']:g} months old at planting")
-    h = f'<section class="plot"><h2 style="margin-top:14px">{esc(p["name"])}</h2>' if heading else "<section><h2>Flooding result</h2>"
-    h += f'<p class="muted">{", ".join(head)}</p>'
+        facts.append(("Sapling age at planting", f"{p['sapling_age_months']:g} months"))
+    h = f'<section class="plot"><h2 style="margin-top:14px">{esc(p["name"])}</h2>' if heading else "<section>"
+    h += '<dl class="facts">' + "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts) + "</dl>"
+    h += "<h3>Flooding result</h3>" if heading else "<h2>Flooding result</h2>"
     if not a:
-        return h + "<p>This plot has not been assessed yet.</p></section>"
+        return h + "<p>This plot has not been assessed yet.</p>" + _corners(p) + "</section>"
     band = a.get("reference_band")
     h += (f'<p class="verdict" style="color:{COLOR[a["verdict"]]}">{VERDICT[a["verdict"]]}</p><div class="two">{_map(p, a)}<div>'
           f'<table><tbody><tr><td>This plot was flooded on</td><td class="n">{_pct(a["site_F"])} of passes</td></tr>'
@@ -156,7 +177,7 @@ def _plot(p, a, risk, est=None, heading=True):
         h += f'<p class="small muted" style="margin-top:8px">Not assessed: {esc(", ".join(r["name"].lower() for r in todo))}.</p>'
     if p.get("planting_date") and p["planting_date"] < dt.date.today().isoformat() and a.get("canopy_seen"):
         h += f'<h3>Since planting</h3><p>{CANOPY[a["canopy_seen"]]}</p>'
-    return h + "</section>"
+    return h + _corners(p) + "</section>"
 
 
 def build(project, rows, events, rate, plot_id=None):
@@ -168,7 +189,7 @@ def build(project, rows, events, rate, plot_id=None):
     title = f"{one[0]['name']}: plot report" if one else f"{project['name']}: project report"
     ha = sum(area_ha(p["polygon"]) for p in plots)
     sub = (f"Part of {esc(project['name'])}, {esc(project.get('region') or '')}" if one
-           else f"{esc(project.get('region') or '')}, {len(plots)} plot{'' if len(plots) == 1 else 's'}, {ha:,.1f} ha")
+           else f"{esc(project.get('region') or '')}, {len(plots)} plot{'' if len(plots) == 1 else 's'}")
     h = [f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{esc(title)}</title>'
          '<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">'
          f'<style>{CSS}</style></head><body class="{"single" if one else "project"}">'
@@ -178,12 +199,17 @@ def build(project, rows, events, rate, plot_id=None):
         h.append(_plot(*one, heading=False))
         h.append(_credits(project, plots, events, rate, one[0]))
     else:
+        if rows:
+            pts = [c for p in plots for c in p["polygon"]]
+            x, y = [c[0] for c in pts], [c[1] for c in pts]
+            h.append(f'<dl class="facts"><div><dt>Total plot size</dt><dd>{ha:,.2f} ha</dd></div>'
+                     f'<div><dt>South-west limit</dt><dd>{_ll(min(x), min(y))}</dd></div><div><dt>North-east limit</dt><dd>{_ll(max(x), max(y))}</dd></div></dl>')
         h.append(_credits(project, plots, events, rate))
         if rows:
-            h.append('<h2>Plots</h2><table><thead><tr><th>Plot</th><th class="n">Area</th><th class="n">Saplings</th><th>Flooding result</th><th>Risk</th><th class="n">Potential tCO2e</th></tr></thead><tbody>')
+            h.append('<h2>Plots</h2><table><thead><tr><th>Plot</th><th class="n">Size</th><th>Centre</th><th class="n">Saplings</th><th>Flooding result</th><th>Risk</th><th class="n">Potential tCO2e</th></tr></thead><tbody>')
             for p, a, r in rows:
                 e = carbon.estimate([p], **inputs)["tco2e"]
-                h.append(f'<tr><td>{esc(p["name"])}</td><td class="n">{area_ha(p["polygon"]):,.2f} ha</td><td class="n">{format(p["sapling_count"], ",") if p.get("sapling_count") is not None else "–"}</td>'
+                h.append(f'<tr><td>{esc(p["name"])}</td><td class="n">{area_ha(p["polygon"]):,.2f} ha</td><td>{_ll(*centroid(p["polygon"])).replace(", ", "<br>")}</td><td class="n">{format(p["sapling_count"], ",") if p.get("sapling_count") is not None else "–"}</td>'
                          f'<td>{VERDICT[a["verdict"]] if a else "Not assessed"}</td><td>{LEVEL.get(r.get("level"), "–")}</td><td class="n">{_t(e) if e is not None else "Excluded"}</td></tr>')
             h.append("</tbody></table>")
             ex = [f"{esc(p['name'])} is {_why_excluded(p)}" for p in plots if _why_excluded(p)]
