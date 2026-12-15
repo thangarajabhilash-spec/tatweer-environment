@@ -10,7 +10,7 @@ Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 |---|---|
 | Working build | Yes: satellite check, reports, carbon paperwork draft and offline field walk |
 | Tested with real people | Not yet. Sessions are logged in [proof/](proof/README.md) |
-| Accuracy against past plantings | Not established. Two early runs, one of which contradicts the tool ([details](proof/README.md#early-backcasts)) |
+| Accuracy against past plantings | Not established. Of eight real past plantings tried, only one got a verdict, and its outcome is unpublished ([details](proof/README.md#early-backcasts)) |
 | Demo video | Not recorded yet |
 
 ## 1. The problem
@@ -39,8 +39,8 @@ These are our intended users. We have not yet confirmed the need with any of the
 
 1. **Draw or upload a plot** (KML or GeoJSON) and give a planting date.
 2. **Tidewise measures flooding.** It counts how often the plot was under water across up to 60 clear Sentinel-2 passes from the two years before planting.
-3. **It compares the plot with natural mangroves within about 3 km**, measured on the bare ground around each stand because leaves hide the water.
-4. **It gives a verdict**: too wet, too dry, or in range. It also looks for the nearest better-matching ground within 1.5 km.
+3. **It compares the plot with natural mangroves within about 3 km**, or up to 10 km if there are too few. It reads the open ground around each stand because leaves hide the water.
+4. **It gives a verdict**: too wet, too dry, in range, or no verdict when the comparison cannot be trusted. It also looks for the nearest better-matching ground within 1.5 km.
 5. **It supports the next step:** a risk score, a printable report, an offline checklist for walking the site, and a first draft of carbon project paperwork.
 
 A past planting can be checked using only images from before its planting date. That lets an expert who knows the outcome judge whether the tool would have been right.
@@ -49,8 +49,8 @@ A past planting can be checked using only images from before its planting date. 
 
 | Claim | How to test it | Evidence so far |
 |---|---|---|
-| A plot can be screened in minutes, without a site visit | Time a new plot | Saved first-time runs mostly took about 1 to 5 minutes |
-| The verdict matches what happened at past plantings | Run past plantings, then ask someone who knows each site | Two early runs, one a clear mismatch. **Not supported yet** |
+| A plot can be screened in minutes, without a site visit | Time a new plot | Early saved runs mostly took about 1 to 5 minutes |
+| The verdict matches what happened at past plantings | Run past plantings, then ask someone who knows each site | No usable comparison yet, and an early version got one site wrong. **Not supported yet** |
 | Practitioners would use it to choose a site | Give them a real task and record what they do | No sessions yet |
 
 If verdicts do not match known outcomes better than chance, the core idea is wrong, and we will report that here.
@@ -76,10 +76,11 @@ The satellite data covers most of the world's coasts, and the comparison uses lo
 - [Literature review](docs/literature-review.md): why plantings fail and what satellites can measure
 - [Past planting sites](docs/backcast-sites.md): 20 candidates for checking the tool, with reported outcomes
 - [Carbon methodology review](docs/methodology-requirements.md): Verra and Gold Standard requirements
-- [Proof log](proof/README.md): user tests and early results, including the miss
+- [Proof log](proof/README.md): user tests and early results, including a wrong verdict
 
 **Limits**
 - Satellites pass at about the same time of day, so they see only part of the tidal range.
+- Dense canopy, or land beside the natural stands, can hide the flooding. Tidewise then gives no verdict. This ruled out all three Sundarbans plots.
 - Pixels are 20 m wide. Very small plots cannot be judged reliably.
 - Natural stands sometimes span a very wide flooding range, which makes the comparison weak.
 - Flooding is one cause of failure. Salt, soil, waves, barnacles and grazing need a site visit.

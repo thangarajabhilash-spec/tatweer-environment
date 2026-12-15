@@ -26,15 +26,25 @@ None yet.
 
 ## Early backcasts
 
-A backcast checks a past planting using only images from before its planting date. These two runs are from 15 Dec 2026. **We estimated both plot outlines and dates from published descriptions, so this is not a validation.**
+A backcast checks a past planting using only images from before its planting date. We tried eight real plantings on 15 Dec 2026. **We estimated every outline, and some dates, from published descriptions, so this is not a validation.**
 
-| Site | Planting date used | Plot under water | Natural stands nearby | Verdict | Seen since | Reading |
-|---|---|---|---|---|---|---|
-| G-Plot, Indian Sundarbans (21.62 N, 88.39 E) | 1 Jul 2018 | 73% of 22 passes | 0% | Too wet | Strong green cover | **Mismatch.** The tool warned against ground that is now green |
-| Abu Dhabi coast (24.54 N, 54.49 E) | 17 Jan 2022 | 46% of 35 passes | 40 to 50% | In range, borderline | No clear gain | **Unclear.** About 60% of the outline was already mapped as mangrove in 2021 |
+| Site | Planting date used | Tidewise result | Published outcome |
+|---|---|---|---|
+| Jubail Island, Abu Dhabi | 17 Jan 2022 | In range, borderline: under water on 46% of 35 passes, natural stands 40 to 50% | No survival figure |
+| Mirfa lagoon, Al Dhafra | 1 Nov 2020 | No verdict: too few natural stands within 10 km | Up to 48% success, self-reported |
+| Pakhiralay, west of the ghat, Sundarbans | 1 Aug 2020 | No verdict: already green before planting | Washed away in March 2022 |
+| Pakhiralay, neighbouring stretch, Sundarbans | 1 Aug 2020 | No verdict: natural stands hemmed in by land | Damaged by grazing |
+| Gobardhanpur (G-Plot), Sundarbans | 1 Jul 2018 | No verdict: natural stands hemmed in by land | About half the saplings survived |
+| Kishorinagar, and two sites on Minicoy | 2024 and 2025 | Not run: too few clear satellite passes | No survival figure |
 
-**What the mismatch suggests.** The ground around the natural stands almost never appeared wet, so the accepted range shrank to nearly zero. Any plot that floods would be called too wet. The outline may also be wrong, or the green cover may not come from the planting. We have not established which.
+**Result: no verdict has been confirmed or refuted by a known outcome yet.**
 
-**Next**
-- Ask experts for plots with known outlines and outcomes.
-- Decide how the tool should treat a range this narrow.
+### What we got wrong
+
+Our first version called Gobardhanpur **too wet**, yet mangroves cover the outlined ground today. It was reading farmland and forest behind embankments as if the tide reached them.
+
+We changed the method the same day. It now leaves out that land, and gives no verdict when more than 15% of the stands' edge is on it. The 15% limit comes from only 11 plots and has not been tested elsewhere. This stops a false answer. It does not show that the tool gets such sites right.
+
+Sources and how each outline was placed: [data/real_sites.json](../data/real_sites.json) and [docs/backcast-sites.md](../docs/backcast-sites.md).
+
+**Next:** ask experts for plots with known outlines and outcomes, ideally in Abu Dhabi.
