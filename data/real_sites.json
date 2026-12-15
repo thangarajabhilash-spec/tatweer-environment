@@ -101,7 +101,7 @@
       "location_basis": "No boundary was published. The sources say only Mirfa lagoon. We outlined the sheltered shallows west of the town.",
       "date_basis": "Only the year, 2020, was published. We used 1 November.",
       "outcome": "The Environment Agency reported a success rate of up to 48% for about 1 ha. The figure is self-reported, with no method or sample size.",
-      "caution": "Tidewise gives no flooding verdict here. It found too few mapped natural stands within 10 km.",
+      "caution": "Natural mangroves are too few here to compare with, so this result comes from the tide. The outline is our estimate, and moving it by a few metres could change the result.",
       "sources": [
        {
         "label": "Abu Dhabi Media Office",
@@ -276,7 +276,7 @@
       "location_basis": "No boundary was published. The source describes a mudflat along a canal bordering Gobardhanpur and Buroburir Tat, about a kilometre inland. We outlined the ground beside the canal that fits best.",
       "date_basis": "Published as 2017 to 2018. We used 1 July 2018, so some imagery may fall after planting began.",
       "outcome": "More than 20,000 of about 40,000 saplings survived.",
-      "caution": "Our first version called this site too wet. That was wrong: mangroves cover the outlined ground today. Tidewise now gives no flooding verdict here, because it cannot read the surrounding mangroves.",
+      "caution": "Our first version called this site too wet. That was too strong: mangroves cover the outlined ground today. Compared with the tide, the ground was near the lower edge for mangroves before planting.",
       "sources": [
        {
         "label": "Mongabay India, Sept 2022",

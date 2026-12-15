@@ -10,8 +10,10 @@ import risks
 from geofiles import area_ha, centroid
 
 VERDICT = {"too_wet": "Too wet for mangroves here", "too_dry": "Too dry for mangroves here",
-           "in_band": "Flooding matches nearby natural stands", "no_reference": "Not enough to judge flooding here"}
-COLOR = {"too_wet": "#1c548c", "too_dry": "#705a08", "in_band": "#2e6e40", "no_reference": "#55666a"}
+           "in_band": "Flooding matches nearby natural stands", "no_reference": "Not enough to judge flooding here",
+           "low_edge": "At the lower edge for mangroves", "high_edge": "At the upper edge for mangroves"}
+COLOR = {"too_wet": "#1c548c", "too_dry": "#705a08", "in_band": "#2e6e40", "no_reference": "#55666a",
+         "low_edge": "#1c548c", "high_edge": "#705a08"}
 LEVEL = {"low": "Low", "moderate": "Moderate", "high": "High"}
 STATUS = {"ok": "OK", "watch": "Watch", "high": "High", "unknown": "Not assessed"}
 CANOPY = {"visible": "Canopy is visible from space.", "faint": "A faint gain in greenness, possibly young plants.",
@@ -94,6 +96,11 @@ def _map(plot, a):
 
 def _action(a):
     m, v = a.get("move"), a["verdict"]
+    if a.get("basis") == "tide":
+        todo = {"too_wet": "Raise the bed or plant further upshore.", "low_edge": "Survey the ground height before planting, and consider raising the bed.",
+                "in_band": "Flooding is unlikely to be the problem. Check substrate, waves and grazing on site.",
+                "high_edge": "Survey the ground height before planting, and consider a feeder channel.", "too_dry": "Dig a feeder channel or plant closer to the tide."}[v]
+        return f"{todo} {risks.why_no_verdict(a)} So the plot was compared with the tide. {risks.tide_finding(a)} (Vieira et al. 2026, doi.org/10.3390/coasts6030033. Tides: Open-Meteo.)"
     if v == "too_wet":
         return (f"Plant further upshore. The nearest bare ground that floods like the natural stands is about {m['distance_m']} m to the {m['direction']}." if m
                 else "No bare ground within 1.5 km floods like the natural stands. Raising the bed with sediment is the remaining option.")
@@ -159,7 +166,7 @@ def _plot(p, a, risk, est=None, heading=True):
     if not a:
         return h + "<p>This plot has not been assessed yet.</p>" + _corners(p) + "</section>"
     band = a.get("reference_band")
-    h += (f'<p class="verdict" style="color:{COLOR[a["verdict"]]}">{VERDICT[a["verdict"]]}</p><div class="two">{_map(p, a)}<div>'
+    h += (f'<p class="verdict" style="color:{COLOR[a["verdict"]]}">{"At the right tide height for mangroves" if a.get("basis") == "tide" and a["verdict"] == "in_band" else VERDICT[a["verdict"]]}</p><div class="two">{_map(p, a)}<div>'
           f'<table><tbody><tr><td>This plot was flooded on</td><td class="n">{_pct(a["site_F"])} of passes</td></tr>'
           + (f'<tr><td>Nearby natural stands</td><td class="n">{_pct(band[0]) if _pct(band[0]) == _pct(band[1]) else _pct(band[0]) + " to " + _pct(band[1])} of passes</td></tr>' if band else "")
           + (f'<tr><td>Natural stands compared</td><td class="n">{a.get("reference_patches", 0)}</td></tr>' if band else "")
@@ -169,7 +176,7 @@ def _plot(p, a, risk, est=None, heading=True):
              if a.get("green_before_pct") is not None and (a.get("years_since_planting") or 0) >= 1 else "")
           + (f'<tr><td>Green cover now</td><td class="n">{a["green_cover_pct"]:g}%</td></tr>' if a.get("green_cover_pct") is not None else "")
           + f'</tbody></table><h3>What to do</h3><p>{_action(a)}</p>'
-          + ("<p>Close call: the plot sits near the edge of the natural range, so a tide survey could change this verdict.</p>" if a.get("borderline") else "")
+          + ("<p>Close call: the plot sits near the edge of the natural range, so a tide survey could change this verdict.</p>" if a.get("borderline") and a.get("basis") != "tide" else "")
           + "</div></div>")
     on = [r for r in risk["risks"] if r["enabled"]]
     known, todo = [r for r in on if r["status"] != "unknown"], [r for r in on if r["status"] == "unknown"]

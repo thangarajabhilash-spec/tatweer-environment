@@ -75,14 +75,26 @@ function notice(msg, href) {   // stays until dismissed
 const LEVEL = { low: "Low", moderate: "Moderate", high: "High" };
 const STATUS = { ok: "OK", watch: "Watch", high: "High", unknown: "Not assessed" };
 const SOURCE = { satellite: "Satellite", rule: "Rule of thumb", checklist: "Checklist" };
-const VERDICT = { too_wet: "Too wet", too_dry: "Too dry", in_band: "In band", no_reference: "No reference" };
+const VERDICT = { too_wet: "Too wet", too_dry: "Too dry", in_band: "In band", low_edge: "Lower edge", high_edge: "Upper edge", no_reference: "No verdict" };
 const VERDICT_LONG = {
   too_wet: "Too wet for mangroves here", too_dry: "Too dry for mangroves here",
   in_band: "Flooding matches nearby natural stands", no_reference: "Not enough to judge flooding here",
+  low_edge: "At the lower edge for mangroves", high_edge: "At the upper edge for mangroves",
 };
+const longVerdict = a => a.basis === "tide" && a.verdict === "in_band" ? "At the right tide height for mangroves" : VERDICT_LONG[a.verdict];
+const cm = m => `${Math.abs(Math.round(m * 100))} cm ${m < 0 ? "below" : "above"} mean sea level`;
+/** What the tide check found, for plots without natural mangroves to compare with. */
+function tideText(a) {
+  const t = a.tide, why = (WHY_NONE[a.no_verdict_reason] || WHY_NONE.stands)(a);
+  const found = t.level_m != null ? `The ground sits about ${cm(t.level_m)} and is under water about ${pct(t.under)} of the time, give or take ${Math.round(t.margin_m * 100)} cm in height. The satellite passes at the same hour each time and misses some tides, so its ${pct(a.site_F)} of passes is not a share of time.`
+    : a.verdict === "too_wet" ? "The plot was under water on almost every pass, even at the lowest tides seen." : "The plot was dry on almost every pass, even at the highest tides seen.";
+  return `${why} So we compared the plot with the tide instead. ${found}`;
+}
 const WHY_NONE = {
   stands: a => `Too few mapped mangrove stands within ${a.search_km || 3} km give a local reference.`,
   land_edge: a => `The mangroves nearby are hemmed in by farmland or forest along ${a.land_edge_pct}% of their edge, so satellite images cannot show how often they flood.`,
+  tide_far: () => "There is no tide data close enough to judge it that way either.",
+  tide_misfit: () => "The tide does not explain when this plot floods either. This happens in lagoons that fill late.",
   canopy: () => "The plot was already green before planting. Leaves hide the water, so its flooding cannot be read from space.",
 };
 const PURPOSE = { permit: "Required by a permit or law", voluntary: "Voluntary", csr: "CSR or community planting", carbon: "For carbon credits" };
@@ -164,6 +176,8 @@ function nextStep(x) {
   if (x.assessment_status !== "done" || !a) return "Run the assessment";
   if (a.verdict === "too_wet") return a.move ? `Move about ${a.move.distance_m} m ${a.move.direction}` : "Raise the bed or find higher ground";
   if (a.verdict === "too_dry") return a.move ? `Move about ${a.move.distance_m} m ${a.move.direction}, or dig a channel` : "Dig a feeder channel";
+  if (a.verdict === "low_edge") return "Survey the height, consider raising the bed";
+  if (a.verdict === "high_edge") return "Survey the height, consider a channel";
   if (a.verdict === "no_reference") return "Measure flooding on site";
   const open = x.risk.risks.filter(k => k.enabled && k.source === "checklist" && k.status === "unknown").length;
   return open ? `Walk the site, ${open} checks open` : "Ready to plan planting";
@@ -172,8 +186,8 @@ const plotState = x => x.assessment_status === "running" ? `<span class="hint" d
   : x.assessment_status === "error" ? chip("high", "Failed") : x.assessment_status === "done" ? (x.risk.level ? chip(x.risk.level) : `<span class="chip none">Not scored</span>`) : chip(null);
 const jobText = now => now.forEach((j, jid) => { const el = $(`[data-job="${jid}"]`); if (el) { const l = jobLine(j); el.textContent = l.count ? "Measuring," + l.count : l.stage; } });
 
-const RESULT = { too_wet: "Too wet", too_dry: "Too dry", in_band: "In range", no_reference: "No verdict" };
-const group = x => !x.assessment ? "todo" : { too_wet: "out", too_dry: "out", in_band: "in" }[x.assessment.verdict] || "none";
+const RESULT = { too_wet: "Too wet", too_dry: "Too dry", in_band: "In range", low_edge: "Lower edge", high_edge: "Upper edge", no_reference: "No verdict" };
+const group = x => !x.assessment ? "todo" : { too_wet: "out", too_dry: "out", in_band: "in", low_edge: "edge", high_edge: "edge" }[x.assessment.verdict] || "none";
 /** Green cover before planting and now, as a pair of percentages. Null under a year after planting. */
 const green = a => a && a.green_before_pct != null && a.green_cover_pct != null && a.years_since_planting >= 1 ? [Math.round(a.green_before_pct), Math.round(a.green_cover_pct)] : null;
 function greenText(a) {
@@ -199,11 +213,11 @@ async function viewHome() {
   all.sort((u, v) => rank(u) - rank(v) || u.name.localeCompare(v.name));
   if (!ps.some(p => p.id === homeView.project && p.plots.length)) homeView.project = "";
   const mine = all.filter(x => !homeView.project || x.project.id === homeView.project);
-  const groups = [["all", "All"], ["out", "Outside range"], ["todo", "Not run yet"], ["in", "In range"], ["none", "No verdict"]]
+  const groups = [["all", "All"], ["out", "Outside range"], ["todo", "Not run yet"], ["edge", "At the edge"], ["in", "In range"], ["none", "No verdict"]]
     .map(([k, label]) => [k, label, k === "all" ? mine.length : mine.filter(x => group(x) === k).length]).filter(([k, , c]) => c || k === "all");
   if (!groups.some(([k]) => k === homeView.group)) homeView.group = "all";
   const rows = mine.filter(x => homeView.group === "all" || group(x) === homeView.group), used = ps.filter(p => p.plots.length);
-  const flood = a => a.reference_band ? `Floods ${pct(a.site_F)}, stands ${[...new Set(a.reference_band.map(pct))].join(" to ")}` : `Floods ${pct(a.site_F)}`;
+  const flood = a => a.reference_band ? `Floods ${pct(a.site_F)}, stands ${[...new Set(a.reference_band.map(pct))].join(" to ")}` : a.tide?.under != null && a.basis === "tide" ? `Under water ${pct(a.tide.under)} of the time` : `Floods ${pct(a.site_F)}`;
   const credits = x => x.project.carbon?.intent !== "yes" ? `<span class="hint">Not for carbon</span>` : x.tco2e == null ? `<span class="hint">Excluded</span>` : tonnes(x.tco2e);
   page(head + `<div class="filters"><div class="seg" role="group" aria-label="Filter by flooding result">${groups.map(([k, label, c]) => `<button data-g="${k}" class="${k === homeView.group ? "on" : ""}" aria-pressed="${k === homeView.group}">${label} ${c}</button>`).join("")}</div>
       ${used.length > 1 ? `<select id="h-project" aria-label="Project"><option value="">All projects</option>${used.map(p => `<option value="${p.id}" ${p.id === homeView.project ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}</div>
@@ -211,7 +225,7 @@ async function viewHome() {
     ${rows.map(x => { const a = x.assessment, to = `#/projects/${x.project.id}/plots/${x.id}`; return `<tr class="click" onclick="location.hash='${to}'">
       <td><a href="${to}">${esc(x.name)}</a><span class="sub">${esc(x.project.name)}</span></td><td class="num">${fmt(x.area_ha, 2)} ha</td>
       <td>${x.planting_date ? fmtDate(x.planting_date) : `<span class="hint">No date</span>`}</td>
-      <td>${a ? `<span class="result ${a.verdict}">${RESULT[a.verdict]}</span>${a.borderline ? " Close call" : ""}<span class="sub">${flood(a)}</span>` : `<span class="hint">–</span>`}</td>
+      <td>${a ? `<span class="result ${a.verdict}">${RESULT[a.verdict]}</span>${a.borderline && group(x) !== "edge" ? " Close call" : ""}<span class="sub">${flood(a)}</span>` : `<span class="hint">–</span>`}</td>
       <td>${green(a) ? `${green(a)[0]}% to ${green(a)[1]}%<span class="sub">before planting, now</span>` : a?.green_cover_pct != null ? `${Math.round(a.green_cover_pct)}%<span class="sub">now</span>` : `<span class="hint">–</span>`}</td>
       <td>${plotState(x)}</td><td class="num">${credits(x)}</td><td>${nextStep(x)}</td>
       <td class="num"><button class="danger small" data-del="${x.id}" aria-label="Delete ${esc(x.name)}">Delete</button></td></tr>`; }).join("")}</tbody></table>
@@ -493,10 +507,10 @@ async function viewPlot(pid, id) {
     </header>
     ${a ? `
     <section>
-      <p class="verdict ${a.verdict}">${VERDICT_LONG[a.verdict]}</p>
+      <p class="verdict ${a.verdict}">${longVerdict(a)}</p>
       <p class="hint" style="margin:0">Flooded on ${pct(a.site_F)} of ${a.passes_used} clear passes${a.stopped_early ? ", enough to settle the verdict" : ""}${a.reference_band ? `. Natural stands nearby: ${pct(a.reference_band[0])}–${pct(a.reference_band[1])}` : ""}.</p>
       ${greenText(a) ? `<p class="finding">${greenText(a)} <span class="hint">Satellites cannot tell planted mangroves from other plants.</span></p>` : ""}
-      ${a.borderline ? `<p class="callout">Close call. The plot sits near the edge of the natural range, so a tide survey could change this verdict.</p>` : ""}
+      ${a.borderline && a.basis !== "tide" ? `<p class="callout">Close call. The plot sits near the edge of the natural range, so a tide survey could change this verdict.</p>` : ""}
       <div class="strip">${strip(a)}</div>
       <div class="legend"><span><i class="sw" style="background:var(--map-dry)"></i>Rarely wet</span><span><i class="sw" style="background:var(--map-wet)"></i>Often wet</span><span><i class="sw" style="background:var(--map-stand)"></i>Natural stands (${a.reference_patches}, ${a.reference_ha} ha)</span></div>
       <div class="fix">${fixText(a)}${a.move && a.verdict !== "in_band" ? `<button class="ghost small" id="showmove">Show on map</button>` : ""}</div>
@@ -563,7 +577,7 @@ async function viewPlot(pid, id) {
 
 function strip(a) {
   const W = 400, x = v => 10 + v * (W - 20), band = a.reference_band;
-  const col = { too_wet: "var(--wet)", too_dry: "var(--dry)", in_band: "var(--stand)", no_reference: "var(--muted)" }[a.verdict];
+  const col = { too_wet: "var(--wet)", too_dry: "var(--dry)", in_band: "var(--stand)", low_edge: "var(--wet)", high_edge: "var(--dry)", no_reference: "var(--muted)" }[a.verdict];
   let s = `<svg viewBox="0 0 ${W} 86" role="img" aria-label="Plot wet on ${pct(a.site_F)} of passes${band ? `; nearby stands ${pct(band[0])} to ${pct(band[1])}` : ""}">
     <defs><linearGradient id="g"><stop offset="0" style="stop-color:var(--map-dry)"/><stop offset="1" style="stop-color:var(--map-wet)"/></linearGradient></defs>
     <rect x="10" y="34" width="${W - 20}" height="12" rx="3" fill="url(#g)" opacity=".8"/>`;
@@ -577,10 +591,15 @@ function strip(a) {
 }
 function fixText(a) {
   const m = a.move, b = a.reference_band;
+  if (a.basis === "tide") {
+    const todo = { too_wet: "Raise the bed or plant further upshore", low_edge: "Survey the height before planting", in_band: "Look beyond flooding", high_edge: "Survey the height before planting", too_dry: "Bring the tide in, or move toward it" }[a.verdict];
+    const next = { low_edge: " Small errors matter here. Raising the bed would add safety.", high_edge: " Small errors matter here. A feeder channel would add safety." }[a.verdict] || "";
+    return `<strong>${todo}</strong>${tideText(a)}${next}<br><span class="hint">Mangroves measured at one Abu Dhabi site were under water 33% to 56% of the time (<a href="https://doi.org/10.3390/coasts6030033" target="_blank" rel="noopener">Vieira et al. 2026</a>). Other species and coasts can differ. Tides: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</span>`;
+  }
   if (a.verdict === "too_wet") return `<strong>Plant further upshore</strong>` + (m ? `The nearest bare ground that floods like the natural stands (${pct(b[0])}–${pct(b[1])}) is about ${m.distance_m} m to the ${m.direction}, marked on the map.` : `No bare ground within 1.5 km floods like the natural stands. Raising the bed with sediment is the remaining option.`);
   if (a.verdict === "too_dry") return `<strong>Bring the tide in, or move toward it</strong>` + (m ? `The nearest bare ground that floods like the natural stands is about ${m.distance_m} m to the ${m.direction}, marked on the map. Or dig a feeder channel: ` : "No bare ground within 1.5 km floods like the natural stands. Digging a feeder channel is the remaining option: ") + `at Mubarraz Island, seedlings along excavated channels survived best (Erftemeijer et al. 2020).`;
   if (a.verdict === "in_band") return `<strong>Look beyond flooding</strong>Tidal exposure matches the natural stands, so it is unlikely to cause failure. Check substrate, wave exposure, sediment burial, barnacles and grazing.`;
-  return `<strong>Measure on site</strong>${(WHY_NONE[a.no_verdict_reason] || WHY_NONE.stands)(a)} A tide gauge or water-level logger on the plot would settle it.`;
+  return `<strong>Measure on site</strong>${(WHY_NONE[a.no_verdict_reason] || WHY_NONE.stands)(a)}${a.tide?.reason === "no_tide" ? " " + WHY_NONE.tide_far() : a.tide?.reason === "misfit" ? " " + WHY_NONE.tide_misfit() : ""} A tide gauge or water-level logger on the plot would settle it.`;
 }
 function chart(a, planted) {
   const pts = (a.ndvi || []).filter(d => d.plot != null);

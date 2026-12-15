@@ -46,12 +46,24 @@ Machine-readable version: `data/backcast/candidate_sites.json` (same 20 sites, s
 | Site | Flooding result |
 |---|---|
 | Jubail Island | Matches nearby stands, close call. No survival figure published |
-| Mirfa lagoon | No verdict: too few stands within 10 km |
+| Mirfa lagoon | Lower edge, by tide: ground about 4 cm below mean sea level, under water about 57% of the time |
 | Pakhiralay, west of the ghat | No verdict: already green before planting |
-| Pakhiralay, neighbouring stretch | No verdict: stands hemmed in by land |
-| Gobardhanpur | No verdict: stands hemmed in by land |
+| Pakhiralay, neighbouring stretch | No verdict: stands hemmed in by land, and no tide data reaches it |
+| Gobardhanpur | Lower edge, by tide: about 49 cm below mean sea level, under water about 64% of the time |
 | Kishorinagar; Minicoy (two sites) | Not run: 16, 1 and 6 clear passes, 20 needed |
 
 What changed: stand readings used to include farmland and forest behind embankments. Gobardhanpur came out "too wet" although mangroves now cover the outlined ground. Forest, farmland and buildings are now left out, and no verdict is given when more than 15% of the stands' edge is on such land (0-2% at eight Abu Dhabi plots, 29-85% at three in the Sundarbans). The 15% limit comes from these 11 plots only. No Abu Dhabi verdict changed.
 
 Known gap: the Sentinel-2 cloud mask labels the bright sand of the Mubarraz causeway as cloud, so plots there cannot be assessed.
+
+### Plots with no usable natural mangroves nearby
+
+`app/tide.py` compares the plot with the tide instead. Each clear pass shows the plot wet or dry at a known time. Rebuilt tides give the height where the ground goes under, and from that the share of time it is under water. Vieira et al. 2026 ([Coasts 6(3):33](https://doi.org/10.3390/coasts6030033)) measured 33-56% for mangroves at one Abu Dhabi site.
+
+Checks made on 15 December 2026:
+
+- Tides rebuilt for dates left out of the fit were within about 9 cm (Abu Dhabi) and 13 to 18 cm (Sundarbans).
+- Seven Abu Dhabi plots that already have a verdict from natural stands were judged again by tide alone. One "too wet" matched. Two "too dry" and two "in range, close call" came out as upper edge. Two got no tide verdict: the Jubail lagoon and one "too wet" plot, where the tide did not explain the flooding. No verdict was reversed.
+- The method separates low ground well. It is weak on high ground, because few passes coincide with the highest tides.
+- The first version of the error margin left out the error from having few passes and called Gobardhanpur "too wet" by 1 cm. The margin now includes it. We knew the outcome when we made that change, so Gobardhanpur does not count as a test of the method.
+- The 56% limit comes from one site and one species, *Avicennia marina*. It has not been tested for the Sundarbans.

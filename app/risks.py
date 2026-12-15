@@ -64,6 +64,19 @@ def why_no_verdict(a):
     return f"Too few mapped mangrove stands within {a.get('search_km', 3)} km give a local reference."
 
 
+def tide_finding(a):
+    """What the tide check found, as sentences. For assessments with basis "tide"."""
+    t = a["tide"]
+    if t.get("level_m") is not None:
+        side = "below" if t["level_m"] < 0 else "above"
+        found = f"The ground sits about {abs(round(t['level_m'] * 100))} cm {side} mean sea level and is under water about {round(t['under'] * 100)}% of the time."
+    elif a["verdict"] == "too_wet":
+        found = "The plot was under water on almost every pass, even at the lowest tides seen."
+    else:
+        found = "The plot was dry on almost every pass, even at the highest tides seen."
+    return f"{found} Mangroves measured at one Abu Dhabi site were under water 33% to 56% of the time."
+
+
 def evaluate(assessment: dict | None, plot: dict, config: dict, checklist: dict | None = None):
     """Return list of {key, name, source, status, reason, enabled, weight} and the weighted score."""
     checklist = checklist or {}
@@ -97,6 +110,8 @@ def evaluate(assessment: dict | None, plot: dict, config: dict, checklist: dict 
             add("tidal_flooding", "watch", f"Wet on {pct(F)} of passes, inside a wide range ({rng}), so the comparison is weak.")
         else:
             add("tidal_flooding", "ok", f"Wet on {pct(F)} of passes; {rng}.")
+    elif a.get("basis") == "tide":
+        add("tidal_flooding", {"in_band": "ok", "low_edge": "watch", "high_edge": "watch"}.get(verdict, "high"), tide_finding(a))
     else:
         add("tidal_flooding", "unknown", f"Wet on {pct(F)} of passes. {why_no_verdict(a)}")
 
