@@ -39,6 +39,7 @@ jobs:
           node --check worker/index.js
           node --check worker/auth.js
           node --check app/static/app.js
+          node --check app/static/analytics.js
 
       - name: Build the image
         run: docker build -t "$IMAGE" .
