@@ -36,23 +36,33 @@ They added that in Rajasthan the main challenge is lack of water, so planting th
 
 A backcast checks a past planting using only images from before its planting date. We tried eight real plantings on 15 Dec 2026. **We estimated every outline, and some dates, from published descriptions, so this is not a validation.**
 
-| Site | Planting date used | Tidewise result | Published outcome |
-|---|---|---|---|
-| Jubail Island, Abu Dhabi | 17 Jan 2022 | In range, borderline: under water on 46% of 35 passes, natural stands 40 to 50% | No survival figure |
-| Mirfa lagoon, Al Dhafra | 1 Nov 2020 | No verdict: too few natural stands within 10 km | Up to 48% success, self-reported |
-| Pakhiralay, west of the ghat, Sundarbans | 1 Aug 2020 | No verdict: already green before planting | Washed away in March 2022 |
-| Pakhiralay, neighbouring stretch, Sundarbans | 1 Aug 2020 | No verdict: natural stands hemmed in by land | Damaged by grazing |
-| Gobardhanpur (G-Plot), Sundarbans | 1 Jul 2018 | No verdict: natural stands hemmed in by land | About half the saplings survived |
-| Kishorinagar, and two sites on Minicoy | 2024 and 2025 | Not run: too few clear satellite passes | No survival figure |
+| Site | Planting date used | Tidewise result now | First result | Reported outcome |
+|---|---|---|---|---|
+| Jubail Island, Abu Dhabi | 17 Jan 2022 | In range, close call: under water on 46% of 35 passes, natural stands 40 to 50% | Same | No survival figure |
+| Mirfa lagoon, Al Dhafra | 1 Nov 2020 | Lower edge of the range, by tide: under water about 57% of the time | No verdict: too few natural stands within 10 km | Up to 48% success, self-reported |
+| Gobardhanpur (G-Plot), Sundarbans | 1 Jul 2018 | Lower edge of the range, by tide: under water about 64% of the time | Too wet, then no verdict | About half the saplings survived, by the planters' own estimate |
+| Pakhiralay, west of the ghat, Sundarbans | 1 Aug 2020 | No verdict: already green before planting | Same | Washed away in March 2022 |
+| Pakhiralay, neighbouring stretch, Sundarbans | 1 Aug 2020 | No verdict: natural stands hemmed in by land, and no tide data | No verdict | Damaged by grazing |
+| Kishorinagar, and two sites on Minicoy | 2024 and 2025 | Not run: too few clear satellite passes | Same | No survival figure |
 
-**Result: no verdict has been confirmed or refuted by a known outcome yet.**
+"By tide" means we compared the plot with rebuilt tide levels, because nearby natural mangroves could not be used. The limit we use is 56% of the time under water, measured at one Abu Dhabi site. Both plots read slightly past it but within our margin of error, so Tidewise says "lower edge" rather than "too wet". We added this after the first results, then ran all five sites again on fresh images and got the same results.
+
+**What this shows:** two sites have both a result and a reported outcome. Tidewise put both at the lower edge of the range, and both had partial survival. That is encouraging, but it is not proof:
+
+- **We estimated the outlines.** Moving one by a few metres could change the result.
+- **We refined the method while testing.** We already knew Gobardhanpur's outcome when we adjusted the error margin, so it does not count as a fair test. That leaves Mirfa at most.
+- **The survival figures are self-reported.**
 
 ### What we got wrong
 
 Our first version called Gobardhanpur **too wet**, yet mangroves cover the outlined ground today. It was reading farmland and forest behind embankments as if the tide reached them.
 
-We changed the method the same day. It now leaves out that land, and gives no verdict when more than 15% of the stands' edge is on it. The 15% limit comes from only 11 plots and has not been tested elsewhere. This stops a false answer. It does not show that the tool gets such sites right.
+We changed the method the same day. It now leaves out that land, and gives no verdict when more than 15% of the stands' edge is on it. The 15% limit comes from only 11 plots and has not been tested elsewhere. This stops a false answer. It does not show that the tool gets such sites right. The site's current result comes from the tide check we added later.
 
 Sources and how each outline was placed: [data/real_sites.json](../data/real_sites.json) and [docs/backcast-sites.md](../docs/backcast-sites.md).
 
-**Next:** ask experts for plots with known outlines and outcomes, ideally in Abu Dhabi.
+### What we need: real plot data
+
+For each past planting: **the plot boundary, the planting date and a survival count**. Failed plantings are as useful as successful ones, and plots in Abu Dhabi would help most.
+
+With those we can fix the method first, run it without looking at the outcomes, and publish how often it was right, misses included.

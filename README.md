@@ -10,15 +10,32 @@ Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 |---|---|
 | Working build | Yes: satellite check, reports, carbon paperwork draft and offline field walk |
 | Tested with real people | One guided session with an ecologist, who is a friend of the team lead. Logged in [proof/](proof/README.md) |
-| Accuracy against past plantings | Not established. Of eight real past plantings tried, only one got a verdict, and its outcome is unpublished ([details](proof/README.md#early-backcasts)) |
-| Demo video | Not recorded yet |
+| Accuracy against past plantings | Early signs only. Of eight real past plantings, five could be run and three got a result. Two of those have a reported outcome. **We estimated every outline, so we need real plot data to test this properly** ([details](proof/README.md#early-backcasts)) |
+| Demo video | Recorded, not in this repository yet |
 
 ## 1. The problem
 
 Mangroves are often planted where the tide is wrong for them, and the mistake only shows once the saplings die.
 
-- Around Mubarraz Island, off Al Dhafra, about 30 years of planting put in more than 500,000 grey mangrove seedlings. Average survival was about **26%**. The best results came from channels dug to get the tidal flooding right (Erftemeijer et al., 2020).
-- In Sri Lanka, 9 of 23 planting project sites had no surviving plants. The authors link this to planting at the wrong ground level (Kodikara et al., 2017).
+### The example behind Tidewise: Mubarraz Island, Al Dhafra
+
+Over about 30 years, more than **500,000** grey mangrove seedlings were planted along a causeway at Mubarraz Island. On average, about **26%** survived to become healthy saplings or trees. The best results came from channels dug to give the right tidal flooding ([Erftemeijer et al., 2020](https://doi.org/10.1071/MF19289)).
+
+A later trial there moved 300 mangroves into a new tidal channel. After a year, 31% were alive, and **more survived in the shallow plots than in the deeper ones**. Tree height and extra fresh water made no significant difference ([Erftemeijer et al., 2021](https://doi.org/10.1071/MF20381)).
+
+Same island, same species: how long the ground stayed under water changed the result. Tidewise checks that before planting.
+
+### It happens elsewhere too
+
+| Place | What was planted | What happened | Was flooding or ground level a cause? |
+|---|---|---|---|
+| Sri Lanka, 23 project sites | 1,000 to 1,200 ha | About 200 to 220 ha succeeded. **9 sites had no surviving plants** | Partly. The authors point to planting at the wrong ground level, and also to grazing and poor aftercare ([Kodikara et al., 2017](https://doi.org/10.1111/rec.12492)) |
+| Philippines, several studies | *Rhizophora* on mudflats, sandflats and seagrass | High death rates, and stunted growth in the survivors | Yes. These were places mangroves do not naturally grow, often too low on the shore (Samson and Rollon, 2008, *Ambio* 37(4)) |
+| Fujairah, UAE | Seedlings planted in 2018 | 28% alive two years later | Partly. Shallow soil and limited tidal flooding held back growth ([The National, 2026](https://www.thenationalnews.com/news/uae/2026/03/20/from-sea-turtles-to-praying-mantises-fujairahs-planted-mangroves-are-a-hotbed-of-marine-life)) |
+| Charkop, Mumbai, India | About 84,000 saplings on 19 ha | Reported as all dead | Unclear. Channels were dug to bring in the tide, but it still failed. A resident blamed hard soil ([Free Press Journal, 2019](https://www.freepressjournal.in/mumbai/mumbai-massive-loss-in-mangrove-saplings-in-last-4-years)) |
+| Pakhiralay, Sundarbans, India | About 200,000 seedlings (estimate) | Residents think 30,000 at most are left | No. Erosion and grazing were blamed, which Tidewise does not predict ([Mongabay India, 2022](https://india.mongabay.com/2022/09/the-reality-of-saving-young-mangroves-in-the-sundarbans/)) |
+
+The last two are here on purpose: the right flooding is necessary, but it is not enough.
 
 **What we protect:** Al Dhafra's coast and the habitat mangroves provide.
 **What threatens it:** planting on ground that floods too much or too little, which wastes saplings, money and years.
@@ -37,9 +54,9 @@ These are our intended users. We have not yet confirmed the need with any of the
 
 ## 3. The solution
 
-1. **Draw or upload a plot** (KML or GeoJSON) and give a planting date.
+1. **Choose a species, then draw or upload a plot** (KML or GeoJSON) and give a planting date.
 2. **Tidewise measures flooding.** It counts how often the plot was under water across up to 60 clear Sentinel-2 passes from the two years before planting.
-3. **It compares the plot with natural mangroves within about 3 km**, or up to 10 km if there are too few. It reads the open ground around each stand because leaves hide the water.
+3. **It compares the plot with natural mangroves within about 3 km**, or up to 10 km if there are too few. It reads the open ground around each stand because leaves hide the water. If the stands cannot be used, it compares the plot with the tide and the species' published flooding range.
 4. **It gives a verdict**: too wet, too dry, in range, or no verdict when the comparison cannot be trusted. It also looks for the nearest better-matching ground within 1.5 km.
 5. **It supports the next step:** a risk score, a printable report, an offline checklist for walking the site, and a first draft of carbon project paperwork.
 
@@ -50,8 +67,8 @@ A past planting can be checked using only images from before its planting date. 
 | Claim | How to test it | Evidence so far |
 |---|---|---|
 | A plot can be screened in minutes, without a site visit | Time a new plot | Early saved runs mostly took about 1 to 5 minutes |
-| The verdict matches what happened at past plantings | Run past plantings, then ask someone who knows each site | No usable comparison yet, and an early version got one site wrong. **Not supported yet** |
-| Practitioners would use it to choose a site | Give them a real task and record what they do | No sessions yet |
+| The verdict matches what happened at past plantings | Run past plantings, then ask someone who knows each site | Two results to compare so far, both at the lower edge of the range with partial survival reported. We knew one outcome when we adjusted the method, so at most one is a fair comparison. **Too few to support the claim yet** |
+| Practitioners would use it to choose a site | Give them a real task and record what they do | One guided session, where we did not ask directly. **Not supported yet** |
 
 If verdicts do not match known outcomes better than chance, the core idea is wrong, and we will report that here.
 
@@ -63,8 +80,16 @@ If verdicts do not match known outcomes better than chance, the core idea is wro
 
 **Main obstacles**
 - The verdict needs expert and field checking before anyone should rely on it.
-- It needs at least three natural stands nearby to compare with. Otherwise it gives no verdict.
+- It works best with at least three natural stands nearby. Without them it relies on the tide, and gives no verdict if that is unclear too.
 - Planting that a law or permit requires generally cannot earn carbon credits. Tidewise leaves plots marked as permit planting out of the carbon estimate.
+
+### What would move this forward most: real plot data
+
+Exact boundaries of past plantings are rarely published. We had to estimate ours from written descriptions, and moving an outline by a few metres can change a result.
+
+Tidewise already runs on any plot boundary. **If you hold records of past plantings, we need three things for each:** the plot boundary, the planting date and a survival count. Failed plantings are as useful as successful ones, and plots in Abu Dhabi would help most.
+
+We would fix the method first, run it on those plots without looking at the outcomes, and publish how often it was right, misses included.
 
 ## 6. Scalability
 
@@ -80,7 +105,7 @@ The satellite data covers most of the world's coasts, and the comparison uses lo
 
 **Limits**
 - Satellites pass at about the same time of day, so they see only part of the tidal range.
-- Dense canopy, or land beside the natural stands, can hide the flooding. Tidewise then gives no verdict. This ruled out all three Sundarbans plots.
+- Dense canopy, or land beside the natural stands, can hide the flooding. Natural stands could not be used at any of the three Sundarbans plots. One got a result from the tide instead, and two got no verdict.
 - Pixels are 20 m wide. Very small plots cannot be judged reliably.
 - Natural stands sometimes span a very wide flooding range, which makes the comparison weak.
 - Flooding is one cause of failure. Salt, soil, waves, barnacles and grazing need a site visit.
