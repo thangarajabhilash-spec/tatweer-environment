@@ -79,7 +79,7 @@ const VERDICT_LONG = {
   in_band: "Flooding matches nearby natural stands", no_reference: "No natural stand within 3 km to compare with",
 };
 const PURPOSE = { permit: "Required by a permit or law", voluntary: "Voluntary", csr: "CSR or community planting", carbon: "For carbon credits" };
-const LEVEL_COLOR = { low: "#2e6e40", moderate: "#9a6a12", high: "#a1352a" };
+const LEVEL_COLOR = { low: "#63c98b", moderate: "#e6b450", high: "#ff8a73" };
 
 /* ---------- Map ---------- */
 const map = L.map("map", { doubleClickZoom: false }).setView([24.22, 53.98], 10);
@@ -96,9 +96,15 @@ map.on("click", e => {
   draw.line = L.polyline(draw.pts, { color: "#fff", weight: 2, dashArray: "4 4" }).addTo(layers);
   draw.onChange?.(draw.pts);
 });
+// Fit to the part of the map the floating panel and headline leave visible
+function fit(bounds, maxZoom = 15) {
+  const wide = innerWidth > 960, home = !$("#hero").hidden;
+  map.fitBounds(bounds, { maxZoom, paddingTopLeft: [wide && home ? 480 : 24, 24], paddingBottomRight: [wide ? 480 : 24, 24] });
+}
 const ring = poly => poly.map(([x, y]) => [y, x]);
-function showMap(on) {
+function showMap(on, mode = "work") {
   $("#mapwrap").hidden = !on; $("#page").hidden = on;
+  $("#mapwrap").className = "mapwrap " + mode; $("#hero").hidden = mode !== "home"; $("#panel").hidden = false;
   if (on) map.invalidateSize({ pan: false });   // size the map before any fitBounds call
 }
 function areaHa(latlngs) {
@@ -113,7 +119,7 @@ function areaHa(latlngs) {
 /* ---------- Router ---------- */
 const routes = [
   [/^#\/home$/, viewHome], [/^#\/projects$/, viewProjects], [/^#\/projects\/(\w+)$/, viewProject],
-  [/^#\/projects\/(\w+)\/plots\/(\w+)$/, viewPlot], [/^#\/credits$/, viewCredits], [/^#\/credits\/(\w+)$/, viewCreditsProject],
+  [/^#\/projects\/(\w+)\/plots\/(\w+)$/, viewPlot], [/^#\/credits$/, viewCredits], [/^#\/credits\/(\w+)(?:\/(\w+))?$/, viewCreditsProject],
   [/^#\/settings(?:\/(\w+))?$/, viewSettings],
 ];
 async function route() {
@@ -135,50 +141,49 @@ watchJobs();
 function page(html) { showMap(false); $("#page").innerHTML = html; $("#page").scrollTop = 0; }
 
 /* ---------- Home ---------- */
+function nextStep(x) {
+  const a = x.assessment;
+  if (x.assessment_status === "running") return "Satellite check running";
+  if (!x.planting_date) return "Add a planting date";
+  if (x.assessment_status !== "done" || !a) return "Run the assessment";
+  if (a.verdict === "too_wet") return a.move ? `Move about ${a.move.distance_m} m ${a.move.direction}` : "Raise the bed or find higher ground";
+  if (a.verdict === "too_dry") return a.move ? `Move about ${a.move.distance_m} m ${a.move.direction}, or dig a channel` : "Dig a feeder channel";
+  if (a.verdict === "no_reference") return "Compare with a known site by hand";
+  const open = x.risk.risks.filter(k => k.enabled && k.source === "checklist" && k.status === "unknown").length;
+  return open ? `Walk the site, ${open} checks open` : "Ready to plan planting";
+}
+const plotState = x => x.assessment_status === "running" ? `<span class="hint" data-job="${x.id}">Assessing</span>`
+  : x.assessment_status === "error" ? chip("high", "Failed") : x.assessment_status === "done" ? chip(x.risk.level) : chip(null);
+const jobText = now => now.forEach((j, jid) => { const el = $(`[data-job="${jid}"]`); if (el) { const l = jobLine(j); el.textContent = l.count ? "Measuring," + l.count : l.stage; } });
+
 async function viewHome() {
-  const s = await api("summary");
-  const ps = s.projects, plots = ps.flatMap(p => p.plots.map(x => ({ ...x, project: p })));
-  const high = plots.filter(x => x.risk.level === "high");
-  const issued = ps.flatMap(p => p.credit_events).filter(e => e.stage === "issued").reduce((a, e) => a + Number(e.tco2e || 0), 0);
-  const carbonPs = ps.filter(p => p.carbon?.intent === "yes");
-  const fb = s.feedback;
-  if (!ps.length) {
-    return page(`<h1>Home</h1><p class="lede">No projects yet. Create a project, draw a planting block, and get a tidal flooding check in a few minutes.</p>
-      <div class="actions"><button onclick="newProject()">New project</button><button class="ghost" onclick="quickBackcast()">Check a past planting</button></div>`);
+  const ps = (await api("summary")).projects, plots = ps.flatMap(p => p.plots.map(x => ({ ...x, project: p })));
+  showMap(true, "home");
+  const hero = $("#hero"), panel = $("#panel"), n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  if (!plots.length) {
+    layers.clearLayers(); map.setView([24.22, 53.98], 10); panel.hidden = true;
+    hero.innerHTML = `<h1>Plant where the tide is right.</h1><p>Draw a planting block. Tidewise compares how often it floods with the natural mangroves around it.</p>
+      <div class="actions">${ps.length ? `<a class="btn" href="#/projects/${ps[0].id}">Draw a plot</a>` : `<button onclick="newProject()">New project</button>`}<button class="ghost" onclick="quickBackcast()">Check a past planting</button></div>`;
+    return;
   }
+  const done = plots.filter(x => x.assessment), ok = done.filter(x => x.assessment.verdict === "in_band").length;
+  const move = done.filter(x => ["too_wet", "too_dry"].includes(x.assessment.verdict)).length;
+  const head = !done.length ? `${n(plots.length, "plot", "plots")} to check` : move ? `${n(move, "plot floods", "plots flood")} outside the natural range` : ok ? `${n(ok, "plot floods", "plots flood")} like natural stands` : `${n(done.length, "plot", "plots")} checked`;
+  const rest = [move && ok ? `${n(ok, "other matches", "others match")} the natural stands nearby.` : "", plots.length - done.length ? `${n(plots.length - done.length, "plot still needs", "plots still need")} a check.` : ""].filter(Boolean).join(" ");
+  const carbon = ps.filter(p => p.carbon?.intent === "yes"), t = carbon.reduce((a, p) => a + (p.estimate.tco2e || 0), 0);
+  hero.innerHTML = `<h1>${head}</h1>${rest ? `<p>${rest}</p>` : ""}
+    ${carbon.length ? `<p>Carbon projects could store about ${tonnes(t)} tCO2e, roughly ${about(t)}. <a href="#/credits">See the estimate</a></p>` : ""}
+    <div class="actions"><button onclick="newProject()">New project</button><button class="ghost" onclick="quickBackcast()">Check a past planting</button></div>`;
   const rank = x => x.assessment_status === "running" ? 0 : x.risk.level === "high" ? 1 : x.assessment_status !== "done" ? 2 : x.risk.level === "moderate" ? 3 : 4;
   plots.sort((u, v) => rank(u) - rank(v));
-  const state = x => x.assessment_status === "running" ? `<span class="hint" style="margin:0" data-job="${x.id}">Assessing</span>`
-    : x.assessment_status === "error" ? '<span class="chip high">Failed</span>' : x.assessment_status === "done" ? chip(x.risk.level) : '<span class="chip none">Not assessed</span>';
-  const action = x => {
-    const a = x.assessment;
-    if (x.assessment_status === "running") return "Wait for the satellite check";
-    if (!x.planting_date) return "Add a planting date";
-    if (x.assessment_status !== "done") return "Run the assessment";
-    if (a.verdict === "too_wet") return a.move ? `Move about ${a.move.distance_m} m ${a.move.direction}` : "Raise the bed or find higher ground";
-    if (a.verdict === "too_dry") return a.move ? `Move about ${a.move.distance_m} m ${a.move.direction}, or dig a channel` : "Dig a feeder channel";
-    if (a.verdict === "no_reference") return "Compare with a known site by hand";
-    const open = x.risk.risks.filter(k => k.enabled && k.source === "checklist" && k.status === "unknown").length;
-    return open ? `Walk the site: ${open} checks open` : "No action from screening";
-  };
-  page(`
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
-      <div><h1>Plots</h1><p class="lede">${plots.length} plot${plots.length === 1 ? "" : "s"} in ${ps.length} project${ps.length === 1 ? "" : "s"}${high.length ? `, ${high.length} at high risk` : ""}. Riskiest first.</p></div>
-      <div class="actions" style="margin:0"><button onclick="newProject()">New project</button></div>
-    </div>
-    ${plots.length ? `<table><thead><tr><th>Plot</th><th>Project</th><th>Planting</th><th>Risk</th><th>Flooding</th><th>Next step</th></tr></thead><tbody>
-      ${plots.map(x => `<tr class="click" onclick="location.hash='#/projects/${x.project.id}/plots/${x.id}'"><td><a href="#/projects/${x.project.id}/plots/${x.id}">${esc(x.name)}</a></td>
-        <td>${esc(x.project.name)}</td><td>${x.planting_date ? fmtDate(x.planting_date) : "–"}</td><td>${state(x)}</td>
-        <td>${x.assessment ? VERDICT[x.assessment.verdict] : "–"}</td><td>${action(x)}</td></tr>`).join("")}</tbody></table>`
-      : `<p class="hint"><a href="#/projects/${ps[0].id}">Draw your first plot</a>.</p>`}
-    <div class="two" style="margin-top:28px">
-      <div><h2>Carbon projects</h2>
-        ${carbonPs.length ? `<ul class="list">${carbonPs.map(p => `<li><a href="#/credits/${p.id}">${esc(p.name)}</a><span>${stageName(p.stage) || "Pre-registration"}</span></li>`).join("")}</ul>${issued ? `<p class="hint">${fmt(issued)} tCO2e issued.</p>` : ""}`
-          : `<p class="hint">No project is marked for carbon offsets.</p>`}</div>
-      <div><h2>Backcast check</h2>
-        <p class="hint">${fb.total ? `Experts reviewed ${fb.total} past planting${fb.total > 1 ? "s" : ""}. The verdict matched in ${fb.yes}, partly in ${fb.partly}, and missed in ${fb.no}. <a href="#/settings/feedback">See feedback</a>` : `No expert reviews yet. <a href="javascript:quickBackcast()">Check a past planting</a> with someone who knows the site.`}</p></div>
-    </div>`);
-  JOBS.hooks.add(now => now.forEach((j, jid) => { const el = $(`[data-job="${jid}"]`); if (el) { const l = jobLine(j); el.textContent = l.count ? "Measuring," + l.count : l.stage; } }));
+  panel.innerHTML = `<section><h2>Next steps</h2><ul class="plots">${plots.map(x => `<li><a href="#/projects/${x.project.id}/plots/${x.id}"><span class="top"><span class="name">${esc(x.name)}</span>${plotState(x)}</span>
+      <span class="do">${nextStep(x)}</span><span class="meta">${esc(x.project.name)}</span></a></li>`).join("")}</ul></section>`;
+  const polys = drawPlots(plots, null, x => location.hash = `#/projects/${x.project.id}/plots/${x.id}`);
+  // small plots vanish when zoomed out, so each also gets a dot
+  plots.forEach(x => L.circleMarker(L.polygon(ring(x.polygon)).getBounds().getCenter(), { radius: 7, color: "#fff", weight: 1.5, fillColor: LEVEL_COLOR[x.risk.level] || "#8fa3a6", fillOpacity: 1 })
+    .addTo(layers).bindTooltip(esc(x.name)).on("click", () => location.hash = `#/projects/${x.project.id}/plots/${x.id}`));
+  fit(L.featureGroup(polys).getBounds().pad(0.4), 14);
+  JOBS.hooks.add(jobText);
 }
 const chip = (level, label) => level ? `<span class="chip ${level}">${label || LEVEL[level] || STATUS[level]}</span>` : `<span class="chip none">Not assessed</span>`;
 const stageName = k => META.stages.find(s => s.key === k)?.name;
@@ -224,7 +229,7 @@ async function viewProjects() {
       const lv = order.find(l => p.plots.some(x => x.risk.level === l));
       return `<tr class="click" onclick="location.hash='#/projects/${p.id}'"><td><a href="#/projects/${p.id}">${esc(p.name)}</a></td><td>${esc(p.region || "")}</td>
         <td class="num">${p.plots.length}</td><td class="num">${fmt(p.area_ha, 1)} ha</td><td>${lv ? chip(lv) : '<span class="hint">–</span>'}</td>
-        <td>${p.carbon?.intent === "yes" ? stageName(p.stage) || "Pre-registration" : "Not for carbon"}</td></tr>`;
+        <td>${p.carbon?.intent === "yes" ? `${tonnes(p.estimate.tco2e)} tCO2e estimated` : "Not for carbon"}</td></tr>`;
     }).join("")}</tbody></table>`);
 }
 
@@ -298,7 +303,7 @@ async function viewProject(id) {
   };
   render();
   const polys = drawPlots(p.plots, null, x => location.hash = `#/projects/${p.id}/plots/${x.id}`);
-  if (polys.length) map.fitBounds(L.featureGroup(polys).getBounds().pad(0.6), { maxZoom: 15 }); else map.setView([24.22, 53.98], 10);
+  if (polys.length) fit(L.featureGroup(polys).getBounds().pad(0.3)); else map.setView([24.22, 53.98], 10);
   if (backcastStart) startDraw(p, true);
   JOBS.hooks.add(now => now.forEach((j, jid) => { const el = $(`[data-job="${jid}"]`); if (el) { const l = jobLine(j); el.textContent = l.count ? "Measuring," + l.count : l.stage; } }));
 }
@@ -351,6 +356,8 @@ function plotForm(p, pts, backcast) {
     <section>${plotFields({ area_ha: areaHa(pts) }, backcast)}<p class="err" id="f-err"></p>
     <div class="actions"><button id="f-run">Save and run assessment</button><button class="ghost" id="f-save">Save without running</button><button class="ghost" id="f-cancel">Cancel</button></div></section>`;
   watchMode();
+  const shape = pts.map(q => [+q.lng.toFixed(6), +q.lat.toFixed(6)]); shape.push(shape[0]);
+  api("prefetch", { method: "POST", body: { polygon: shape } }).catch(() => {});   // start the download while the form is filled in
   const save = async run => {
     const polygon = pts.map(q => [+q.lng.toFixed(6), +q.lat.toFixed(6)]); polygon.push(polygon[0]);
     const body = { polygon, name: $("#f-name").value, planting_date: $("#f-date").value || null,
@@ -363,7 +370,7 @@ function plotForm(p, pts, backcast) {
     } catch (e) { $("#f-err").textContent = e.message; }
   };
   $("#f-run").onclick = () => save(true); $("#f-save").onclick = () => save(false);
-  $("#f-cancel").onclick = () => viewProject(p.id);
+  $("#f-cancel").onclick = () => { api("prefetch", { method: "POST", body: {} }).catch(() => {}); viewProject(p.id); };
 }
 
 /* ---------- Plot ---------- */
@@ -401,7 +408,7 @@ async function viewPlot(pid, id) {
   }
   moveMarker = a?.move && a.verdict !== "in_band" ? L.circleMarker([a.move.lat, a.move.lon], { radius: 8, color: "#fff", weight: 2, fillColor: "#2e6e40", fillOpacity: 1 })
     .addTo(layers).bindTooltip("Nearest ground that floods like the natural stands") : null;
-  map.fitBounds(L.polygon(ring(x.polygon)).getBounds().pad(a ? 3 : 1.5), { maxZoom: 15 });
+  fit(L.polygon(ring(x.polygon)).getBounds().pad(a ? 2 : 1));
 
   const planned = isPlanned(x.planting_date);
   const fb = !planned && a ? await api(`plots/${x.id}/feedback`) : [];
@@ -427,7 +434,8 @@ async function viewPlot(pid, id) {
     ${a ? `
     <section>
       <p class="verdict ${a.verdict}">${VERDICT_LONG[a.verdict]}</p>
-      <p class="hint" style="margin:0">Flooded on ${pct(a.site_F)} of ${a.passes_used} clear passes${a.reference_band ? `. Natural stands nearby: ${pct(a.reference_band[0])}–${pct(a.reference_band[1])}` : ""}.</p>
+      <p class="hint" style="margin:0">Flooded on ${pct(a.site_F)} of ${a.passes_used} clear passes${a.stopped_early ? ", enough to settle the verdict" : ""}${a.reference_band ? `. Natural stands nearby: ${pct(a.reference_band[0])}–${pct(a.reference_band[1])}` : ""}.</p>
+      ${a.borderline ? `<p class="callout">Close call. The plot sits near the edge of the natural range, so a tide survey could change this verdict.</p>` : ""}
       <div class="strip">${strip(a)}</div>
       <div class="legend"><span><i class="sw" style="background:var(--sand)"></i>Rarely wet</span><span><i class="sw" style="background:var(--wet)"></i>Often wet</span><span><i class="sw" style="background:var(--stand)"></i>Natural stands (${a.reference_patches}, ${a.reference_ha} ha)</span></div>
       <div class="fix">${fixText(a)}${a.move && a.verdict !== "in_band" ? `<button class="ghost small" id="showmove">Show on map</button>` : ""}</div>
@@ -498,8 +506,8 @@ function strip(a) {
   const W = 400, x = v => 10 + v * (W - 20), band = a.reference_band;
   const col = { too_wet: "var(--wet)", too_dry: "var(--dry)", in_band: "var(--stand)", no_reference: "var(--muted)" }[a.verdict];
   let s = `<svg viewBox="0 0 ${W} 86" role="img" aria-label="Plot wet on ${pct(a.site_F)} of passes${band ? `; nearby stands ${pct(band[0])} to ${pct(band[1])}` : ""}">
-    <defs><linearGradient id="g"><stop offset="0" stop-color="#d6be8c"/><stop offset="1" stop-color="#1c548c"/></linearGradient></defs>
-    <rect x="10" y="34" width="${W - 20}" height="12" rx="3" fill="url(#g)" opacity=".55"/>`;
+    <defs><linearGradient id="g"><stop offset="0" stop-color="#e0b36a"/><stop offset="1" stop-color="#3f8fd6"/></linearGradient></defs>
+    <rect x="10" y="34" width="${W - 20}" height="12" rx="3" fill="url(#g)" opacity=".8"/>`;
   if (band) s += `<rect x="${x(band[0])}" y="30" width="${Math.max(2, x(band[1]) - x(band[0]))}" height="20" rx="3" fill="none" stroke="var(--stand)" stroke-width="2.5"/>
     <text x="${Math.min(W - 10, Math.max(10, (x(band[0]) + x(band[1])) / 2))}" y="66" text-anchor="${(x(band[0]) + x(band[1])) / 2 < 90 ? "start" : (x(band[0]) + x(band[1])) / 2 > W - 90 ? "end" : "middle"}" class="lab" style="fill:var(--stand)">Natural stands ${pct(band[0])}–${pct(band[1])}</text>`;
   s += `<rect x="${x(a.site_iqr[0])}" y="38" width="${Math.max(2, x(a.site_iqr[1]) - x(a.site_iqr[0]))}" height="4" fill="${col}"/>
@@ -536,147 +544,212 @@ function chart(a, planted) {
 
 /* ---------- Credits ---------- */
 const price = () => SETTINGS.price_usd;
+const rate2 = v => Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (q, r = price()) => "USD " + fmt(q * r);
+const about = q => "USD " + fmt(+(q * price()).toPrecision(2));   // estimates: two significant figures
+const tonnes = q => q == null ? "–" : q > 0 && q < 10 ? fmt(q, 1) : fmt(q);
+const KIND = { estimated: "Estimated", entered: "Entered by you", verified: "Verified", issued: "Issued" };
 const SEC_INTRO = {
-  Additionality: "Registries credit only planting that would not happen anyway. Three tests: it is not legally required, carbon revenue makes the difference, and it is not already common practice nearby.",
+  Additionality: "Registries credit only planting that would not happen anyway: not legally required, dependent on carbon revenue, and not already common nearby.",
 };
-const usd = q => price() && q != null ? "USD " + fmt(q * price()) : "Set a price";
-async function savePrice(v) {
-  SETTINGS = await api("settings", { method: "PATCH", body: { price_usd: v === "" ? null : +v } });
+// Re-render a page without losing the reader's place
+async function repaint(fn) { const y = $("#page").scrollTop; await fn(); $("#page").scrollTop = y; }
+
+function rateFields() {
+  const own = SETTINGS.price_is_own, r = META.rates.find(x => x.id === SETTINGS.rate_id);
+  return `<label for="rate">Rate per tCO2e</label><select id="rate">
+      ${META.rates.map(x => `<option value="${x.id}" ${!own && x.id === SETTINGS.rate_id ? "selected" : ""}>USD ${rate2(x.usd)}, ${esc(x.name)} (${fmtDate(x.date)})</option>`).join("")}
+      <option value="own" ${own ? "selected" : ""}>My own rate</option></select>
+    <div id="ownwrap" ${own ? "" : "hidden"}><label for="price">My rate (USD)</label><input id="price" type="number" min="0" step="0.5" value="${price()}"></div>
+    <p class="note">${own ? "Your own rate, used everywhere in Tidewise." : `Published ${fmtDate(r.date)}. <a href="${r.url}" target="_blank" rel="noopener">Source</a>. Blue carbon has no free live price feed, so check it before quoting.`}</p>`;
 }
+function wireRate(after) {
+  const save = async body => { try { SETTINGS = await api("settings", { method: "PATCH", body }); after(); } catch (e) { toast(e.message); } };
+  $("#rate").onchange = e => e.target.value === "own" ? ($("#ownwrap").hidden = false, $("#price").focus()) : save({ rate_id: e.target.value });
+  $("#price").onchange = e => e.target.value !== "" && save({ price_usd: +e.target.value });
+}
+
 async function viewCredits() {
   const ps = (await api("projects")).filter(p => p.carbon?.intent === "yes");
-  page(`<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
-      <div><h1>Credits</h1><p class="lede" style="margin-bottom:0">Registration, the PDD draft, and where each project's credits stand.</p></div>
-      <div style="width:240px"><label for="price">Price per tCO2e (USD)</label><input id="price" type="number" min="0" step="0.5" value="${price() ?? ""}">
-      <p class="note" style="margin:4px 0 0">Your own assumption. Used only to convert quantities to USD.</p></div></div>
-    <div style="margin-top:24px">${ps.length ? `<table><thead><tr><th>Project</th><th>Registry and methodology</th><th>Stage</th><th class="num">Latest quantity</th><th class="num">Value</th></tr></thead><tbody>
-      ${ps.map(p => {
-        const last = [...p.credit_events].reverse().find(e => e.tco2e);
-        return `<tr class="click" onclick="location.hash='#/credits/${p.id}'"><td><a href="#/credits/${p.id}">${esc(p.name)}</a></td>
-          <td>${esc([p.carbon.registry, p.carbon.methodology].filter(Boolean).join(", ") || "Not chosen yet")}</td><td>${stageName(p.stage) || "Pre-registration"}</td>
-          <td class="num">${last ? fmt(last.tco2e) + " tCO2e <span class='tag'>" + (last.kind || "entered") + "</span>" : "–"}</td><td class="num">${last ? usd(last.tco2e) : "–"}</td></tr>`;
-      }).join("")}</tbody></table>`
-      : `<p class="hint">No projects are marked for carbon offsets. Turn it on from a project page.</p><div class="actions"><a class="btn" href="#/projects">Go to projects</a></div>`}</div>
-    <p class="footer-note">Estimates here are for planning. Only a registry can issue credits, after an independent audit.</p>`);
-  $("#price").onchange = e => savePrice(e.target.value).then(() => viewCredits());
+  const total = ps.reduce((a, p) => a + (p.estimate.tco2e || 0), 0);
+  if (!ps.length) return page(`<h1 class="big">No carbon projects yet</h1><p class="lede">Open a project and switch on "Registered for carbon offsets" to see what it could earn.</p>
+    <div class="actions"><a class="btn" href="#/projects">Go to projects</a></div>`);
+  page(`<h1 class="big">About ${tonnes(total)} tCO2e</h1>
+    <p class="lede">Worth roughly ${about(total)} at USD ${rate2(price())} per tonne, across ${ps.length} carbon project${ps.length === 1 ? "" : "s"}. Estimated from the saplings planted, not verified.</p>
+    <table><thead><tr><th>Project</th><th>Stage</th><th>Last step</th><th class="num">Saplings</th><th class="num">Estimate, tCO2e</th><th class="num">Value</th></tr></thead><tbody>
+      ${ps.map(p => { const last = p.credit_events.at(-1); return `<tr class="click" onclick="location.hash='#/credits/${p.id}'"><td><a href="#/credits/${p.id}">${esc(p.name)}</a></td>
+        <td>${stageName(p.stage) || "Pre-registration"}</td><td>${last ? esc(last.step) : "Nothing recorded"}</td><td class="num">${fmt(p.estimate.planted)}${p.estimate.assumed_plots.length ? " (part assumed)" : ""}</td>
+        <td class="num">${tonnes(p.estimate.tco2e)}</td><td class="num">${about(p.estimate.tco2e || 0)}</td></tr>`; }).join("")}</tbody></table>
+    <div class="narrow">${rateFields()}</div>`);
+  wireRate(() => repaint(viewCredits));
 }
 
-async function viewCreditsProject(id) {
-  const p = await api("projects/" + id);
-  const c = p.carbon || {}, ans = p.answers || {};
-  const val = q => (ans[q]?.value ?? "");
-  const permitPlots = p.plots.filter(x => x.purpose === "permit");
-  const q15yes = String(val(15)).toLowerCase().startsWith("yes");
-  const has = q => ans[q.id]?.value || ans[q.id]?.status === "unknown" || p.prefill[q.id];
-  const answered = META.questions.filter(has).length;
-  const covers = p.plots.map(x => x.assessment?.green_cover_pct).filter(v => v != null);
-  const sections = [...new Set(META.questions.map(q => q.section))];
-  const evs = p.credit_events, curIdx = evs.length ? META.stages.findIndex(s => s.key === p.stage) : 0;
-  const est = p.estimate;
-  page(`<div class="crumb"><a href="#/credits">Credits</a></div><h1>${esc(p.name)}</h1>
-    <p class="lede">${p.plots.length} plots, ${fmt(est.area_ha, 1)} ha in the carbon area. <a href="#/projects/${p.id}">Open project map</a></p>
-    ${c.intent !== "yes" ? `<div class="banner info">This project is not marked for carbon offsets. <a href="javascript:setIntent('${p.id}')">Mark it for carbon offsets</a></div>` : ""}
-
-    <h2>Setup</h2>
-    <label>Is this project already registered?</label>
-    <div class="seg" role="group" aria-label="Already registered"><button data-ar="yes" class="${c.already_registered === true ? "on" : ""}">Yes</button><button data-ar="no" class="${c.already_registered === false ? "on" : ""}">No</button></div>
-    ${c.already_registered === true ? `<div class="row" style="max-width:720px;margin-top:8px">
-        <div><label for="c-reg">Registry</label><select id="c-reg"><option value="">Choose one</option>${META.registries.map(r => `<option ${c.registry === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>
-        <div><label for="c-meth">Methodology and version</label><input id="c-meth" value="${esc(c.methodology || "")}" placeholder="e.g. VM0033 v2.1"></div>
-        <div><label for="c-pid">Registry project ID</label><input id="c-pid" value="${esc(c.registry_project_id || "")}"></div></div>
-        <div class="actions"><button id="c-save">Save and track credits</button></div>` : ""}
-
-    ${c.already_registered === false ? `
-    <h2 style="margin-top:30px">Which methodology applies</h2>
-    ${permitPlots.some(x => x.in_carbon_area !== false) || q15yes ? `<div class="banner">Planting required by a permit or law is unlikely to qualify for credits in the UAE. Leave those plots out of the carbon area, or get legal advice before going further. <a href="#/projects/${p.id}">Review plots</a></div>` : ""}
-    <table class="mtable"><thead><tr><th>Methodology</th><th>Fit for this project</th><th>Watch out</th><th></th></tr></thead><tbody>
-    ${META.methodologies.map(m => {
-      const st = m.id === "VM0033-2.1" ? "Likely applies" : m.id === "VM0033-3.0" ? "In revision" : (String(val(7)).toLowerCase().startsWith("yes") ? "May apply" : "Likely not eligible");
-      return `<tr class="${c.methodology === m.id ? "sel" : ""}"><td><b>${esc(m.name)}</b><div class="hint" style="margin:4px 0 0">${m.program}</div>
-        <span class="chip ${st === "Likely applies" || st === "May apply" ? "ok" : st === "In revision" ? "watch" : "high"}">${st}</span></td>
-        <td>${esc(m.fit)}</td><td class="hint">${esc(m.watch)}</td>
-        <td>${m.id === "VM0033-3.0" ? "" : c.methodology === m.id ? `<b>Chosen</b>` : `<button class="ghost small" data-meth="${m.id}">Choose</button>`}</td></tr>`;
-    }).join("")}</tbody></table>
-    <p class="note">Methodology versions checked against Verra and Gold Standard documents on 14 Dec 2026.</p>
-
-    <h2 style="margin-top:30px">Questionnaire</h2>
-    <p class="hint">${answered} of ${META.questions.length} answered. Tidewise fills in what it can from your plots and the satellite check; edit anything. Answers save as you type.</p>
-    ${p.red_flags.length ? `<div class="banner">${p.red_flags.map(f => esc(f.text)).join("<br>")}</div>` : ""}
-    ${sections.map(sec => {
-      const qs = META.questions.filter(q => q.section === sec);
-      const n = qs.filter(has).length;
-      return `<details class="qsec" ${sec === "Additionality" ? "open" : ""}><summary><span>${esc(sec)}</span><span class="hint" style="margin:0">${n} of ${qs.length}</span></summary>
-        ${SEC_INTRO[sec] ? `<p class="hint" style="padding:0 16px">${SEC_INTRO[sec]}</p>` : ""}
-        ${qs.map(q => {
-          const pre = p.prefill[q.id];
-          const own = val(q.id);
-          const tag = own ? "" : pre ? `<span class="tag">Filled by Tidewise</span>` : "";
-          return `<div class="q"><p>${esc(q.text)} ${tag}</p>
-            <textarea data-q="${q.id}" rows="${(own || pre || "").length > 160 ? 4 : 2}">${esc(own || pre || "")}</textarea>
-            <label class="check" style="margin-top:4px"><input type="checkbox" data-unk="${q.id}" ${ans[q.id]?.status === "unknown" ? "checked" : ""}> Don't know yet</label></div>`;
-        }).join("")}</details>`;
-    }).join("")}
-    <div class="actions"><button id="pdd">Generate PDD draft</button>
-      <a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Download plot boundaries (KML)</a>
-      <a class="btn ghost" href="/api/projects/${p.id}/pd.md" download>Export draft</a>
-      ${answered < META.questions.length ? `<span class="hint" style="margin:0">${META.questions.length - answered} still to answer. The draft lists them at the end.</span>` : ""}</div>
-    ` : ""}
-
-    ${c.already_registered != null ? `
-    <h2 style="margin-top:34px">Credit tracker</h2>
-    <div class="stages">${META.stages.map((s, i) => `<div class="stage ${evs.length && i < curIdx ? "done" : ""} ${evs.length && i === curIdx ? "cur" : ""}">${s.name}<div class="note" style="margin:0">${s.records}</div></div>`).join("")}</div>
-    <div class="two">
-      <div class="card"><h3>Indicative estimate</h3>
-        <div class="row"><div><label for="e-cover">Expected crown cover (%)</label><input id="e-cover" type="number" min="0" max="100" value="${est.cover_pct ?? ""}">
-          ${covers.length ? `<p class="note" style="margin:4px 0 0">Green cover today, from satellite: ${covers.map(v => fmt(v, 0) + "%").join(", ")}.</p>` : ""}</div>
-        <div><label for="e-years">Years</label><input id="e-years" type="number" min="1" max="100" value="${est.years}"></div></div>
-        <p style="margin:12px 0 0">${est.tco2e == null ? `<span class="hint">Enter expected crown cover to see an estimate.</span>` : `<span class="indicative">${fmt(est.tco2e)} tCO2e</span> <span class="indicative">${usd(est.tco2e)}</span>`}</p>
-        <p class="note" style="margin-top:8px">Indicative estimate, not verified. ${fmt(est.area_ha, 1)} ha × 1.46 t C/ha/yr × 44/12 × cover factor × years. Soil carbon default only: leaves out tree biomass, methane, deductions and the buffer. Arid Gulf mangroves may earn less. ${price() ? `At your price of USD ${price()} per tCO2e.` : `<a href="#/credits">Set a price</a> to see USD.`}</p></div>
-      <div class="card"><h3>Record progress</h3>
-        <div class="row"><div><label for="r-stage">Stage</label><select id="r-stage">${META.stages.map((s, i) => `<option value="${s.key}" ${i === Math.min(curIdx + (evs.length ? 1 : 0), 4) ? "selected" : ""}>${s.name}</option>`).join("")}</select></div>
-        <div><label for="r-date">Date</label><input id="r-date" type="date" value="${today()}"></div></div>
-        <div class="row"><div><label for="r-step">Step</label><input id="r-step" placeholder="e.g. Listed, Validation completed"></div>
-        <div><label for="r-q">Quantity (tCO2e)</label><input id="r-q" type="number" min="0"></div></div>
-        <label for="r-ev">Evidence</label><input id="r-ev" placeholder="Report name, registry link or document reference">
-        <p class="err" id="r-err"></p><div class="actions"><button id="r-save">Record progress</button></div></div>
-    </div>
-    ${evs.length ? `<table style="margin-top:18px"><thead><tr><th>Date</th><th>Stage</th><th>Step</th><th class="num">Quantity</th><th>Kind</th><th class="num">Value</th><th>Evidence</th><th></th></tr></thead><tbody>
-      ${evs.map(e => `<tr><td>${fmtDate(e.date)}</td><td>${stageName(e.stage)}</td><td>${esc(e.step || "")}</td><td class="num">${e.tco2e ? fmt(e.tco2e) : "–"}</td><td>${esc(e.kind || "")}</td>
-        <td class="num">${e.tco2e ? usd(e.tco2e) : "–"}</td><td>${esc(e.evidence || "")}</td><td><button class="ghost" data-delev="${e.id}" style="padding:2px 8px">Remove</button></td></tr>`).join("")}</tbody></table>` : ""}
-    ` : ""}
-    <p class="footer-note">Estimates here are for planning. Only a registry can issue credits, after an independent audit.</p>`);
-
+async function viewCreditsProject(id, tab = "estimate") {
+  const p = await api("projects/" + id), c = p.carbon || {};
+  const registered = c.already_registered === true;
+  const again = () => repaint(() => viewCreditsProject(id, tab));
   const patch = body => api("projects/" + p.id, { method: "PATCH", body });
-  $$("[data-ar]").forEach(b => b.onclick = async () => { await patch({ carbon: { ...c, intent: "yes", already_registered: b.dataset.ar === "yes" } }); viewCreditsProject(id); });
-  $$("[data-meth]").forEach(b => b.onclick = async () => { await patch({ carbon: { ...c, methodology: b.dataset.meth } }); viewCreditsProject(id); });
-  $("#c-save")?.addEventListener("click", async () => {
-    await patch({ carbon: { ...c, registry: $("#c-reg").value, methodology: $("#c-meth").value, registry_project_id: $("#c-pid").value } });
-    if (!evs.length) await api(`projects/${p.id}/credits`, { method: "POST", body: { stage: "registration", step: "Registered", date: today(), evidence: $("#c-pid").value } });
-    toast("Saved. Track credits below."); viewCreditsProject(id);
-  });
-  const saveAns = async (qid, patchv) => {
-    ans[qid] = { ...(ans[qid] || {}), ...patchv, updated: today() };
-    await patch({ answers: ans });
+  const tabs = [["estimate", "Estimate"], ["eligibility", registered ? "Registration" : "Eligibility and PDD"], ["progress", "Progress"]];
+  const body = { estimate: estimateTab, eligibility: eligibilityTab, progress: progressTab }[tab] || estimateTab;
+  const view = body(p, { registered, again, patch });
+  page(`<div class="crumb"><a href="#/credits">Credits</a></div><h1>${esc(p.name)}</h1>
+    ${c.intent !== "yes" ? `<div class="banner info">This project is not marked for carbon offsets. <a href="javascript:setIntent('${p.id}')">Mark it for carbon offsets</a></div>` : ""}
+    <nav class="tabs" aria-label="Project credits">${tabs.map(([k, n]) => `<a href="#/credits/${p.id}/${k}" class="${k === tab ? "on" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
+    ${view.html}`);
+  view.wire();
+}
+
+function estimateTab(p, { again, patch }) {
+  const e = p.estimate, inp = p.estimate_inputs || {};
+  const use = p.plots.filter(x => x.in_carbon_area !== false && x.purpose !== "permit"), out = p.plots.length - use.length;
+  const html = !use.length ? `<p class="lede">No plots count toward carbon yet. <a href="#/projects/${p.id}">${p.plots.length ? "Include a plot in its details" : "Draw a plot"}</a> to get an estimate.</p>` : `
+    <div class="split">
+      <div>
+        <p class="big num">${tonnes(e.tco2e)} <small>tCO2e over ${e.years} years</small></p>
+        <p class="lede">About ${about(e.tco2e)} at USD ${rate2(price())} per tonne, before project and auditing costs. Indicative, not verified.</p>
+        <table class="facts"><tbody>
+          <tr><td>Saplings planted</td><td class="num">${fmt(e.planted)}</td></tr>
+          <tr><td>Expected to survive, at ${fmt(e.survival_pct)}%</td><td class="num">${fmt(e.alive)}</td></tr>
+          <tr><td>Crown cover at year ${e.years}</td><td class="num">${fmt(e.cover_pct, 1)}%</td></tr>
+          <tr><td>Carbon in trees</td><td class="num">${tonnes(e.biomass_tco2e)} tCO2e</td></tr>
+          <tr><td>Carbon in soil</td><td class="num">${tonnes(e.soil_tco2e)} tCO2e</td></tr></tbody></table>
+        ${e.soil_tco2e === 0 ? `<p class="callout">Soil carbon counts only above 15% crown cover. This area would need about ${fmt(e.saplings_for_soil)} saplings to reach that by year ${e.years}.</p>` : ""}
+        <h2>Saplings by plot</h2>
+        <table><thead><tr><th>Plot</th><th class="num">Area</th><th>Saplings</th><th class="num">Per hectare</th></tr></thead><tbody>
+          ${use.map(x => `<tr><td>${esc(x.name)}</td><td class="num">${fmt(x.area_ha, 2)} ha</td><td><input class="short" type="number" min="0" step="1" data-sap="${x.id}" aria-label="Saplings in ${esc(x.name)}" value="${x.sapling_count ?? ""}" placeholder="${fmt(x.area_ha * 2500)} assumed"></td>
+            <td class="num">${x.sapling_count != null ? fmt(x.sapling_count / x.area_ha) : "2,500 assumed"}</td></tr>`).join("")}</tbody></table>
+        ${out ? `<p class="note">${out} plot${out === 1 ? " is" : "s are"} left out because of a permit or your own choice.</p>` : ""}
+      </div>
+      <div class="side-card"><h2>Assumptions</h2>
+        <label for="e-cover">Crown cover at year ${e.years} (%)</label><input id="e-cover" type="number" min="0" max="95" step="1" value="${inp.cover_pct ?? ""}" placeholder="${fmt(e.cover_pct, 1)} from saplings">
+        <p class="note">${e.cover_default ? "Worked out from saplings, survival and crown growth. Type a number to override." : `Your number, used instead of the sapling count. <button class="link" id="e-reset">Use the estimate</button>`}</p>
+        <div class="row"><div><label for="e-surv">Survival (%)</label><input id="e-surv" type="number" min="0" max="100" value="${inp.survival_pct ?? ""}" placeholder="${fmt(e.survival_pct)}" ${e.cover_default ? "" : "disabled"}></div>
+          <div><label for="e-years">Years</label><select id="e-years">${[...new Set([10, 20, 30, 40, 60, 100, e.years])].sort((a, b) => a - b).map(y => `<option ${y === e.years ? "selected" : ""}>${y}</option>`).join("")}</select></div></div>
+        ${rateFields()}
+        <details class="walk"><summary>How this is worked out</summary>
+          <p class="note">Survival defaults to 26%, the average over about 30 years of planting at Mubarraz Island, Abu Dhabi. Carbon per tree follows biomass measured there in 2- to 35-year-old plantings, capped at the average for natural UAE stands. <a href="https://connectsci.au/mf/article/76/17/MF24060/263259/Thirty-five-years-of-mangrove-planting-leads-to" target="_blank" rel="noopener">Read the study</a>.</p>
+          <p class="note">Crown growth is our assumption, fitted to that study's near-closed 35-year stands. Soil uses the VM0033 v2.1 default of 1.46 t C per hectare per year.</p>
+          <p class="note">Mubarraz trees grew beside dug channels, so poorer sites will store less. Leakage, methane, uncertainty and buffer deductions are not taken off.</p></details></div>
+    </div>`;
+  const wire = () => {
+    if (!use.length) return;
+    const val = s => $(s).value === "" ? null : +$(s).value;
+    const save = async (over = {}) => { await patch({ estimate_inputs: { cover_pct: val("#e-cover"), survival_pct: val("#e-surv"), years: +$("#e-years").value, ...over } }); again(); };
+    ["#e-cover", "#e-surv", "#e-years"].forEach(s => $(s).onchange = () => save());
+    $("#e-reset")?.addEventListener("click", () => save({ cover_pct: null }));
+    $$("[data-sap]").forEach(i => i.onchange = async () => {
+      try { await api("plots/" + i.dataset.sap, { method: "PATCH", body: { sapling_count: i.value === "" ? null : Math.round(+i.value) } }); again(); } catch (e) { toast(e.message); }
+    });
+    wireRate(again);
   };
-  $$("[data-q]").forEach(t => t.addEventListener("change", () => saveAns(t.dataset.q, { value: t.value, status: t.value ? "answered" : "empty" }).then(() => toast("Answer saved."))));
-  $$("[data-unk]").forEach(cb => cb.addEventListener("change", () => saveAns(cb.dataset.unk, { status: cb.checked ? "unknown" : "empty" }).then(() => viewCreditsProject(id))));
-  $$("[data-use]").forEach(a => a.onclick = async () => { await saveAns(a.dataset.use, { value: p.prefill[a.dataset.use], status: "confirmed" }); viewCreditsProject(id); });
-  $("#pdd")?.addEventListener("click", async () => {
-    const md = await (await fetch(`/api/projects/${p.id}/pd.md`)).text();
-    const w = window.open("", "_blank");
-    w.document.write(`<!doctype html><title>PDD draft: ${esc(p.name)}</title><style>body{font:15px/1.55 Georgia,serif;max-width:760px;margin:40px auto;padding:0 20px;color:#17262a}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #cbd3cf;padding:4px 6px;text-align:left}h1{font-size:26px}h2{margin-top:28px}@media print{body{margin:0}}</style>${mdToHtml(md)}`);
-    w.document.close();
-  });
-  const ec = () => patch({ estimate_inputs: { cover_pct: $("#e-cover").value === "" ? null : +$("#e-cover").value, years: +$("#e-years").value || 20 } }).then(() => viewCreditsProject(id));
-  $("#e-cover")?.addEventListener("change", ec); $("#e-years")?.addEventListener("change", ec);
-  $("#r-save")?.addEventListener("click", async () => {
-    try {
-      await api(`projects/${p.id}/credits`, { method: "POST", body: { stage: $("#r-stage").value, date: $("#r-date").value, step: $("#r-step").value,
-        tco2e: $("#r-q").value === "" ? null : +$("#r-q").value, evidence: $("#r-ev").value } });
-      toast("Progress recorded."); viewCreditsProject(id);
-    } catch (e) { $("#r-err").textContent = e.message; }
-  });
-  $$("[data-delev]").forEach(b => b.onclick = async () => { if (!confirm("Remove this entry from the credit record?")) return; await api(`projects/${p.id}/credits/${b.dataset.delev}`, { method: "DELETE" }); viewCreditsProject(id); });
+  return { html, wire };
+}
+
+function fieldInput(q, f, v, suggested) {
+  const id = `q${q.id}-${f.key}`, at = `id="${id}" data-q="${q.id}" data-f="${f.key}"`;
+  const input = f.type === "select" ? `<select ${at}><option value="">Choose one</option>${f.options.map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`
+    : f.type === "number" ? `<input ${at} type="number" min="${f.min}" ${f.max != null ? `max="${f.max}"` : ""} value="${v ?? ""}">`
+    : `<input ${at} value="${esc(v ?? "")}">`;
+  return `<div><label for="${id}">${esc(f.label)}${f.unit ? ` (${f.unit})` : ""}${suggested ? ` <span class="tag">From your plots</span>` : ""}</label>${input}</div>`;
+}
+
+function eligibilityTab(p, { registered, again, patch }) {
+  const c = p.carbon || {}, ans = p.answers || {};
+  const saved = (q, k) => ans[q]?.fields?.[k], sug = (q, k) => p.suggested[q]?.[k];
+  const val = (q, k) => saved(q, k) ?? sug(q, k);
+  const ask = `<div class="ask"><span>Is this project already registered?</span><div class="seg" role="group" aria-label="Already registered">
+    <button data-ar="yes" class="${registered ? "on" : ""}">Yes</button><button data-ar="no" class="${c.already_registered === false ? "on" : ""}">No</button></div></div>`;
+  const fields = META.questions.flatMap(q => q.fields.map(f => [q, f]));
+  const left = fields.filter(([q, f]) => [undefined, null, "", "Don't know yet"].includes(val(q.id, f.key))).length;
+  const sections = [...new Set(META.questions.map(q => q.section))];
+  const status = m => m.id === "VM0033-2.1" ? ["ok", "Likely applies"] : m.id === "VM0033-3.0" ? ["watch", "In revision"]
+    : String(val(7, "past") || "").startsWith("Yes") ? ["ok", "May apply"] : val(7, "past") === "No" ? ["high", "Likely not eligible"] : ["watch", "Depends on mangrove history"];
+  let html = ask;
+  if (registered) html += `<div class="narrow">
+      <label for="c-reg">Registry</label><select id="c-reg"><option value="">Choose one</option>${META.registries.map(r => `<option ${c.registry === r ? "selected" : ""}>${r}</option>`).join("")}</select>
+      <label for="c-meth">Methodology</label><select id="c-meth"><option value="">Choose one</option>${META.methodologies.map(m => `<option value="${m.id}" ${c.methodology === m.id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}<option value="Other" ${c.methodology === "Other" ? "selected" : ""}>Other</option></select>
+      <label for="c-pid">Registry project ID</label><input id="c-pid" value="${esc(c.registry_project_id || "")}">
+      <div class="actions"><button id="c-save">Save registration</button></div></div>`;
+  else if (c.already_registered === false) html += `
+    ${p.red_flags.length ? `<ul class="flags">${p.red_flags.map(f => `<li class="${f.level}"><b>${f.level === "blocker" ? "Blocks registration" : "Check"}</b>${esc(f.text)}</li>`).join("")}</ul>` : ""}
+    <h2>Methodology</h2>
+    <div class="options" role="radiogroup" aria-label="Methodology">${META.methodologies.map(m => { const [k, t] = status(m), off = m.id === "VM0033-3.0"; return `<label class="option ${c.methodology === m.id ? "on" : ""} ${off ? "off" : ""}">
+      <input type="radio" name="meth" value="${m.id}" ${c.methodology === m.id ? "checked" : ""} ${off ? "disabled" : ""}><span><b>${esc(m.name)}</b><span>${esc(m.fit)}</span><span class="hint">${esc(m.watch)}</span></span>${chip(k, t)}</label>`; }).join("")}</div>
+    ${sections.map(sec => `<section class="qs"><div class="qs-head"><h2>${esc(sec)}</h2>${SEC_INTRO[sec] ? `<p class="note">${SEC_INTRO[sec]}</p>` : ""}</div><div>
+      ${META.questions.filter(q => q.section === sec).map(q => {
+        if (q.id === 18) return `<div class="q"><h3>${esc(q.title)}</h3><p>${fmt(p.estimate.cover_pct, 1)}% cover and about ${tonnes(p.estimate.tco2e)} tCO2e over ${p.estimate.years} years. <a href="#/credits/${p.id}/estimate">Change the assumptions</a></p></div>`;
+        return `<div class="q"><h3>${esc(q.title)}</h3>${q.fields.length ? `<div class="qf">${q.fields.map(f => fieldInput(q, f, val(q.id, f.key), saved(q.id, f.key) == null && sug(q.id, f.key) != null)).join("")}</div>`
+          : `<p>${esc(p.prefill[q.id] || "Filled in once a plot has been assessed.")}</p>`}</div>`; }).join("")}</div></section>`).join("")}
+    <div class="dock"><span>${left ? `${left} of ${fields.length} answers missing. The draft lists them.` : "Every question is answered."}</span>
+      <a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Boundaries (KML)</a><a class="btn ghost" href="/api/projects/${p.id}/pd.md" download>Download PDD draft</a><button id="pdd">Preview PDD draft</button></div>`;
+  else html += `<p class="lede">If it is, we only need the registry and methodology. If not, a short set of choices builds your PDD draft.</p>`;
+  const wire = () => {
+    $$("[data-ar]").forEach(b => b.onclick = async () => { await patch({ carbon: { ...c, intent: "yes", already_registered: b.dataset.ar === "yes" } }); again(); });
+    $$('[name="meth"]').forEach(r => r.onchange = async () => { await patch({ carbon: { ...c, methodology: r.value } }); again(); });
+    $("#c-save")?.addEventListener("click", async () => {
+      await patch({ carbon: { ...c, registry: $("#c-reg").value, methodology: $("#c-meth").value, registry_project_id: $("#c-pid").value } });
+      toast("Registration saved."); again();
+    });
+    $$("[data-q]").forEach(i => i.onchange = async () => {
+      const q = i.dataset.q, focus = i.id;
+      ans[q] = { fields: { ...(ans[q]?.fields || {}), [i.dataset.f]: i.type === "number" && i.value !== "" ? +i.value : i.value }, updated: today() };
+      await patch({ answers: ans }); await again(); document.getElementById(focus)?.focus({ preventScroll: true });
+    });
+    $("#pdd")?.addEventListener("click", async () => {
+      const w = window.open("", "_blank");
+      const md = await (await fetch(`/api/projects/${p.id}/pd.md`)).text();
+      w.document.write(`<!doctype html><title>PDD draft: ${esc(p.name)}</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#17262a}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #cbd3cf;padding:7px 8px 7px 0;text-align:left;vertical-align:top}h1{font-size:28px;font-weight:500}h2{margin-top:30px;font-size:18px}@media print{body{margin:0}}</style>${mdToHtml(md)}`);
+      w.document.close();
+    });
+  };
+  return { html, wire };
+}
+
+function progressTab(p, { again }) {
+  const evs = p.credit_events, idx = evs.length ? META.stages.findIndex(s => s.key === p.stage) : -1;
+  const last = evs.at(-1), cur = META.stages[Math.max(idx, 0)];
+  const at = last && last.stage === cur.key ? cur.steps.indexOf(last.step) : -1;
+  const roll = at === cur.steps.length - 1 && idx < META.stages.length - 1;      // suggest the next step in order
+  const nStage = roll ? META.stages[idx + 1] : cur, nStep = roll ? 0 : Math.min(at + 1, cur.steps.length - 1);
+  const est = p.estimate.tco2e;
+  const steps = (s, sel) => s.steps.map((x, i) => `<option ${i === sel ? "selected" : ""}>${x}</option>`).join("");
+  const html = `
+    <ol class="stages">${META.stages.map((s, i) => `<li class="${i < idx ? "done" : i === idx ? "cur" : ""}" ${i === idx ? 'aria-current="step"' : ""}><b>${s.name}</b><span>${i === idx ? esc(last.step) : i < idx ? "Done" : "Not started"}</span></li>`).join("")}</ol>
+    <div class="split">
+      <div><h2>History</h2>${evs.length ? `<table><thead><tr><th>Date</th><th>Step</th><th class="num">tCO2e</th><th class="num">Rate</th><th class="num">Value</th><th>Evidence</th><th></th></tr></thead><tbody>
+        ${[...evs].reverse().map(e => `<tr><td>${fmtDate(e.date)}</td><td>${esc(e.step || "")}<div class="hint">${stageName(e.stage)}</div></td><td class="num">${tonnes(e.tco2e)}<div class="hint">${KIND[e.kind] || ""}</div></td>
+          <td class="num">${e.rate_usd != null ? rate2(e.rate_usd) : "–"}</td><td class="num">${e.tco2e != null ? money(e.tco2e, e.rate_usd ?? price()) : "–"}</td><td>${esc(e.evidence_type || "")}${e.evidence ? `<div class="hint">${esc(e.evidence)}</div>` : ""}</td>
+          <td><button class="link" data-delev="${e.id}">Remove</button></td></tr>`).join("")}</tbody></table>` : `<p class="lede">Nothing recorded yet. Add the first step when it happens.</p>`}</div>
+      <div class="side-card"><h2>Record progress</h2>
+        <label for="r-stage">Stage</label><select id="r-stage">${META.stages.map(s => `<option value="${s.key}" ${s === nStage ? "selected" : ""}>${s.name}</option>`).join("")}</select>
+        <label for="r-step">Step</label><select id="r-step">${steps(nStage, nStep)}</select>
+        <label for="r-date">Date</label><input id="r-date" type="date" value="${today()}">
+        <label for="r-q">Quantity (tCO2e)</label><input id="r-q" type="number" min="0" step="0.1" value="${est ?? ""}"><p class="note" id="r-note"></p>
+        <label class="check" id="r-conf-wrap" hidden><input type="checkbox" id="r-conf"> A report confirms this quantity</label>
+        <dl class="value"><div><dt>Current rate</dt><dd>USD ${rate2(price())}</dd></div><div><dt>Value</dt><dd id="r-val"></dd></div></dl>
+        <label for="r-evt">Evidence</label><select id="r-evt">${META.evidence_types.map(t => `<option>${t}</option>`).join("")}</select>
+        <div id="r-evwrap" hidden><label for="r-ev">Link or reference number (optional)</label><input id="r-ev"></div>
+        <p class="err" id="r-err"></p><div class="actions"><button id="r-save">Record progress</button></div></div>
+    </div>`;
+  const wire = () => {
+    const upd = () => {
+      const q = $("#r-q").value, final = ["verified", "issued"].includes($("#r-stage").value);
+      $("#r-val").textContent = q === "" ? "–" : money(+q);
+      $("#r-note").textContent = est == null ? "Add a plot to get an estimate." : q !== "" && +q === est ? `Estimated from ${fmt(p.estimate.planted)} saplings over ${p.estimate.years} years.` : `Your number. The estimate is ${tonnes(est)}.`;
+      $("#r-conf-wrap").hidden = !final; $("#r-evwrap").hidden = $("#r-evt").value === META.evidence_types[0];
+    };
+    $("#r-stage").onchange = e => { $("#r-step").innerHTML = steps(META.stages.find(s => s.key === e.target.value), 0); upd(); };
+    $("#r-q").oninput = upd; $("#r-evt").onchange = upd; upd();
+    $("#r-save").onclick = async () => {
+      try {
+        await api(`projects/${p.id}/credits`, { method: "POST", body: { stage: $("#r-stage").value, step: $("#r-step").value, date: $("#r-date").value, tco2e: $("#r-q").value === "" ? null : +$("#r-q").value,
+          confirmed: !$("#r-conf-wrap").hidden && $("#r-conf").checked, evidence_type: $("#r-evt").value, evidence: $("#r-evwrap").hidden ? "" : $("#r-ev").value } });
+        toast("Progress recorded."); again();
+      } catch (e) { $("#r-err").textContent = e.message; }
+    };
+    $$("[data-delev]").forEach(b => b.onclick = async () => { if (!confirm("Remove this entry from the credit record?")) return; await api(`projects/${p.id}/credits/${b.dataset.delev}`, { method: "DELETE" }); again(); });
+  };
+  return { html, wire };
 }
 async function setIntent(id) {
   const p = await api("projects/" + id);
@@ -706,11 +779,10 @@ function mdToHtml(md) {
 /* ---------- Settings ---------- */
 async function viewSettings(tab = "risks") {
   SETTINGS = await api("settings");
-  const tabs = `<div class="tabs"><a href="#/settings/risks" class="${tab === "risks" ? "on" : ""}">Risks and weights</a><a href="#/settings/price" class="${tab === "price" ? "on" : ""}">Carbon price</a><a href="#/settings/feedback" class="${tab === "feedback" ? "on" : ""}">Expert feedback</a></div>`;
+  const tabs = `<div class="tabs"><a href="#/settings/risks" class="${tab === "risks" ? "on" : ""}">Risks and weights</a><a href="#/settings/price" class="${tab === "price" ? "on" : ""}">Carbon rate</a><a href="#/settings/feedback" class="${tab === "feedback" ? "on" : ""}">Expert feedback</a></div>`;
   if (tab === "price") {
-    page(`<h1>Settings</h1>${tabs}<div style="max-width:320px"><label for="price">Price per tCO2e (USD)</label><input id="price" type="number" min="0" step="0.5" value="${price() ?? ""}">
-      <p class="note">Your own assumption. Used only to convert quantities to USD.</p></div>`);
-    $("#price").onchange = e => savePrice(e.target.value).then(() => toast("Price saved."));
+    page(`<h1>Settings</h1>${tabs}<div class="narrow">${rateFields()}</div>`);
+    wireRate(() => { toast("Rate saved."); viewSettings("price"); });
     return;
   }
   if (tab === "feedback") {

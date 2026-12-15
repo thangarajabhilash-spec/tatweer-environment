@@ -43,7 +43,7 @@ def risk_config():
 def cache_key(plot):
     # A planned planting reads the latest imagery, so its key includes today's date and refreshes daily
     end = min(plot["planting_date"], time.strftime("%Y-%m-%d"))
-    return hashlib.sha1(json.dumps([plot["polygon"], plot["planting_date"], end, WET_THRESHOLD]).encode()).hexdigest()[:12]
+    return hashlib.sha1(json.dumps([plot["polygon"], plot["planting_date"], end, WET_THRESHOLD, "m2"]).encode()).hexdigest()[:12]
 
 
 def load_assessment(plot):
@@ -68,7 +68,7 @@ RUN_SECONDS: list[int] = []
 def typical_seconds():
     """Median run time of fresh assessments since start-up, for an honest wait estimate."""
     xs = sorted(RUN_SECONDS[-20:])
-    return xs[len(xs) // 2] if xs else 180
+    return xs[len(xs) // 2] if xs else 100
 
 
 def run_assessment(plot_id):
@@ -97,19 +97,53 @@ def run_assessment(plot_id):
         PROGRESS.pop(plot_id, None)
 
 
+def price_usd():
+    """The user's own rate if set, otherwise the chosen dated reference rate."""
+    cur = store.get("settings", "general") or {}
+    if cur.get("price_usd") is not None:
+        return cur["price_usd"]
+    return next((r["usd"] for r in carbon.RATES if r["id"] == cur.get("rate_id")), carbon.RATES[0]["usd"])
+
+
+class Cancelled(Exception):
+    pass
+
+
+PREFETCH = {"n": 0}
+
+
+def prefetch(polygon):
+    """Start downloading passes while the user is still filling in the plot form. Only the newest request keeps going."""
+    PREFETCH["n"] += 1
+    mine = PREFETCH["n"]
+
+    def check(**k):
+        if PREFETCH["n"] != mine:
+            raise Cancelled
+
+    def run():
+        try:
+            assess(polygon, time.strftime("%Y-%m-%d"), progress=check)
+        except Cancelled:
+            pass
+        except Exception as e:
+            print("prefetch:", e)
+    threading.Thread(target=run, daemon=True).start()
+
+
 def project_view(p, full=False):
     plots = store.children("plots", p["id"])
     events = store.children("credit_events", p["id"])
     views = [plot_view(x, with_overlay=False) for x in plots]
-    out = dict(p, plots=views, credit_events=events,
+    est_in = p.get("estimate_inputs") or {}
+    out = dict(p, plots=views, credit_events=events, estimate=carbon.estimate(plots, **est_in),
                area_ha=round(sum(geofiles.area_ha(x["polygon"]) for x in plots), 2),
                saplings=sum(x.get("sapling_count") or 0 for x in plots),
                stage=events[-1]["stage"] if events else None)
     if full:
-        est_in = p.get("estimate_inputs") or {}
-        out["estimate"] = carbon.estimate(plots, **est_in)
         out["prefill"] = carbon.prefill(p, [dict(x, assessment=load_assessment(x)) for x in plots])
-        out["red_flags"] = carbon.red_flags(p.get("answers") or {})
+        out["red_flags"] = carbon.red_flags(p.get("answers") or {}, [dict(x, assessment=load_assessment(x)) for x in plots])
+        out["suggested"] = carbon.suggest([dict(x, assessment=load_assessment(x)) for x in plots])
     return out
 
 
@@ -212,19 +246,33 @@ class Handler(SimpleHTTPRequestHandler):
             return S(200, rows)
         if p == ["meta"]:
             return S(200, dict(risks=risks.RISKS, methodologies=carbon.METHODOLOGIES, registries=carbon.REGISTRIES,
-                               stages=carbon.STAGES, questions=carbon.QUESTIONS))
+                               stages=carbon.STAGES, questions=carbon.QUESTIONS,
+                               evidence_types=carbon.EVIDENCE_TYPES, rates=carbon.RATES))
+        if p == ["prefetch"] and m == "POST":
+            poly = self._body().get("polygon")
+            if poly and len(poly) >= 4 and geofiles.area_ha(poly) <= MAX_ASSESS_HA:
+                prefetch(poly)
+            else:
+                PREFETCH["n"] += 1      # no polygon: cancel whatever is running
+            return S(202, {"ok": True})
         if p == ["settings"]:
             cur = store.get("settings", "general") or dict(id="general", price_usd=None)
             if m == "PATCH":
                 b = self._body()
                 if "price_usd" in b:
-                    cur["price_usd"] = b["price_usd"]
+                    v = b["price_usd"]
+                    if v is not None and (not isinstance(v, (int, float)) or v < 0):
+                        raise ValueError("The rate must be a number, 0 or more.")
+                    cur["price_usd"] = v
+                if b.get("rate_id") in [r["id"] for r in carbon.RATES]:
+                    cur.update(rate_id=b["rate_id"], price_usd=None)
                 store.put("settings", cur)
                 if "risks" in b:
                     store.put("settings", dict(id="risks", config=b["risks"]))
                 if b.get("reset_risks"):
                     store.delete("settings", "risks")
-            return S(200, dict(price_usd=cur.get("price_usd"), risks=risk_config()))
+            return S(200, dict(price_usd=price_usd(), price_is_own=cur.get("price_usd") is not None,
+                               rate_id=cur.get("rate_id") or carbon.RATES[0]["id"], risks=risk_config()))
         if p == ["projects"]:
             if m == "POST":
                 self._last_body = self._body()
@@ -278,20 +326,32 @@ class Handler(SimpleHTTPRequestHandler):
             if p[2] == "pd.md":
                 plots = [dict(x, assessment=load_assessment(x)) for x in store.children("plots", proj["id"])]
                 est = carbon.estimate(plots, **(proj.get("estimate_inputs") or {}))
-                md = carbon.pd_markdown(proj, plots, proj.get("answers") or {}, est)
+                md = carbon.pd_markdown(proj, plots, proj.get("answers") or {}, est, price_usd())
                 return S(200, md, "text/markdown; charset=utf-8", re.sub(r"\W+", "-", proj["name"]).strip("-") + "-PD-draft.md")
             if p[2] == "credits":
                 if m == "POST":
                     b = self._body()
                     if b.get("stage") not in carbon.STAGE_KEYS:
                         raise ValueError("Choose a stage.")
-                    if b["stage"] in ("verified", "issued") and not (b.get("date") and b.get("tco2e") and b.get("evidence")):
-                        raise ValueError("Verified and issued entries need a date, a quantity and an evidence reference.")
-                    kind = {"verified": "verified", "issued": "issued"}.get(b["stage"], b.get("kind") or None)
-                    doc = store.put("credit_events", dict(project_id=proj["id"], stage=b["stage"], step=b.get("step"),
-                                                          date=b.get("date"), tco2e=b.get("tco2e"), kind=kind,
-                                                          vintage=b.get("vintage"), evidence=b.get("evidence", ""),
-                                                          note=b.get("note", "")), parent=proj["id"])
+                    stage = next(x for x in carbon.STAGES if x["key"] == b["stage"])
+                    if b.get("step") not in stage["steps"]:
+                        raise ValueError("Choose a step from the list.")
+                    if not b.get("date"):
+                        raise ValueError("Add a date.")
+                    est = carbon.estimate(store.children("plots", proj["id"]), **(proj.get("estimate_inputs") or {}))["tco2e"]
+                    q = b.get("tco2e")
+                    q = est if q is None else float(q)
+                    if q is not None and q < 0:
+                        raise ValueError("The quantity must be 0 or more.")
+                    # Only a quantity confirmed against a report counts as verified or issued
+                    final = b["stage"] in ("verified", "issued") and bool(b.get("confirmed"))
+                    if final and b.get("evidence_type") in (None, "", "Not attached yet"):
+                        raise ValueError("Choose the report that confirms this quantity.")
+                    kind = b["stage"] if final else "estimated" if q == est else "entered"
+                    doc = store.put("credit_events", dict(project_id=proj["id"], stage=b["stage"], step=b["step"], date=b["date"],
+                                                          tco2e=q, kind=kind, rate_usd=price_usd(),
+                                                          evidence_type=b.get("evidence_type") or "Not attached yet",
+                                                          evidence=(b.get("evidence") or "").strip()), parent=proj["id"])
                     return S(201, doc)
                 if m == "DELETE" and len(p) == 4:
                     store.delete("credit_events", p[3])

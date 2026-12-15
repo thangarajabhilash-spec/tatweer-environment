@@ -27,15 +27,21 @@ from rasterio.enums import Resampling
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
 from rasterio.warp import reproject, transform_bounds, transform_geom
-from rasterio.windows import from_bounds
+from rasterio.windows import Window, from_bounds
 from scipy import ndimage
 
 import os
+import threading
 import time
+from pathlib import Path
 os.environ.setdefault("GDAL_HTTP_TIMEOUT", "30")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "2")
 os.environ.setdefault("GDAL_HTTP_RETRY_DELAY", "1")
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
+os.environ.setdefault("GDAL_HTTP_VERSION", "2")
+os.environ.setdefault("GDAL_HTTP_MULTIPLEX", "YES")
+os.environ.setdefault("GDAL_HTTP_MERGE_CONSECUTIVE_RANGES", "YES")
+os.environ.setdefault("GDAL_INGESTED_BYTES_AT_OPEN", "32768")
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1"
 RES = 20.0            # metres; B11 is native 20 m
 BUFFER_M = 3000       # search radius for reference stands
@@ -43,6 +49,128 @@ CLEAR = [4, 5, 6, 7]  # SCL: vegetation, bare, water, unclassified
 WET_THRESHOLD = 0.2   # MNDWI > 0.2 = standing water; 0.0 also flags damp mud (see data/mirfa/ktp40_*.json)
 TOL = 0.05            # tolerance either side of the reference band
 MIN_PRE_SCENES = 20
+
+
+SCENES = Path(__file__).resolve().parent.parent / "data" / "scene_cache"   # processed blocks, safe to delete
+BLOCK = 512   # the files' own block size: 512 px at 20 m, so a whole block costs the same download as part of one
+
+
+def _block(it, kind, by, bx, make):
+    """One processed 512 x 512 block of one pass, kept on disk so nearby plots and re-runs skip the download."""
+    f = SCENES / it.id / f"{kind}_{by}_{bx}.npz"
+    with _LOCK:
+        lock = _LOCKS.setdefault(str(f), threading.Lock())
+    with lock:      # a prefetch and an assessment never download the same block twice
+        if f.exists():
+            try:
+                return np.load(f)["a"]
+            except Exception:
+                f.unlink(missing_ok=True)
+        a = make()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(".tmp")
+        with open(tmp, "wb") as fh:
+            np.savez_compressed(fh, a=a)
+        tmp.replace(f)
+        return a
+
+
+def _band(it, band, by, bx):
+    """A block at 20 m. 10 m bands are read from their built-in 20 m overview."""
+    kw = dict(overview_level=0) if band in ("B03", "B04", "B08") else {}
+    out = np.zeros((BLOCK, BLOCK), "f4")
+    with rasterio.open(it.assets[band].href, **kw) as s:
+        h, w = min(BLOCK, s.height - by * BLOCK), min(BLOCK, s.width - bx * BLOCK)
+        if h > 0 and w > 0:
+            out[:h, :w] = s.read(1, window=Window(bx * BLOCK, by * BLOCK, w, h))
+    return out
+
+
+def _needed(plot, M, r0, c0, n):
+    """Blocks worth downloading: those under the plot, plus neighbours only until there are ENOUGH_STANDS."""
+    yy, xx = np.nonzero(plot)
+    by, bx = (np.arange(n) + r0) // BLOCK, (np.arange(n) + c0) // BLOCK
+    need = {(int(by[y]), int(bx[x])) for y, x in zip(yy, xx)}
+    cy, cx = yy.mean(), xx.mean()
+    rest = {(int(b), int(c)) for b in set(by) for c in set(bx)} - need
+
+    def stands(blocks):
+        keep = np.zeros_like(M)
+        for b, c in blocks:
+            keep |= (by[:, None] == b) & (bx[None, :] == c)
+        lab, k = ndimage.label(M & keep)
+        return int((np.bincount(lab.ravel())[1:] >= 4).sum()) if k else 0
+
+    def dist(b):
+        y, x = np.nonzero(by == b[0])[0], np.nonzero(bx == b[1])[0]
+        return math.hypot(min(abs(y - cy)), min(abs(x - cx)))
+    for b in sorted(rest, key=dist):
+        if stands(need) >= ENOUGH_STANDS:
+            break
+        need.add(b)
+    return need
+
+
+def _mosaic(get, r0, c0, n, need):
+    """Assemble an n x n window starting at tile row r0, column c0 from blocks. Outside the tile stays 0."""
+    out = None
+    for by in range(max(r0, 0) // BLOCK, (r0 + n - 1) // BLOCK + 1):
+        for bx in range(max(c0, 0) // BLOCK, (c0 + n - 1) // BLOCK + 1):
+            if (by, bx) not in need or by * BLOCK >= TILE_PX or bx * BLOCK >= TILE_PX:
+                continue
+            a = get(by, bx)
+            if out is None:
+                out = np.zeros((n, n), a.dtype)
+            y0, x0 = by * BLOCK - r0, bx * BLOCK - c0
+            ys, xs = max(y0, 0), max(x0, 0)
+            ye, xe = min(y0 + BLOCK, n), min(x0 + BLOCK, n)
+            out[ys:ye, xs:xe] = a[ys - y0:ye - y0, xs - x0:xe - x0]
+    return out
+
+
+TILE_PX = 5490
+_LOCK, _LOCKS = threading.Lock(), {}
+
+
+def _clear(it, by, bx):
+    return _block(it, "clear", by, bx, lambda: np.isin(_band(it, "SCL", by, bx), CLEAR))
+
+
+def _mndwi(it, by, bx):
+    """MNDWI x 100 as int8; -128 = no data."""
+    def make():
+        g, sw = _band(it, "B03", by, bx), _band(it, "B11", by, bx)
+        return np.where((g > 0) & (sw > 0), np.round((g - sw) / (g + sw + 1e-6) * 100), -128).astype("i1")
+    return _block(it, "mndwi", by, bx, make)
+
+
+def _ndvi(it, by, bx):
+    def make():
+        r, nir = _band(it, "B04", by, bx), _band(it, "B08", by, bx)
+        return np.where((r > 0) & (nir > 0), np.round((nir - r) / (nir + r + 1e-6) * 100), -128).astype("i1")
+    return _block(it, "ndvi", by, bx, make)
+
+
+def _spread(items, days=12):
+    """The clearest pass in each fixed 12-day window. Windows are anchored to the calendar, so a re-run or a
+    changed date picks the same passes and finds them in the cache."""
+    best = {}
+    for it in items:
+        d = it.id.split("_")[2][:8]
+        k = dt.date(int(d[:4]), int(d[4:6]), int(d[6:])).toordinal() // days
+        if k not in best or it.properties["eo:cloud_cover"] < best[k].properties["eo:cloud_cover"]:
+            best[k] = it
+    return [best[k] for k in sorted(best)]
+
+
+def _settled(ref, n):
+    """True when the plot's flooding is more than two standard errors from both edges of the accepted range."""
+    if not ref or not ref.get("reference_band"):
+        return False
+    p = (ref["site_F"] * n + 1) / (n + 2)
+    se = math.sqrt(p * (1 - p) / n)
+    lo, hi = ref["reference_band"]
+    return min(abs(ref["site_F"] - (lo - TOL)), abs(ref["site_F"] - (hi + TOL))) > 2 * se
 
 
 def _catalog():
@@ -145,7 +273,9 @@ def _png_overlay(F, plot, ref_mask, tr, crs, n):
 
 MAX_PASSES = 60       # evenly spaced over the window; frequency error ~±0.06, enough for screening
 MAX_CLOUD = 10        # scene-level cloud %, before the per-plot clear check
-THREADS = 10
+THREADS = 10          # 24 and 40 were slower: download speed is the limit
+ENOUGH_STANDS = 12    # stop widening the search once this many natural stands are covered
+EARLY_MIN = 30        # never stop before this many clear passes
 
 
 def _even(items, k):
@@ -207,10 +337,12 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
                          "Sentinel-2 coverage here starts in 2017.")
     tile = max(set(map(_tile_of, pre)), key=lambda t: sum(_tile_of(i) == t for i in pre))
     pre_all = _one_per_date([i for i in pre if _tile_of(i) == tile])
-    pre = _even(pre_all, MAX_PASSES)
+    pre = _even(_spread(pre_all), MAX_PASSES)
+    pre = [it for k in range(6) for it in pre[k::6]]   # interleave, so an early answer already spans the two years
     with rasterio.open(pre[0].assets["SCL"].href) as s:
-        crs = s.crs
+        crs, origin = s.crs, s.transform
     tr, n, plot, bounds = _grid(polygon_lonlat, crs)
+    r0, c0 = int(round((origin.f - bounds[3]) / RES)), int(round((bounds[0] - origin.c) / RES))
     log(f"{len(pre)} of {len(pre_all)} passes on tile {tile}")
 
     # Reference stands first (one small read), so the map can show them while passes load
@@ -233,39 +365,52 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
     bare = mang < 0.05
     plot_mangrove_pct = round(float(mang[plot].mean()) * 100, 1)
 
+    stop = threading.Event()
+    need = _needed(plot, M, r0, c0, n)
+
     def pre_scene(it):
+        if stop.is_set():
+            return None
         try:
-            scl = _read(it.assets["SCL"].href, bounds, n, Resampling.nearest)
-            clear = np.isin(scl, CLEAR)
+            clear = _mosaic(lambda y, x: _clear(it, y, x), r0, c0, n, need)
             if clear[plot].mean() < 0.8:
                 return None     # skip the two band reads on cloudy passes
-            g = _read(it.assets["B03"].href, bounds, n, Resampling.average).astype("f4")
-            sw = _read(it.assets["B11"].href, bounds, n, Resampling.nearest).astype("f4")
-            clear &= (g > 0) & (sw > 0)
+            m = _mosaic(lambda y, x: _mndwi(it, y, x), r0, c0, n, need)
+            clear = clear & (m != -128)
             if clear[plot].mean() < 0.8:
                 return None
-            wet = clear & ((g - sw) / (g + sw + 1e-6) > wet_threshold)
-            return clear, wet
+            return clear, clear & (m > wet_threshold * 100)
         except Exception:
             return None
 
     wetc = np.zeros((n, n), "u2")
     valc = np.zeros((n, n), "u2")
     used = done = 0
-    min_valid = lambda: max(8, min(MIN_PRE_SCENES, used // 2))
+    last = None
     progress(stage="flooding", done=0, total=len(pre))
-    with ThreadPoolExecutor(THREADS) as ex:
+    ex = ThreadPoolExecutor(THREADS)
+    try:
         for r in ex.map(pre_scene, pre):
             done += 1
             if r is not None:
                 valc += r[0]
                 wetc += r[1]
                 used += 1
-            if done % 15 == 0 and used >= 10 and done < len(pre):
-                Fp = np.where(valc >= min_valid(), wetc / np.maximum(valc, 1), np.nan)
-                progress(stage="flooding", done=done, total=len(pre), partial=dict(_reference(Fp, plot, M, bare, keepout) or {}, passes_used=used))
+            if done % 6 == 0 and used >= 10 and done < len(pre):
+                Fp = np.where(valc >= max(8, used // 2), wetc / np.maximum(valc, 1), np.nan)
+                part = _reference(Fp, plot, M, bare, keepout)
+                progress(stage="flooding", done=done, total=len(pre), partial=dict(part or {}, passes_used=used))
+                if used >= EARLY_MIN and part and last == part["verdict"] and _settled(part, used):
+                    stop.set()      # more passes would not change the verdict
+                    break
+                last = part["verdict"] if part else None
             else:
                 progress(stage="flooding", done=done, total=len(pre))
+    except BaseException:
+        stop.set()
+        raise
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
     if used < MIN_PRE_SCENES:
         raise ValueError(f"Only {used} clear passes over the plot before planting; at least {MIN_PRE_SCENES} are needed.")
     F = np.where(valc >= MIN_PRE_SCENES, wetc / np.maximum(valc, 1), np.nan)
@@ -276,7 +421,7 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
         mode="planned" if future else "backcast", window_end=end_d.isoformat(),
         tile=tile, passes_searched=len(pre_all), passes_used=used, pre_start=start, planted=planted,
         wet_threshold=wet_threshold, plot_pixels=int(plot.sum()), plot_ha=round(plot.sum() * RES * RES / 1e4, 2),
-        plot_mangrove_pct=plot_mangrove_pct, **ref)
+        plot_mangrove_pct=plot_mangrove_pct, stopped_early=stop.is_set(), **ref)
     move = None
     if ref["reference_band"]:
         lo, hi = ref["reference_band"]
@@ -295,25 +440,30 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
                 move = dict(distance_m=int(round(float(d[i]), -1)), direction=_bearing(cy - ty, tx - cx),
                             lon=ll[0], lat=ll[1], F=float(F[ty, tx]))
     result["move"] = move
+    if ref["reference_band"]:
+        lo, hi = ref["reference_band"]
+        q = (ref["site_F"] * used + 1) / (used + 2)
+        result["borderline"] = min(abs(ref["site_F"] - (lo - TOL)), abs(ref["site_F"] - (hi + TOL))) < 2 * math.sqrt(q * (1 - q) / used)
 
-    # Greenness: the last 6 months before, and every other month after planting (max 30 passes)
+    # Greenness: the last 6 months before, and up to 20 monthly passes after planting
     progress(stage="greenness", done=0, total=0, partial=dict(result))
     post = [] if future else _search(cat, [centre[0] - 0.001, centre[1] - 0.001, centre[0] + 0.001, centre[1] + 0.001],
                                      planted_d.isoformat(), today.isoformat(), 15)
     post = _one_per_month([i for i in post if _tile_of(i) == tile])
-    post = _even(post[::2] if len(post) > 30 else post, 30)
+    post = _even(post, 20)
     pre_ndvi_items = _one_per_month(pre_all)[-6:]
     ref_mask = M
 
     def ndvi_scene(it):
         try:
-            scl = _read(it.assets["SCL"].href, bounds, n, Resampling.nearest)
-            r = _read(it.assets["B04"].href, bounds, n, Resampling.average).astype("f4")
-            nir = _read(it.assets["B08"].href, bounds, n, Resampling.average).astype("f4")
-            ok = np.isin(scl, CLEAR) & (r > 0) & (nir > 0)
+            ok = _mosaic(lambda y, x: _clear(it, y, x), r0, c0, n, need)
             if ok[plot].mean() < 0.8:
                 return None
-            nd = (nir - r) / (nir + r + 1e-6)
+            v = _mosaic(lambda y, x: _ndvi(it, y, x), r0, c0, n, need)
+            ok = ok & (v != -128)
+            if ok[plot].mean() < 0.8:
+                return None
+            nd = v / 100.0
             refv = float(np.median(nd[ref_mask & ok])) if (ref_mask & ok).sum() > 10 else None
             return it.id.split("_")[2][:8], float(np.median(nd[plot & ok])), refv, float((nd[plot & ok] >= 0.2).mean() * 100)
         except Exception:
