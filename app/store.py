@@ -10,7 +10,7 @@ from pathlib import Path
 
 DB = Path(__file__).parent.parent / "data" / "app.db"
 _lock = threading.Lock()
-TABLES = ["projects", "plots", "feedback", "credit_events", "settings"]
+TABLES = ["projects", "plots", "feedback", "credit_events", "settings", "field_visits"]
 
 
 def _conn():

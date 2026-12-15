@@ -151,7 +151,7 @@ def evaluate(assessment: dict | None, plot: dict, config: dict, checklist: dict 
         if r["source"] == "checklist":
             v = checklist.get(r["key"], {})
             st = v.get("status", "unknown")
-            add(r["key"], st, v.get("note") or ("Not checked yet." if st == "unknown" else ""))
+            add(r["key"], st, v.get("note") or (f"On site: {v['seen']}." if v.get("seen") else "") or ("Not checked yet." if st == "unknown" else ""))
 
     enabled = [r for r in out if r["enabled"] and float(r["weight"]) > 0]
     known = [r for r in enabled if r["status"] in STATUS_SCORE]

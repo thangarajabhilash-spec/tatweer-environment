@@ -10,7 +10,7 @@ from geofiles import area_ha, centroid
 
 VERDICT = {"too_wet": "Too wet for mangroves here", "too_dry": "Too dry for mangroves here",
            "in_band": "Flooding matches nearby natural stands", "no_reference": "No natural stand nearby to compare with"}
-COLOR = {"too_wet": "#1c548c", "too_dry": "#8a6420", "in_band": "#2e6e40", "no_reference": "#55666a"}
+COLOR = {"too_wet": "#1c548c", "too_dry": "#705a08", "in_band": "#2e6e40", "no_reference": "#55666a"}
 LEVEL = {"low": "Low", "moderate": "Moderate", "high": "High"}
 STATUS = {"ok": "OK", "watch": "Watch", "high": "High", "unknown": "Not assessed"}
 CANOPY = {"visible": "Canopy is visible from space.", "faint": "A faint gain in greenness, possibly young plants.",
@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font
 .two{display:grid;grid-template-columns:300px 1fr;gap:28px;margin:16px 0}.two svg{width:100%;height:auto;display:block;border:1px solid #d3dcd9}
 .key{font-size:12px;color:#55666a;margin-top:6px}.key i{display:inline-block;width:10px;height:10px;margin:0 5px 0 0}.key span{margin-right:12px;white-space:nowrap}
 .bar{position:sticky;top:0;background:#fff;display:flex;gap:16px;align-items:center;padding:10px 0;margin-bottom:24px;border-bottom:1px solid #d3dcd9}
-button{font:inherit;font-weight:500;background:#0e5e66;color:#fff;border:0;border-radius:999px;padding:9px 20px;cursor:pointer}button:focus-visible{outline:2px solid #17262a;outline-offset:2px}
+button{font:inherit;font-weight:500;background:#86288f;color:#fff;border:0;border-radius:999px;padding:9px 20px;cursor:pointer}button:focus-visible{outline:2px solid #17262a;outline-offset:2px}
 @media print{.bar{display:none}body{padding:0;max-width:none}h2,h3{break-after:avoid}tr,.two,.credits{break-inside:avoid}.project .plot{break-before:page;margin-top:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{margin:16mm}}
 @media(max-width:640px){.two,.credits{grid-template-columns:1fr}}
 """

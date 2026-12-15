@@ -79,7 +79,16 @@ const VERDICT_LONG = {
   in_band: "Flooding matches nearby natural stands", no_reference: "No natural stand within 3 km to compare with",
 };
 const PURPOSE = { permit: "Required by a permit or law", voluntary: "Voluntary", csr: "CSR or community planting", carbon: "For carbon credits" };
-const LEVEL_COLOR = { low: "#63c98b", moderate: "#e6b450", high: "#ff8a73" };
+const LEVEL_COLOR = { low: "#4fd07f", moderate: "#ff9d42", high: "#ff4f6d" };
+
+/* ---------- Light and dark ---------- */
+function themeLabel() { $("#theme").textContent = document.documentElement.dataset.theme === "dark" ? "Light mode" : "Dark mode"; }
+$("#theme").onclick = () => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  if (dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
+  localStorage.theme = dark ? "dark" : "light"; themeLabel();
+};
+themeLabel();
 
 /* ---------- Map ---------- */
 const map = L.map("map", { doubleClickZoom: false }).setView([24.22, 53.98], 10);
@@ -180,7 +189,7 @@ async function viewHome() {
     ${rows.map(x => { const a = x.assessment, to = `#/projects/${x.project.id}/plots/${x.id}`; return `<tr class="click" onclick="location.hash='${to}'">
       <td><a href="${to}">${esc(x.name)}</a><span class="sub">${esc(x.project.name)}</span></td><td class="num">${fmt(x.area_ha, 2)} ha</td>
       <td>${x.planting_date ? fmtDate(x.planting_date) : `<span class="hint">No date</span>`}</td>
-      <td>${a ? `${RESULT[a.verdict]}${a.borderline ? ", close call" : ""}<span class="sub">${flood(a)}</span>` : `<span class="hint">–</span>`}</td>
+      <td>${a ? `<span class="result ${a.verdict}">${RESULT[a.verdict]}</span>${a.borderline ? " Close call" : ""}<span class="sub">${flood(a)}</span>` : `<span class="hint">–</span>`}</td>
       <td>${plotState(x)}</td><td class="num">${credits(x)}</td><td>${nextStep(x)}</td></tr>`; }).join("")}</tbody></table>
     ${empty.length ? `<p class="hint" style="margin-top:16px">Projects without plots: ${links}</p>` : ""}`);
   $$("[data-g]").forEach(b => b.onclick = () => { homeView.group = b.dataset.g; repaint(viewHome); });
@@ -383,10 +392,18 @@ function riskRow(k) {
     <div class="why">${esc(k.reason)}</div>
     ${k.source === "checklist" ? `<div class="seg" role="group" aria-label="${esc(k.name)}">${["ok", "watch", "high"].map(s => `<button data-ck="${k.key}" data-st="${s}" class="${k.status === s ? "on" : ""}">${STATUS[s]}</button>`).join("")}</div>` : ""}</div>`;
 }
-function siteWalk(r, open) {
+function fieldWalks(x) {
+  const vs = x.field_visits || [];
+  if (!vs.length) return "";
+  return `<section><h2>Field walks</h2>${vs.map(v => `<div class="visit"><p><b>${fmtDate(v.date)}</b>${v.walker ? `, ${esc(v.walker)}` : ""}</p>
+    <p class="hint">${[`${Object.keys(v.answers).length} checks answered`, v.water_label ? `water on the plot: ${v.water_label.toLowerCase()}` : "", v.alive_pct != null ? `${v.alive} of ${v.counted} saplings alive (${v.alive_pct}%)` : ""].filter(Boolean).join("; ")}.${v.location ? ` Recorded at ${v.location.lat.toFixed(5)}, ${v.location.lon.toFixed(5)}.` : ""}</p>
+    ${v.photos.length ? `<div class="shots">${v.photos.map((s, i) => `<img src="${esc(s)}" alt="Field photo ${i + 1}, ${fmtDate(v.date)}">`).join("")}</div>` : ""}</div>`).join("")}</section>`;
+}
+function siteWalk(r, open, id) {
   const ck = r.risks.filter(k => k.enabled && k.source === "checklist");
   const done = ck.filter(k => k.status !== "unknown").length;
   return `<details class="walk" ${open ? "open" : ""}><summary>Needs a site walk <span class="hint" style="margin:0">${done} of ${ck.length} answered</span></summary>
+    <p class="note">No signal on site? <a href="/field/#plot=${id}" target="_blank" rel="noopener">Open the field app</a>, answer there, then submit when you are back online.</p>
     ${ck.map(riskRow).join("")}</details>`;
 }
 function runBox(x, j) {
@@ -440,7 +457,7 @@ async function viewPlot(pid, id) {
       <p class="hint" style="margin:0">Flooded on ${pct(a.site_F)} of ${a.passes_used} clear passes${a.stopped_early ? ", enough to settle the verdict" : ""}${a.reference_band ? `. Natural stands nearby: ${pct(a.reference_band[0])}–${pct(a.reference_band[1])}` : ""}.</p>
       ${a.borderline ? `<p class="callout">Close call. The plot sits near the edge of the natural range, so a tide survey could change this verdict.</p>` : ""}
       <div class="strip">${strip(a)}</div>
-      <div class="legend"><span><i class="sw" style="background:var(--sand)"></i>Rarely wet</span><span><i class="sw" style="background:var(--wet)"></i>Often wet</span><span><i class="sw" style="background:var(--stand)"></i>Natural stands (${a.reference_patches}, ${a.reference_ha} ha)</span></div>
+      <div class="legend"><span><i class="sw" style="background:var(--map-dry)"></i>Rarely wet</span><span><i class="sw" style="background:var(--map-wet)"></i>Often wet</span><span><i class="sw" style="background:var(--map-stand)"></i>Natural stands (${a.reference_patches}, ${a.reference_ha} ha)</span></div>
       <div class="fix">${fixText(a)}${a.move && a.verdict !== "in_band" ? `<button class="ghost small" id="showmove">Show on map</button>` : ""}</div>
       <p class="note">${planned ? `Read from imagery ${fmtDate(a.pre_start)} to ${fmtDate(a.window_end || today())}.` : `Read only from imagery before planting, ${fmtDate(a.pre_start)} to ${fmtDate(a.window_end || a.planted)}.`}</p>
     </section>
@@ -448,7 +465,7 @@ async function viewPlot(pid, id) {
       <div class="score"><b class="num">${r.score ?? "–"}</b><span>${r.level ? chip(r.level) : ""}</span></div>
       <p class="hint" style="margin:0">Screening score out of 100, from ${r.assessed} of ${r.enabled} risks. A screening aid, not a prediction of survival.${r.flooding_off ? " Tidal flooding is switched off." : ""}</p>
       <h2 style="margin-top:16px">Measured</h2>${measured.map(riskRow).join("")}
-      ${siteWalk(r, false)}
+      ${siteWalk(r, false, x.id)}
       <p class="note" style="margin-top:10px">Switch risks on or off and change weights in <a href="#/settings">Settings</a>.</p>
     </section>
     ${!planned ? `<section><h2>Since planting</h2><div class="chart">${chart(a, x.planting_date)}</div>
@@ -464,7 +481,8 @@ async function viewPlot(pid, id) {
       <label for="t-notes">What we got wrong, or what we missed</label><textarea id="t-notes" placeholder="Substrate, wave exposure, barnacles, grazing, the real cause of failure"></textarea>
       <div class="actions"><button id="t-save">Save feedback</button></div><div id="t-msg"></div></section>` : ""}
     ` : `<section><h2>${running ? "While the satellite check runs" : "From the site"}</h2>
-      <p class="hint">Answer what you know from walking the site. These count toward the screening score.</p>${siteWalk(r, true)}</section>`}
+      <p class="hint">Answer what you know from walking the site. These count toward the screening score.</p>${siteWalk(r, true, x.id)}</section>`}
+    ${fieldWalks(x)}
     <section><details class="walk" ${!x.planting_date ? "open" : ""}><summary>Plot details</summary>${plotFields(x)}
       <label class="check"><input type="checkbox" id="f-carbon" ${x.in_carbon_area !== false ? "checked" : ""} ${x.purpose === "permit" ? "disabled" : ""}> Include in carbon project area</label>
       ${x.purpose === "permit" ? `<p class="note" style="margin:4px 0 0">Plots planted under a permit or law are left out: in the UAE they are unlikely to qualify for credits.</p>` : ""}
@@ -476,7 +494,7 @@ async function viewPlot(pid, id) {
     try { await api(`plots/${x.id}/assess`, { method: "POST", body: {} }); watchJobs(); viewPlot(pid, id); } catch (e) { toast(e.message); }
   });
   $$("[data-ck]").forEach(b => b.onclick = async () => {
-    const cl = { ...(x.checklist || {}), [b.dataset.ck]: { status: b.dataset.st, date: today() } };
+    const cl = { ...(x.checklist || {}), [b.dataset.ck]: { status: b.dataset.st, date: today(), at: new Date().toISOString() } };
     const open = b.closest("details")?.open;
     await api("plots/" + x.id, { method: "PATCH", body: { checklist: cl } }); await viewPlot(pid, id);
     if (open) $$("details.walk")[0].open = true;
@@ -509,7 +527,7 @@ function strip(a) {
   const W = 400, x = v => 10 + v * (W - 20), band = a.reference_band;
   const col = { too_wet: "var(--wet)", too_dry: "var(--dry)", in_band: "var(--stand)", no_reference: "var(--muted)" }[a.verdict];
   let s = `<svg viewBox="0 0 ${W} 86" role="img" aria-label="Plot wet on ${pct(a.site_F)} of passes${band ? `; nearby stands ${pct(band[0])} to ${pct(band[1])}` : ""}">
-    <defs><linearGradient id="g"><stop offset="0" stop-color="#e0b36a"/><stop offset="1" stop-color="#3f8fd6"/></linearGradient></defs>
+    <defs><linearGradient id="g"><stop offset="0" style="stop-color:var(--map-dry)"/><stop offset="1" style="stop-color:var(--map-wet)"/></linearGradient></defs>
     <rect x="10" y="34" width="${W - 20}" height="12" rx="3" fill="url(#g)" opacity=".8"/>`;
   if (band) s += `<rect x="${x(band[0])}" y="30" width="${Math.max(2, x(band[1]) - x(band[0]))}" height="20" rx="3" fill="none" stroke="var(--stand)" stroke-width="2.5"/>
     <text x="${Math.min(W - 10, Math.max(10, (x(band[0]) + x(band[1])) / 2))}" y="66" text-anchor="${(x(band[0]) + x(band[1])) / 2 < 90 ? "start" : (x(band[0]) + x(band[1])) / 2 > W - 90 ? "end" : "middle"}" class="lab" style="fill:var(--stand)">Natural stands ${pct(band[0])}–${pct(band[1])}</text>`;

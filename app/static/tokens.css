@@ -1,0 +1,31 @@
+/* Colours by job, after nautical charts: buff ground, blue water, green shore, magenta for what you act on.
+   Status and data colours are never used as decoration. Light is the default; html[data-theme=dark] switches. */
+:root {
+  color-scheme: light;
+  --ground: #edf1f6; --raised: #ffffff; --sunk: #e1e8f0; --field: #ffffff;
+  --side: #14263f; --side-ink: #ffffff; --side-muted: #b6c4d6; --side-on: #2a4061;
+  --ink: #13233a; --muted: #50617a; --rule: #d3dce7; --edge: #75879d;
+  --accent: #86288f; --accent-hover: #6c1d74; --on-accent: #ffffff; --accent-soft: #f5e6f7;
+  --wet: #1a5fb0; --wet-soft: #dceafb;
+  --dry: #705a08; --dry-soft: #f8ecb4;
+  --stand: #1b6b3e; --stand-soft: #d8f0df;
+  --watch: #9a4300; --watch-soft: #ffe4c9;
+  --high: #b01c3a; --high-soft: #fde0e5;
+  --none: #50617a; --none-soft: #e5ebf2;
+  --map-dry: #d6be8c; --map-wet: #1c548c; --map-stand: #2e6e40;   /* same values as the satellite overlay */
+  --ok: var(--stand); --ok-soft: var(--stand-soft); --r: 8px;
+}
+html[data-theme=dark] {
+  color-scheme: dark;
+  --ground: #10151d; --raised: #1b232f; --sunk: #263141; --field: #121924;
+  --side: #080b10; --side-ink: #ffffff; --side-muted: #a5b2c2; --side-on: #232d3b;
+  --ink: #eef2f7; --muted: #a9b5c4; --rule: #334052; --edge: #72839a;
+  --accent: #e3a0e9; --accent-hover: #efbdf3; --on-accent: #2c0a31; --accent-soft: #412747;
+  --wet: #84bcf8; --wet-soft: #1b3857;
+  --dry: #e2ce70; --dry-soft: #3d3712;
+  --stand: #78d398; --stand-soft: #183d28;
+  --watch: #f7b078; --watch-soft: #4a2c12;
+  --high: #ff9caa; --high-soft: #501f2a;
+  --none: #a9b5c4; --none-soft: #2b3646;
+  --map-dry: #d6be8c; --map-wet: #3f7fc0; --map-stand: #45935b;
+}

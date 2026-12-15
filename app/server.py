@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import report
 import carbon  # noqa: E402
+import field  # noqa: E402
 import geofiles  # noqa: E402
 import risks  # noqa: E402
 import store  # noqa: E402
@@ -162,6 +163,12 @@ def new_plot(project_id, name, ring, source, planting_date=None, sapling_age_mon
                                    assessment_status="none"), parent=project_id)
 
 
+def delete_plot(id):
+    for v in store.children("field_visits", id):
+        store.delete("field_visits", v["id"])
+    store.delete("plots", id)
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(STATIC), **k)
@@ -217,8 +224,15 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self._route("GET") is None:
-            last = self.path.split("?")[0].split("/")[-1]
-            if "." not in last:
+            path = self.path.split("?")[0]
+            if path == "/field":            # the offline app only controls addresses under /field/
+                self.send_response(301)
+                self.send_header("Location", "/field/")
+                self.end_headers()
+                return
+            if path == "/field/":
+                self.path = "/field/index.html"
+            elif "." not in path.split("/")[-1]:
                 self.path = "/index.html"
             super().do_GET()
 
@@ -259,6 +273,21 @@ class Handler(SimpleHTTPRequestHandler):
             return S(200, dict(risks=risks.RISKS, methodologies=carbon.METHODOLOGIES, registries=carbon.REGISTRIES,
                                stages=carbon.STAGES, questions=carbon.QUESTIONS,
                                evidence_types=carbon.EVIDENCE_TYPES, rates=carbon.RATES))
+        if p == ["field", "plots"]:
+            names = {x["id"]: x["name"] for x in store.all("projects")}
+            return S(200, dict(saved_at=time.time(), checks=field.CHECKS, water=field.WATER, plots=[
+                dict(id=x["id"], name=x["name"], project=names[x["project_id"]], polygon=x["polygon"], centroid=x["centroid"], area_ha=x["area_ha"])
+                for x in store.all("plots") if x["project_id"] in names]))
+        if p == ["field", "visits"] and m == "POST":
+            b = self._body()
+            plot = store.get("plots", str(b.get("plot_id")))
+            if not plot:
+                return S(404, {"error": "This plot no longer exists in Tidewise."})
+            visit = field.clean(b)
+            if not store.get("field_visits", visit["id"]):   # a retry after a lost reply must not count twice
+                store.put("field_visits", dict(visit, plot_id=plot["id"]), parent=plot["id"])
+                store.update("plots", plot["id"], checklist=field.apply(plot.get("checklist"), visit))
+            return S(201, {"ok": True, "id": visit["id"]})
         if p == ["prefetch"] and m == "POST":
             poly = self._body().get("polygon")
             if poly and len(poly) >= 4 and geofiles.area_ha(poly) <= MAX_ASSESS_HA:
@@ -309,7 +338,7 @@ class Handler(SimpleHTTPRequestHandler):
                     proj = store.get("projects", proj["id"])
                 if m == "DELETE":
                     for x in store.children("plots", proj["id"]):
-                        store.delete("plots", x["id"])
+                        delete_plot(x["id"])
                     store.delete("projects", proj["id"])
                     return S(200, {"ok": True})
                 return S(200, project_view(proj, full=True))
@@ -389,9 +418,10 @@ class Handler(SimpleHTTPRequestHandler):
                         allowed["assessment_status"] = "none"  # inputs changed: the old assessment no longer applies
                     plot = store.update("plots", plot["id"], **allowed)
                 if m == "DELETE":
-                    store.delete("plots", plot["id"])
+                    delete_plot(plot["id"])
                     return S(200, {"ok": True})
-                return S(200, plot_view(plot))
+                visits = sorted(store.children("field_visits", plot["id"]), key=lambda v: v["walked_at"], reverse=True)
+                return S(200, dict(plot_view(plot), field_visits=[field.view(v) for v in visits]))
             if p[2] == "report":
                 return self._report(store.get("projects", plot["project_id"]), plot["id"])
             if p[2] == "assess" and m == "POST":
