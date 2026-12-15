@@ -227,6 +227,14 @@ async function newProject(opts = {}) {
 }
 
 /* ---------- Projects list ---------- */
+/** Asks first, then deletes. True once the project is gone. */
+async function deleteProject(p) {
+  const n = p.plots.length, plots = n ? `, its ${n === 1 ? "plot" : n + " plots"} and their field walks` : "";
+  if (!confirm(`Delete "${p.name}"${plots}${n ? "," : ""} and its credit records? This cannot be undone. Expert feedback stays in the feedback log.`)) return false;
+  try { await api("projects/" + p.id, { method: "DELETE" }); } catch (e) { toast(e.message); return false; }
+  toast(`Deleted ${p.name}.`);
+  return true;
+}
 async function viewProjects() {
   const ps = await api("projects");
   if (!ps.length) return page(`<h1>Projects</h1><p class="lede">No projects yet. Create a project, draw a planting block, and get a tidal flooding check in a few minutes.</p>
@@ -235,13 +243,18 @@ async function viewProjects() {
   page(`<div style="display:flex;justify-content:space-between;align-items:flex-start">
       <div><h1>Projects</h1><p class="lede">Each project holds the plots you plan to plant or have planted.</p></div>
       <div class="actions" style="margin:0;align-items:center"><button onclick="newProject()">New project</button></div></div>
-    <table><thead><tr><th>Name</th><th>Region</th><th class="num">Plots</th><th class="num">Area</th><th>Highest risk</th><th>Carbon</th></tr></thead><tbody>
+    <table><thead><tr><th>Name</th><th>Region</th><th class="num">Plots</th><th class="num">Area</th><th>Highest risk</th><th>Carbon</th><th></th></tr></thead><tbody>
     ${ps.map(p => {
       const lv = order.find(l => p.plots.some(x => x.risk.level === l));
       return `<tr class="click" onclick="location.hash='#/projects/${p.id}'"><td><a href="#/projects/${p.id}">${esc(p.name)}</a></td><td>${esc(p.region || "")}</td>
         <td class="num">${p.plots.length}</td><td class="num">${fmt(p.area_ha, 1)} ha</td><td>${lv ? chip(lv) : '<span class="hint">–</span>'}</td>
-        <td>${p.carbon?.intent === "yes" ? `${tonnes(p.estimate.tco2e)} tCO2e estimated` : "Not for carbon"}</td></tr>`;
+        <td>${p.carbon?.intent === "yes" ? `${tonnes(p.estimate.tco2e)} tCO2e estimated` : "Not for carbon"}</td>
+        <td class="num"><button class="danger small" data-delp="${p.id}" aria-label="Delete project ${esc(p.name)}">Delete</button></td></tr>`;
     }).join("")}</tbody></table>`);
+  $$("[data-delp]").forEach(b => b.onclick = async e => {
+    e.stopPropagation();     // the row itself opens the project
+    if (await deleteProject(ps.find(p => p.id === b.dataset.delp))) viewProjects();
+  });
 }
 
 /* ---------- Project (map) ---------- */
@@ -307,8 +320,7 @@ async function viewProject(id) {
       } catch (err) { toast(err.message); }
     };
     $("#delp").onclick = async () => {
-      if (!confirm(`Delete this project and its ${p.plots.length} plots? Feedback already saved stays in the feedback log.`)) return;
-      await api("projects/" + p.id, { method: "DELETE" }); location.hash = "#/projects";
+      if (await deleteProject(p)) location.hash = "#/projects";
     };
   };
   render();
