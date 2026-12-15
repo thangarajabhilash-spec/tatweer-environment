@@ -165,7 +165,9 @@ def _plot(p, a, risk, est=None, heading=True):
           + (f'<tr><td>Natural stands compared</td><td class="n">{a.get("reference_patches", 0)}</td></tr>' if band else "")
           + f'<tr><td>Clear satellite passes</td><td class="n">{a["passes_used"]}</td></tr>'
           f'<tr><td>Imagery period</td><td class="n">{_date(a["pre_start"])} to {_date(a.get("window_end") or a["planted"])}</td></tr>'
-          + (f'<tr><td>Green cover on the plot</td><td class="n">{a["green_cover_pct"]:g}%</td></tr>' if a.get("green_cover_pct") is not None else "")
+          + (f'<tr><td>Green cover before planting</td><td class="n">{a["green_before_pct"]:g}%</td></tr>'
+             if a.get("green_before_pct") is not None and (a.get("years_since_planting") or 0) >= 1 else "")
+          + (f'<tr><td>Green cover now</td><td class="n">{a["green_cover_pct"]:g}%</td></tr>' if a.get("green_cover_pct") is not None else "")
           + f'</tbody></table><h3>What to do</h3><p>{_action(a)}</p>'
           + ("<p>Close call: the plot sits near the edge of the natural range, so a tide survey could change this verdict.</p>" if a.get("borderline") else "")
           + "</div></div>")

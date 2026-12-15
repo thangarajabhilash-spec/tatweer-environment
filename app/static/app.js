@@ -169,22 +169,37 @@ function nextStep(x) {
   return open ? `Walk the site, ${open} checks open` : "Ready to plan planting";
 }
 const plotState = x => x.assessment_status === "running" ? `<span class="hint" data-job="${x.id}">Assessing</span>`
-  : x.assessment_status === "error" ? chip("high", "Failed") : x.assessment_status === "done" ? chip(x.risk.level) : chip(null);
+  : x.assessment_status === "error" ? chip("high", "Failed") : x.assessment_status === "done" ? (x.risk.level ? chip(x.risk.level) : `<span class="chip none">Not scored</span>`) : chip(null);
 const jobText = now => now.forEach((j, jid) => { const el = $(`[data-job="${jid}"]`); if (el) { const l = jobLine(j); el.textContent = l.count ? "Measuring," + l.count : l.stage; } });
 
-const RESULT = { too_wet: "Too wet", too_dry: "Too dry", in_band: "In range", no_reference: "No comparison" };
+const RESULT = { too_wet: "Too wet", too_dry: "Too dry", in_band: "In range", no_reference: "No verdict" };
 const group = x => !x.assessment ? "todo" : { too_wet: "out", too_dry: "out", in_band: "in" }[x.assessment.verdict] || "none";
+/** Green cover before planting and now, as a pair of percentages. Null under a year after planting. */
+const green = a => a && a.green_before_pct != null && a.green_cover_pct != null && a.years_since_planting >= 1 ? [Math.round(a.green_before_pct), Math.round(a.green_cover_pct)] : null;
+function greenText(a) {
+  const g = green(a); if (!g) return "";
+  const d = g[1] - g[0];
+  return `Green cover went from ${g[0]}% before planting to ${g[1]}% now. ` + (d >= 20 ? "The plot is much greener." : d <= -15 ? "The plot is less green." : "That is little change.");
+}
 const homeView = { group: "all", project: "" };   // filters survive opening a plot and coming back
 async function viewHome() {
   const ps = (await api("summary")).projects, all = ps.flatMap(p => p.plots.map(x => ({ ...x, project: p })));
   const head = `<div class="titlebar"><h1>Plots</h1><div class="actions"><button onclick="newProject()">New project</button></div></div>`;
-  const empty = ps.filter(p => !p.plots.length), links = empty.map(p => `<a href="#/projects/${p.id}">${esc(p.name)}</a>`).join(", ");
-  if (!all.length) return page(head + `<p>${empty.length ? `No plots yet. Open a project to draw one: ${links}.` : "No plots yet. Create a project, then draw a plot on its map."}</p>`);
+  const empty = ps.filter(p => !p.plots.length);
+  const links = empty.map(p => `<span class="emptyp"><a href="#/projects/${p.id}">${esc(p.name)}</a> <button class="danger small" data-delp="${p.id}" aria-label="Delete project ${esc(p.name)}">Delete</button></span>`).join(" ");
+  const wireDelete = () => {
+    $$("[data-delp]").forEach(b => b.onclick = () => deleteDialog(ps.find(p => p.id === b.dataset.delp)));
+    $$("[data-del]").forEach(b => b.onclick = e => { e.stopPropagation(); const x = all.find(v => v.id === b.dataset.del); deleteDialog(x.project, x); });   // the row itself opens the plot
+  };
+  if (!all.length) {
+    page(head + `<p>${empty.length ? `No plots yet. Open a project to draw one: ${links}` : "No plots yet. Create a project, then draw a plot on its map."}</p>`);
+    return wireDelete();
+  }
   const rank = x => x.assessment_status === "running" ? 0 : x.assessment_status === "error" ? 1 : group(x) === "out" ? 2 : x.risk.level === "high" ? 3 : !x.assessment ? 4 : x.risk.level === "moderate" ? 5 : 6;
   all.sort((u, v) => rank(u) - rank(v) || u.name.localeCompare(v.name));
   if (!ps.some(p => p.id === homeView.project && p.plots.length)) homeView.project = "";
   const mine = all.filter(x => !homeView.project || x.project.id === homeView.project);
-  const groups = [["all", "All"], ["out", "Outside range"], ["todo", "Not assessed"], ["in", "In range"], ["none", "No comparison"]]
+  const groups = [["all", "All"], ["out", "Outside range"], ["todo", "Not run yet"], ["in", "In range"], ["none", "No verdict"]]
     .map(([k, label]) => [k, label, k === "all" ? mine.length : mine.filter(x => group(x) === k).length]).filter(([k, , c]) => c || k === "all");
   if (!groups.some(([k]) => k === homeView.group)) homeView.group = "all";
   const rows = mine.filter(x => homeView.group === "all" || group(x) === homeView.group), used = ps.filter(p => p.plots.length);
@@ -192,16 +207,39 @@ async function viewHome() {
   const credits = x => x.project.carbon?.intent !== "yes" ? `<span class="hint">Not for carbon</span>` : x.tco2e == null ? `<span class="hint">Excluded</span>` : tonnes(x.tco2e);
   page(head + `<div class="filters"><div class="seg" role="group" aria-label="Filter by flooding result">${groups.map(([k, label, c]) => `<button data-g="${k}" class="${k === homeView.group ? "on" : ""}" aria-pressed="${k === homeView.group}">${label} ${c}</button>`).join("")}</div>
       ${used.length > 1 ? `<select id="h-project" aria-label="Project"><option value="">All projects</option>${used.map(p => `<option value="${p.id}" ${p.id === homeView.project ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}</div>
-    <table class="plotlist"><thead><tr><th>Plot</th><th class="num">Size</th><th>Planting</th><th>Flooding</th><th>Risk</th><th class="num">Potential tCO2e</th><th>Next step</th></tr></thead><tbody>
+    <table class="plotlist"><thead><tr><th>Plot</th><th class="num">Size</th><th>Planting</th><th>Flooding</th><th>Green cover</th><th>Risk</th><th class="num">Potential tCO2e</th><th>Next step</th><th></th></tr></thead><tbody>
     ${rows.map(x => { const a = x.assessment, to = `#/projects/${x.project.id}/plots/${x.id}`; return `<tr class="click" onclick="location.hash='${to}'">
       <td><a href="${to}">${esc(x.name)}</a><span class="sub">${esc(x.project.name)}</span></td><td class="num">${fmt(x.area_ha, 2)} ha</td>
       <td>${x.planting_date ? fmtDate(x.planting_date) : `<span class="hint">No date</span>`}</td>
       <td>${a ? `<span class="result ${a.verdict}">${RESULT[a.verdict]}</span>${a.borderline ? " Close call" : ""}<span class="sub">${flood(a)}</span>` : `<span class="hint">–</span>`}</td>
-      <td>${plotState(x)}</td><td class="num">${credits(x)}</td><td>${nextStep(x)}</td></tr>`; }).join("")}</tbody></table>
+      <td>${green(a) ? `${green(a)[0]}% to ${green(a)[1]}%<span class="sub">before planting, now</span>` : a?.green_cover_pct != null ? `${Math.round(a.green_cover_pct)}%<span class="sub">now</span>` : `<span class="hint">–</span>`}</td>
+      <td>${plotState(x)}</td><td class="num">${credits(x)}</td><td>${nextStep(x)}</td>
+      <td class="num"><button class="danger small" data-del="${x.id}" aria-label="Delete ${esc(x.name)}">Delete</button></td></tr>`; }).join("")}</tbody></table>
     ${empty.length ? `<p class="hint" style="margin-top:16px">Projects without plots: ${links}</p>` : ""}`);
   $$("[data-g]").forEach(b => b.onclick = () => { homeView.group = b.dataset.g; repaint(viewHome); });
   if ($("#h-project")) $("#h-project").onchange = e => { homeView.project = e.target.value; repaint(viewHome); };
+  wireDelete();
   JOBS.hooks.add(jobText);
+}
+/** Delete one plot, or its whole project. Only offered on Home. */
+function deleteDialog(p, x) {
+  const n = p.plots.length, d = document.createElement("dialog");
+  d.innerHTML = `<form method="dialog"><h2>Delete ${esc((x || p).name)}?</h2>
+    <p>This cannot be undone. Expert feedback stays in the feedback log.</p>
+    <div class="actions">
+      ${x ? `<button value="plot" class="danger">Delete this plot</button>` : ""}
+      <button value="project" class="danger">Delete project ${esc(p.name)}${n ? ` and ${n === 1 ? "its 1 plot" : `all ${n} plots`}` : ""}</button>
+      <button value="cancel" class="ghost" autofocus>Cancel</button></div></form>`;
+  document.body.append(d); d.showModal();
+  d.addEventListener("close", async () => {
+    const what = d.returnValue; d.remove();
+    if (what !== "plot" && what !== "project") return;
+    try {
+      await api(what === "plot" ? "plots/" + x.id : "projects/" + p.id, { method: "DELETE" });
+      toast(`Deleted ${what === "plot" ? x.name : p.name}.`);
+    } catch (e) { toast(e.message); }
+    repaint(viewHome);
+  });
 }
 const chip = (level, label) => level ? `<span class="chip ${level}">${label || LEVEL[level] || STATUS[level]}</span>` : `<span class="chip none">Not assessed</span>`;
 const stageName = k => META.stages.find(s => s.key === k)?.name;
@@ -227,14 +265,6 @@ async function newProject(opts = {}) {
 }
 
 /* ---------- Projects list ---------- */
-/** Asks first, then deletes. True once the project is gone. */
-async function deleteProject(p) {
-  const n = p.plots.length, plots = n ? `, its ${n === 1 ? "plot" : n + " plots"} and their field walks` : "";
-  if (!confirm(`Delete "${p.name}"${plots}${n ? "," : ""} and its credit records? This cannot be undone. Expert feedback stays in the feedback log.`)) return false;
-  try { await api("projects/" + p.id, { method: "DELETE" }); } catch (e) { toast(e.message); return false; }
-  toast(`Deleted ${p.name}.`);
-  return true;
-}
 async function viewProjects() {
   const ps = await api("projects");
   if (!ps.length) return page(`<h1>Projects</h1><p class="lede">No projects yet. Create a project, draw a planting block, and get a tidal flooding check in a few minutes.</p>
@@ -243,18 +273,13 @@ async function viewProjects() {
   page(`<div style="display:flex;justify-content:space-between;align-items:flex-start">
       <div><h1>Projects</h1><p class="lede">Each project holds the plots you plan to plant or have planted.</p></div>
       <div class="actions" style="margin:0;align-items:center"><button onclick="newProject()">New project</button></div></div>
-    <table><thead><tr><th>Name</th><th>Region</th><th class="num">Plots</th><th class="num">Area</th><th>Highest risk</th><th>Carbon</th><th></th></tr></thead><tbody>
+    <table><thead><tr><th>Name</th><th>Region</th><th class="num">Plots</th><th class="num">Area</th><th>Highest risk</th><th>Carbon</th></tr></thead><tbody>
     ${ps.map(p => {
       const lv = order.find(l => p.plots.some(x => x.risk.level === l));
       return `<tr class="click" onclick="location.hash='#/projects/${p.id}'"><td><a href="#/projects/${p.id}">${esc(p.name)}</a></td><td>${esc(p.region || "")}</td>
         <td class="num">${p.plots.length}</td><td class="num">${fmt(p.area_ha, 1)} ha</td><td>${lv ? chip(lv) : '<span class="hint">–</span>'}</td>
-        <td>${p.carbon?.intent === "yes" ? `${tonnes(p.estimate.tco2e)} tCO2e estimated` : "Not for carbon"}</td>
-        <td class="num"><button class="danger small" data-delp="${p.id}" aria-label="Delete project ${esc(p.name)}">Delete</button></td></tr>`;
+        <td>${p.carbon?.intent === "yes" ? `${tonnes(p.estimate.tco2e)} tCO2e estimated` : "Not for carbon"}</td></tr>`;
     }).join("")}</tbody></table>`);
-  $$("[data-delp]").forEach(b => b.onclick = async e => {
-    e.stopPropagation();     // the row itself opens the project
-    if (await deleteProject(ps.find(p => p.id === b.dataset.delp))) viewProjects();
-  });
 }
 
 /* ---------- Project (map) ---------- */
@@ -302,8 +327,7 @@ async function viewProject(id) {
         <p class="note" style="margin-top:10px">Import KML or GeoJSON polygons. Verra asks for the project area as KML. Shapefile import is coming later.</p>
         ${running ? `<p class="note">Assessments run in the background. You can draw the next plot meanwhile.</p>` : ""}
       </section>
-      <section><div class="actions" style="margin:0">${p.plots.length ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export project report</a>` : ""}<a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Download plot boundaries (KML)</a>
-        <button class="danger" id="delp">Delete project</button></div></section>`;
+      <section><div class="actions" style="margin:0">${p.plots.length ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export project report</a>` : ""}<a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Download plot boundaries (KML)</a></div></section>`;
     $$("[data-ci]").forEach(b => b.onclick = async () => {
       p.carbon = { ...(p.carbon || {}), intent: b.dataset.ci };
       await api("projects/" + p.id, { method: "PATCH", body: { carbon: p.carbon } }); render();
@@ -318,9 +342,6 @@ async function viewProject(id) {
         toast(`Imported ${r.created} plot${r.created === 1 ? "" : "s"}. Add a planting date to each, then run the assessment.`);
         viewProject(p.id);
       } catch (err) { toast(err.message); }
-    };
-    $("#delp").onclick = async () => {
-      if (await deleteProject(p)) location.hash = "#/projects";
     };
   };
   render();
@@ -474,6 +495,7 @@ async function viewPlot(pid, id) {
     <section>
       <p class="verdict ${a.verdict}">${VERDICT_LONG[a.verdict]}</p>
       <p class="hint" style="margin:0">Flooded on ${pct(a.site_F)} of ${a.passes_used} clear passes${a.stopped_early ? ", enough to settle the verdict" : ""}${a.reference_band ? `. Natural stands nearby: ${pct(a.reference_band[0])}–${pct(a.reference_band[1])}` : ""}.</p>
+      ${greenText(a) ? `<p class="finding">${greenText(a)} <span class="hint">Satellites cannot tell planted mangroves from other plants.</span></p>` : ""}
       ${a.borderline ? `<p class="callout">Close call. The plot sits near the edge of the natural range, so a tide survey could change this verdict.</p>` : ""}
       <div class="strip">${strip(a)}</div>
       <div class="legend"><span><i class="sw" style="background:var(--map-dry)"></i>Rarely wet</span><span><i class="sw" style="background:var(--map-wet)"></i>Often wet</span><span><i class="sw" style="background:var(--map-stand)"></i>Natural stands (${a.reference_patches}, ${a.reference_ha} ha)</span></div>
@@ -507,7 +529,7 @@ async function viewPlot(pid, id) {
       <label class="check"><input type="checkbox" id="f-carbon" ${x.in_carbon_area !== false ? "checked" : ""} ${x.purpose === "permit" ? "disabled" : ""}> Include in carbon project area</label>
       ${x.purpose === "permit" ? `<p class="note" style="margin:4px 0 0">Plots planted under a permit or law are left out: in the UAE they are unlikely to qualify for credits.</p>` : ""}
       <p class="err" id="f-err"></p>
-      <div class="actions"><button id="f-save">Save changes</button><button class="danger" id="f-del">Delete plot</button></div></details></section>`;
+      <div class="actions"><button id="f-save">Save changes</button></div></details></section>`;
   watchMode();
   $("#showmove")?.addEventListener("click", () => { map.setView(moveMarker.getLatLng(), 16); moveMarker.openTooltip(); });
   $("#run")?.addEventListener("click", async () => {
@@ -535,10 +557,6 @@ async function viewPlot(pid, id) {
       await api("plots/" + x.id, { method: "PATCH", body });
       toast(changed ? "Saved. The date changed, so run the assessment again." : "Changes saved."); viewPlot(pid, id);
     } catch (e) { $("#f-err").textContent = e.message; }
-  };
-  $("#f-del").onclick = async () => {
-    if (!confirm("Delete this plot? Feedback already saved stays in the feedback log.")) return;
-    await api("plots/" + x.id, { method: "DELETE" }); location.hash = `#/projects/${p.id}`;
   };
   if (running) JOBS.hooks.add(now => { const j = now.get(x.id); const box = $("#runbox"); if (j && box) box.innerHTML = runBox(x, j); });
 }
