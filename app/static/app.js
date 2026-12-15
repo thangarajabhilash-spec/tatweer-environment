@@ -279,7 +279,7 @@ async function viewProject(id) {
         <p class="note" style="margin-top:10px">Import KML or GeoJSON polygons. Verra asks for the project area as KML. Shapefile import is coming later.</p>
         ${running ? `<p class="note">Assessments run in the background. You can draw the next plot meanwhile.</p>` : ""}
       </section>
-      <section><div class="actions" style="margin:0"><a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Download plot boundaries (KML)</a>
+      <section><div class="actions" style="margin:0">${p.plots.length ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export project report</a>` : ""}<a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Download plot boundaries (KML)</a>
         <button class="danger" id="delp">Delete project</button></div></section>`;
     $$("[data-ci]").forEach(b => b.onclick = async () => {
       p.carbon = { ...(p.carbon || {}), intent: b.dataset.ci };
@@ -429,6 +429,7 @@ async function viewPlot(pid, id) {
       <div class="crumb"><a href="#/projects">Projects</a> / <a href="#/projects/${p.id}">${esc(p.name)}</a></div>
       <h1>${esc(x.name)}</h1>
       <p class="hint" style="margin:0">${meta}</p>
+      ${a ? `<div class="actions"><a class="btn ghost" href="/api/plots/${x.id}/report" target="_blank" rel="noopener">Export plot report</a></div>` : ""}
       ${statusBlock()}
     </header>
     ${a ? `
@@ -519,7 +520,7 @@ function strip(a) {
 function fixText(a) {
   const m = a.move, b = a.reference_band;
   if (a.verdict === "too_wet") return `<strong>Plant further upshore</strong>` + (m ? `The nearest bare ground that floods like the natural stands (${pct(b[0])}–${pct(b[1])}) is about ${m.distance_m} m to the ${m.direction}, marked on the map.` : `No bare ground within 1.5 km floods like the natural stands. Raising the bed with sediment is the remaining option.`);
-  if (a.verdict === "too_dry") return `<strong>Bring the tide in, or move toward it</strong>` + (m ? `The nearest bare ground that floods like the natural stands is about ${m.distance_m} m to the ${m.direction}, marked on the map. ` : "") + `Or dig a feeder channel: at Mubarraz Island, seedlings along excavated channels survived best (Erftemeijer et al. 2020).`;
+  if (a.verdict === "too_dry") return `<strong>Bring the tide in, or move toward it</strong>` + (m ? `The nearest bare ground that floods like the natural stands is about ${m.distance_m} m to the ${m.direction}, marked on the map. Or dig a feeder channel: ` : "No bare ground within 1.5 km floods like the natural stands. Digging a feeder channel is the remaining option: ") + `at Mubarraz Island, seedlings along excavated channels survived best (Erftemeijer et al. 2020).`;
   if (a.verdict === "in_band") return `<strong>Look beyond flooding</strong>Tidal exposure matches the natural stands, so it is unlikely to cause failure. Check substrate, wave exposure, sediment burial, barnacles and grazing.`;
   return `<strong>Compare by hand</strong>No mapped mangrove stand within 3 km gives a local reference. The plot was wet on ${pct(a.site_F)} of clear passes.`;
 }
@@ -592,7 +593,7 @@ async function viewCreditsProject(id, tab = "estimate") {
   const tabs = [["estimate", "Estimate"], ["eligibility", registered ? "Registration" : "Eligibility and PDD"], ["progress", "Progress"]];
   const body = { estimate: estimateTab, eligibility: eligibilityTab, progress: progressTab }[tab] || estimateTab;
   const view = body(p, { registered, again, patch });
-  page(`<div class="crumb"><a href="#/credits">Credits</a></div><h1>${esc(p.name)}</h1>
+  page(`<div class="crumb"><a href="#/credits">Credits</a></div><div class="titlebar"><h1>${esc(p.name)}</h1>${p.plots.length ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export project report</a>` : ""}</div>
     ${c.intent !== "yes" ? `<div class="banner info">This project is not marked for carbon offsets. <a href="javascript:setIntent('${p.id}')">Mark it for carbon offsets</a></div>` : ""}
     <nav class="tabs" aria-label="Project credits">${tabs.map(([k, n]) => `<a href="#/credits/${p.id}/${k}" class="${k === tab ? "on" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
     ${view.html}`);

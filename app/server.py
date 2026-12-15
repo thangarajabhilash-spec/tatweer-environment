@@ -14,6 +14,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import report
 import carbon  # noqa: E402
 import geofiles  # noqa: E402
 import risks  # noqa: E402
@@ -185,6 +186,14 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
         return True
 
+    def _report(self, proj, plot_id=None):
+        rows = []
+        for x in store.children("plots", proj["id"]):
+            a = load_assessment(x)
+            rows.append((x, a, risks.evaluate(a, x, risk_config(), x.get("checklist"))))
+        html = report.build(proj, rows, store.children("credit_events", proj["id"]), price_usd(), plot_id)
+        return self._send(200, html, "text/html; charset=utf-8")
+
     def _body(self):
         n = int(self.headers.get("Content-Length", 0))
         return json.loads(self.rfile.read(n) or b"{}") if n else {}
@@ -323,6 +332,8 @@ class Handler(SimpleHTTPRequestHandler):
             if p[2] == "boundary.kml":
                 kml = geofiles.to_kml(proj["name"], store.children("plots", proj["id"]))
                 return S(200, kml, "application/vnd.google-earth.kml+xml", re.sub(r"\W+", "-", proj["name"]).strip("-") + ".kml")
+            if p[2] == "report":
+                return self._report(proj)
             if p[2] == "pd.md":
                 plots = [dict(x, assessment=load_assessment(x)) for x in store.children("plots", proj["id"])]
                 est = carbon.estimate(plots, **(proj.get("estimate_inputs") or {}))
@@ -379,6 +390,8 @@ class Handler(SimpleHTTPRequestHandler):
                     store.delete("plots", plot["id"])
                     return S(200, {"ok": True})
                 return S(200, plot_view(plot))
+            if p[2] == "report":
+                return self._report(store.get("projects", plot["project_id"]), plot["id"])
             if p[2] == "assess" and m == "POST":
                 if not plot.get("planting_date"):
                     raise ValueError("Add a planting date first. Use a future date for a planned planting.")

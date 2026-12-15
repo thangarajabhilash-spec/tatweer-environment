@@ -272,6 +272,17 @@ def estimate(plots, cover_pct=None, years=20, survival_pct=None):
                 tco2e=round(biomass + soil, 1) if ha else None)
 
 
+def actuals(events):
+    """Confirmed quantities only. Each is counted at one step, so later steps for the same credits add nothing."""
+    def total(kind, step):
+        return [e for e in events if e.get("kind") == kind and e.get("step") == step and e.get("tco2e") is not None]
+    s = lambda xs: round(sum(float(e["tco2e"]) for e in xs), 1)
+    issued = total("issued", "Credits issued")
+    verified = total("verified", "Verification report issued") or total("verified", "Registry review passed")
+    return dict(verified=s(verified), issued=s(issued), sold=s(total("issued", "Credits sold")), retired=s(total("issued", "Credits retired")),
+                issued_usd=round(sum(float(e["tco2e"]) * float(e.get("rate_usd") or 0) for e in issued)))
+
+
 def pd_markdown(project, plots, answers, est, price=None):
     """A short pre-feasibility draft: what is known, the red flags, and what is still missing."""
     f = merged(answers, plots)

@@ -297,3 +297,4 @@ dialog { background: var(--raised); border-color: var(--edge); border-radius: 14
   .option { grid-template-columns: 18px 1fr; } .option .chip { grid-column: 2; justify-self: start; } .dock { flex-wrap: wrap; } .dock span { width: 100%; }
   .page table:not(.facts) { display: block; overflow-x: auto; }
 }
+.titlebar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
