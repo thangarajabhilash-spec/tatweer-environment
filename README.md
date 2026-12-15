@@ -1,4 +1,23 @@
-# Marsad: patrol shortlist for Al Dhafra's marine reserves
+# Tatweer environment track
+
+This repo holds two apps:
+
+- **Tidewise** (`app/`): screens mangrove planting sites from free satellite data and drafts blue carbon paperwork. This is the hosted app.
+- **Marsad** (`web/`, `scripts/`): an earlier patrol shortlist for Al Dhafra's marine reserves, described further down.
+
+## Tidewise
+
+Run it locally, then open http://localhost:8790. Data is kept in `data/app.db`.
+```
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python app/server.py
+```
+
+**Hosting.** It runs in one Cloudflare Container behind a Worker (`worker/index.js`, `wrangler.jsonc`). The container sleeps after 10 idle minutes and loses its disk, so the Worker's Durable Object keeps the lasting copy of all projects and assessments. The whole site sits behind one shared password (`worker/auth.js`).
+
+**Deploying.** A push to `main` runs the checks and deploys (`.github/workflows/ci.yml`). It needs the secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, Containers: Edit) and `CLOUDFLARE_ACCOUNT_ID`. To change the site password, run `npx wrangler secret put SITE_PASSWORD`; this signs everyone out. For `npx wrangler dev`, put `SITE_PASSWORD=...` in `.dev.vars`.
+
+## Marsad: patrol shortlist for Al Dhafra's marine reserves
 
 Rangers in the Marawah Marine Biosphere Reserve (4,255 km²) and Al Yasat Marine Protected Area (2,256 km²) cannot watch all of that water. Marsad turns free satellite radar data into a short list of five places to check next, then records what the patrol found.
 
@@ -18,7 +37,7 @@ Rangers in the Marawah Marine Biosphere Reserve (4,255 km²) and Al Yasat Marine
 
 Marsad tells rangers where to look. It does not say who is guilty.
 
-## Run it
+### Run it
 ```
 python3 -m venv .venv && .venv/bin/pip install requests shapely
 echo "GFW_TOKEN=..." > .env          # free token from globalfishingwatch.org/our-apis
