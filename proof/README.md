@@ -9,9 +9,9 @@ Milestone 3 asks for "your working core, tested with at least 2 real people" ([s
 | # | Role | Connection to the team | Date | Who used the app | Recording | Notes | What we changed |
 |---|---|---|---|---|---|---|---|
 | 1 | Mangrove conservation background (session pending) | **Partner of a team member** | | | | | |
-| 2 | Pending | | | | | | |
+| 2 | Ecologist, three years in the Andaman Islands, including mangrove plot monitoring | **Friend of the team lead** | 15 Dec 2026 | A team member, with the tester watching and asking questions | Held by the team | [Notes](tester-2.md): wants typed GPS points, species habitat notes and a place for local knowledge | Nothing yet |
 
-**Conflicts of interest.** We declare any personal, family or work connection between a tester and the team. Tester 1 is the partner of a team member. Their feedback draws on real subject knowledge, but it is not independent, so we do not use it alone to support any claim about accuracy or demand.
+**Conflicts of interest.** We declare any personal, family or work connection between a tester and the team. Tester 1 is the partner of a team member and tester 2 is a friend of the team lead. Their feedback draws on real subject knowledge, but it is not independent, so we do not use it alone to support any claim about accuracy or demand.
 
 **Adding a session**
 1. Follow the [test script](milestone3-test-script.md).
@@ -22,7 +22,15 @@ Someone who only watched a video or read a report goes under "Expert reviews", n
 
 ## Expert reviews
 
-None yet.
+These people did not use the app, so they do not count as user tests.
+
+| # | Role | Connection to the team | Date | What they saw | What they said |
+|---|---|---|---|---|---|
+| 1 | Former forest service officer, mainly posted in Rajasthan, India | Contact of the team lead, who had not spoken to them before | 15 Dec 2026 | Demo video and written brief, reply by WhatsApp | "Nothing as such on your model. Seems to be a sensible approach." |
+
+**How much weight this carries.** The officer told us they have no experience with mangrove planting, which Rajasthan does not have, and that most of our questions were outside their scope. This is a general forestry view of the approach. It does not support any claim about accuracy or about mangroves.
+
+They added that in Rajasthan the main challenge is lack of water, so planting there needs water conservation and drought-resistant species.
 
 ## Early backcasts
 

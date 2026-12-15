@@ -9,7 +9,7 @@ Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 | | Status on 15 Dec 2026 |
 |---|---|
 | Working build | Yes: satellite check, reports, carbon paperwork draft and offline field walk |
-| Tested with real people | Not yet. Sessions are logged in [proof/](proof/README.md) |
+| Tested with real people | One guided session with an ecologist, who is a friend of the team lead. Logged in [proof/](proof/README.md) |
 | Accuracy against past plantings | Not established. Of eight real past plantings tried, only one got a verdict, and its outcome is unpublished ([details](proof/README.md#early-backcasts)) |
 | Demo video | Not recorded yet |
 
