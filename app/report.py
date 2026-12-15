@@ -6,10 +6,11 @@ import math
 from html import escape as esc
 
 import carbon
+import risks
 from geofiles import area_ha, centroid
 
 VERDICT = {"too_wet": "Too wet for mangroves here", "too_dry": "Too dry for mangroves here",
-           "in_band": "Flooding matches nearby natural stands", "no_reference": "No natural stand nearby to compare with"}
+           "in_band": "Flooding matches nearby natural stands", "no_reference": "Not enough to judge flooding here"}
 COLOR = {"too_wet": "#1c548c", "too_dry": "#705a08", "in_band": "#2e6e40", "no_reference": "#55666a"}
 LEVEL = {"low": "Low", "moderate": "Moderate", "high": "High"}
 STATUS = {"ok": "OK", "watch": "Watch", "high": "High", "unknown": "Not assessed"}
@@ -102,7 +103,7 @@ def _action(a):
                    else "No bare ground within 1.5 km floods like the natural stands. Digging a feeder channel is the remaining option."))
     if v == "in_band":
         return "Flooding is unlikely to be the cause of failure. Check substrate, waves, sediment burial, barnacles and grazing on site."
-    return "Compare with a known planting site by hand."
+    return f"{risks.why_no_verdict(a)} A tide gauge or water-level logger on the plot would settle it."
 
 
 def _why_excluded(p):
@@ -161,8 +162,8 @@ def _plot(p, a, risk, est=None, heading=True):
     h += (f'<p class="verdict" style="color:{COLOR[a["verdict"]]}">{VERDICT[a["verdict"]]}</p><div class="two">{_map(p, a)}<div>'
           f'<table><tbody><tr><td>This plot was flooded on</td><td class="n">{_pct(a["site_F"])} of passes</td></tr>'
           + (f'<tr><td>Nearby natural stands</td><td class="n">{_pct(band[0]) if _pct(band[0]) == _pct(band[1]) else _pct(band[0]) + " to " + _pct(band[1])} of passes</td></tr>' if band else "")
-          + f'<tr><td>Natural stands compared</td><td class="n">{a.get("reference_patches", 0)}</td></tr>'
-          f'<tr><td>Clear satellite passes</td><td class="n">{a["passes_used"]}</td></tr>'
+          + (f'<tr><td>Natural stands compared</td><td class="n">{a.get("reference_patches", 0)}</td></tr>' if band else "")
+          + f'<tr><td>Clear satellite passes</td><td class="n">{a["passes_used"]}</td></tr>'
           f'<tr><td>Imagery period</td><td class="n">{_date(a["pre_start"])} to {_date(a.get("window_end") or a["planted"])}</td></tr>'
           + (f'<tr><td>Green cover on the plot</td><td class="n">{a["green_cover_pct"]:g}%</td></tr>' if a.get("green_cover_pct") is not None else "")
           + f'</tbody></table><h3>What to do</h3><p>{_action(a)}</p>'

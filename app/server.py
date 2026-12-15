@@ -47,7 +47,7 @@ def risk_config():
 def cache_key(plot):
     # A planned planting reads the latest imagery, so its key includes today's date and refreshes daily
     end = min(plot["planting_date"], time.strftime("%Y-%m-%d"))
-    return hashlib.sha1(json.dumps([plot["polygon"], plot["planting_date"], end, WET_THRESHOLD, "m2"]).encode()).hexdigest()[:12]
+    return hashlib.sha1(json.dumps([plot["polygon"], plot["planting_date"], end, WET_THRESHOLD, "m3"]).encode()).hexdigest()[:12]
 
 
 def cached(key):
