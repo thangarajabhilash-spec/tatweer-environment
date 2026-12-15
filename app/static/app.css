@@ -301,3 +301,7 @@ html[data-theme=dark] .leaflet-tile-pane { filter: brightness(.85); }
 .emptyp { display: inline-flex; align-items: center; gap: 8px; margin-right: 16px; }
 .emptyp button { margin-top: 0; }
 dialog .actions { flex-direction: column; align-items: stretch; }
+.result.low_edge { color: var(--wet); background: var(--wet-soft); }
+.result.high_edge { color: var(--dry); background: var(--dry-soft); }
+.verdict.low_edge { color: var(--wet); } .verdict.high_edge { color: var(--dry); }
+.fix > .hint { display: inline-block; margin-top: 8px; }

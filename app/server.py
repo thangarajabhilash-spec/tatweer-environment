@@ -47,7 +47,7 @@ def risk_config():
 def cache_key(plot):
     # A planned planting reads the latest imagery, so its key includes today's date and refreshes daily
     end = min(plot["planting_date"], time.strftime("%Y-%m-%d"))
-    return hashlib.sha1(json.dumps([plot["polygon"], plot["planting_date"], end, WET_THRESHOLD, "m3"]).encode()).hexdigest()[:12]
+    return hashlib.sha1(json.dumps([plot["polygon"], plot["planting_date"], end, WET_THRESHOLD, "m4"]).encode()).hexdigest()[:12]
 
 
 def cached(key):
@@ -501,13 +501,18 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def add_real_sites():
-    """Add the real past plantings once. After that they are ordinary projects: edits and deletions stick."""
-    if store.get("settings", "real_sites_added"):
-        return
+    """Add the real past plantings once. After that they are ordinary projects: edits and deletions stick.
+    A newer result shipped with the app still replaces the old one, unless the plot's date or outline was changed."""
+    new = not store.get("settings", "real_sites_added")
     for r in json.loads((ROOT / "real_sites_rows.json").read_text()):
-        if not store.get(r["tbl"], r["id"]):
-            store.put(r["tbl"], json.loads(r["doc"]), r["parent"])
-    store.put("settings", dict(id="real_sites_added"))
+        doc, old = json.loads(r["doc"]), store.get(r["tbl"], r["id"])
+        if old is None:
+            if new:
+                store.put(r["tbl"], doc, r["parent"])
+        elif r["tbl"] == "plots" and old.get("assessment_key") != doc["assessment_key"] and all(old.get(k) == doc[k] for k in ("planting_date", "polygon")):
+            store.update("plots", r["id"], assessment_key=doc["assessment_key"], site_info=doc["site_info"], assessment_status="done")
+    if new:
+        store.put("settings", dict(id="real_sites_added"))
 
 
 if __name__ == "__main__":

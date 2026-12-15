@@ -28,6 +28,7 @@ from rasterio.enums import Resampling
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
 from rasterio.warp import reproject, transform_bounds, transform_geom
+from rasterio.warp import transform as warp_points
 from rasterio.windows import Window, from_bounds
 from scipy import ndimage
 
@@ -35,6 +36,8 @@ import os
 import threading
 import time
 from pathlib import Path
+
+import tide
 os.environ.setdefault("GDAL_HTTP_TIMEOUT", "30")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "2")
 os.environ.setdefault("GDAL_HTTP_RETRY_DELAY", "1")
@@ -184,6 +187,23 @@ def _catalog():
 
 def _tile_of(item):
     return item.id.split("_")[4]
+
+
+def _best_tile(items, centre):
+    """The tile with most passes. Where tiles overlap and tie, the one the plot sits deepest inside, so that a re-run
+    always reads the same imagery."""
+    first = {}
+    for i in sorted(items, key=lambda i: i.id):
+        first.setdefault(_tile_of(i), i)
+
+    def depth(i):
+        with rasterio.open(i.assets["SCL"].href) as s:
+            (x,), (y,) = warp_points("EPSG:4326", s.crs, [centre[0]], [centre[1]])
+            b = s.bounds
+        return round(min(x - b.left, b.right - x, y - b.bottom, b.top - y))
+    count = {t: sum(_tile_of(i) == t for i in items) for t in first}
+    top = sorted(t for t in first if count[t] == max(count.values()))
+    return top[0] if len(top) == 1 else max(top, key=lambda t: depth(first[t]))
 
 
 def _grid(polygon_lonlat, crs, buffer_m=BUFFERS_M[0]):
@@ -365,7 +385,7 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
     if not pre:
         raise ValueError("No clear Sentinel-2 passes found in the two years before the planting date. "
                          "Sentinel-2 coverage here starts in 2017.")
-    tile = max(set(map(_tile_of, pre)), key=lambda t: sum(_tile_of(i) == t for i in pre))
+    tile = _best_tile(pre, centre)
     pre_all = _one_per_date([i for i in pre if _tile_of(i) == tile])
     pre = _even(_spread(pre_all), MAX_PASSES)
     pre = [it for k in range(6) for it in pre[k::6]]   # interleave, so an early answer already spans the two years
@@ -414,12 +434,13 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
         clear = clear & (m != -128)
         if clear[plot].mean() < 0.8:
             return None
-        return clear, clear & (m > wet_threshold * 100)
+        return clear, clear & (m > wet_threshold * 100), it.datetime.replace(tzinfo=None)
 
     wetc = np.zeros((n, n), "u2")
     valc = np.zeros((n, n), "u2")
     used = done = 0
     last = None
+    history = []        # time, and wet and clear on the plot's pixels, for the tide check
     progress(stage="flooding", done=0, total=len(pre))
     ex = ThreadPoolExecutor(THREADS)
     try:
@@ -428,12 +449,13 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
             if r is not None:
                 valc += r[0]
                 wetc += r[1]
+                history.append((r[2], r[1][plot], r[0][plot]))
                 used += 1
             if done % 6 == 0 and used >= 10 and done < len(pre):
                 Fp = np.where(valc >= max(8, used // 2), wetc / np.maximum(valc, 1), np.nan)
                 part = _reference(Fp, plot, M, bare, keepout)
                 progress(stage="flooding", done=done, total=len(pre), partial=dict(part or {}, passes_used=used))
-                if used >= EARLY_MIN and part and last == part["verdict"] and _settled(part, used):
+                if land_edge <= MAX_LAND_EDGE and used >= EARLY_MIN and part and last == part["verdict"] and _settled(part, used):
                     stop.set()      # more passes would not change the verdict
                     break
                 last = part["verdict"] if part else None
@@ -515,6 +537,16 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
     base = np.median([p for _, p, _, _ in before]) if before else None
     if base is not None and base > CANOPY_NDVI:
         result.update(verdict="no_reference", no_verdict_reason="canopy", reference_band=None, move=None, borderline=False)
+    if result["verdict"] == "no_reference" and result["no_verdict_reason"] != "canopy":
+        try:
+            t = tide.position(centre[1], centre[0], [x[0] for x in history], np.array([x[1] for x in history]),
+                              np.array([x[2] for x in history]), dt.date.fromisoformat(start), end_d)
+        except Exception as e:
+            log(f"tide check failed: {e}")
+            t = dict(verdict=None, reason="failed")
+        result["tide"] = t
+        if t["verdict"]:
+            result.update(verdict=t["verdict"], basis="tide", borderline=t["close"])
     recent = np.median([p for _, p, _, _ in after[-6:]]) if len(after) >= 3 else None
     if base is not None and recent is not None:
         gain = float(recent - base)
