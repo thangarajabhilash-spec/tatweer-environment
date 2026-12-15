@@ -123,4 +123,4 @@ Open http://localhost:8790, create a project, draw a plot on a tidal flat, add a
 
 **Tools used.** Python, NumPy, SciPy, Rasterio, Pillow, Microsoft Planetary Computer, Cloudflare Workers and Containers, and Claude Code for coding and research help.
 
-**Data credits.** Contains modified Copernicus Sentinel data. Mangrove locations from ESA WorldCover 2021 (CC BY 4.0). Tides from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0; its free service is for non-commercial use, so a paying product would need a paid plan).
+**Data credits.** Contains modified Copernicus Sentinel data. Mangrove locations from ESA WorldCover 2021 (CC BY 4.0). Tides from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0; its free service is for non-commercial use, so a paying product would need a paid plan; see [before we charge customers](docs/before-paying-customers.md)).
