@@ -45,4 +45,5 @@ for pi, pr in enumerate(data["projects"]):
         for p in plots:
             row("plots", p, pid)
 Path(sys.argv[1]).write_text(json.dumps(dict(rows=rows, assessments=assessments)))
+(ROOT / "app" / "real_sites_rows.json").write_text(json.dumps(rows, indent=1))   # added once by app/server.py at start-up
 print(len(rows), "rows,", len(assessments), "assessments")
