@@ -71,7 +71,17 @@ def load_assessment(plot):
     if plot.get("assessment_status") != "done":
         return None
     f = cached(plot["assessment_key"])
-    return json.loads(f.read_text()) if f else None
+    if not f:
+        return None
+    a = json.loads(f.read_text())
+    return dict(a, green_before_pct=green_before(a))
+
+
+def green_before(a):
+    """Median green cover on the plot in the clear months before planting, in percent."""
+    planted = (a.get("planted") or "").replace("-", "")
+    xs = sorted(n["cover"] for n in a.get("ndvi") or [] if n.get("cover") is not None and n["date"] < planted)
+    return round(xs[len(xs) // 2] if len(xs) % 2 else (xs[len(xs) // 2 - 1] + xs[len(xs) // 2]) / 2, 1) if xs else None
 
 
 def plot_view(plot, with_overlay=True):
