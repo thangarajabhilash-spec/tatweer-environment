@@ -6,7 +6,6 @@
 | `backcast/assessments/` | Saved results, one file per plot and date. Most are development test plots, **not** real plantings | Yes |
 | `backcast/demo_run.json` | An early test run on a made-up plot | No |
 | `mirfa/` | Early experiments on how flooding differs around natural mangroves | Research |
-| `boundaries/`, `raw/` | Reserve boundaries and vessel data for the [archived first idea](../docs/marsad.md) | No |
 
 `app.db` (your projects and feedback) and `scene_cache/` (downloaded imagery) are created when you run the app and are not committed.
 
@@ -21,4 +20,4 @@
 | `passes_used` | Clear satellite passes counted |
 | `canopy_seen` | Whether greenness suggests plants grew after the planting date |
 
-**Sources.** Copernicus Sentinel-2 and ESA WorldCover 2021 (CC BY 4.0), through Microsoft Planetary Computer. The archived idea uses Global Fishing Watch (CC BY-NC 4.0) and WDPA/UNEP-WCMC boundaries.
+**Sources.** Copernicus Sentinel-2 and ESA WorldCover 2021 (CC BY 4.0), through Microsoft Planetary Computer.

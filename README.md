@@ -112,7 +112,7 @@ Open http://localhost:8790, create a project, draw a plot on a tidal flat, add a
 | `proof/` | User tests and results ([index](proof/README.md)) |
 | `data/` | Saved results and source data ([index](data/README.md)) |
 | `worker/` | Hosting and sign-in |
-| `scripts/`, `web/` | Data experiments, and the [archived first idea](docs/marsad.md) |
+| `scripts/` | Early data experiments behind the method |
 
 **Hosting.** It runs in one Cloudflare Container behind a Worker (`worker/index.js`, `wrangler.jsonc`). The container sleeps after 10 idle minutes and loses its disk, so the Worker's Durable Object keeps the lasting copy of all projects and assessments. The whole site sits behind one shared password (`worker/auth.js`).
 
