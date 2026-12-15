@@ -1,11 +1,35 @@
-# Milestone 3 test session (about 15 minutes per tester)
+# Tidewise test session (about 15 minutes per person)
 
-Record the screen and audio, with the tester's consent. Save the recording link and notes as proof/tester-N.md.
+**Goal:** watch someone who knows mangroves or coastal planting use Tidewise on a real decision. At least two people, one at a time.
 
-1. Background (2 min): their role, which reserve they know, and how patrol locations are chosen today.
-2. Cold read (3 min): open the page and say nothing. Ask: "What is this telling you to do?"
-3. Shortlist (5 min): for zones 1–3, ask "Does this match what you know? Would you go there?"
-4. Log (2 min): have them log an outcome on one zone and download the CSV.
-5. Close (3 min): "What would stop you using this? What's missing? Who else should see it?"
+The official Milestone 3 text asks only for a working core tested with at least two real people. Recording the session and collecting written feedback is our own standard, so the test can be checked.
 
-Written feedback to capture: name and role (with permission), the top 3 issues, whether they would use it (yes/no/maybe, and why), and anything that is plainly wrong.
+## Before the call
+
+- Ask for a past planting they know: rough location, year planted, and nothing about the outcome yet.
+- Create the plot and run the assessment in advance. A new plot usually takes 1 to 5 minutes.
+- Let them drive, either on the hosted site or through remote control of your screen.
+- Ask permission to record, and ask whether their name, role and recording can be shared with the judges.
+
+## The session
+
+1. **Background (2 min).** "What is your role? How do you choose a planting site today?"
+2. **First look (2 min).** Open the plot and stay quiet. Then ask: "What is this telling you?"
+3. **Their task (6 min).** "Would you plant here? Use the app to decide." Help only if they are stuck, and note where.
+4. **Check against reality (3 min).** "How did this planting actually do? Does the verdict match? Would the suggested fix have helped?"
+5. **Close (2 min).** "What is wrong or missing? Would you use this? Why, or why not?"
+
+Ask them to fill in the feedback form on the plot page themselves. It appears once a past planting has been assessed. Download all answers from Settings, Expert feedback.
+
+## Afterwards
+
+- Fill in [tester-template.md](tester-template.md) the same day and update the [proof log](README.md).
+- Record disagreements in their own words.
+
+## Invitation to send
+
+> Hi [name], we're building Tidewise, a tool that uses satellite images to check whether a mangrove planting site floods the right amount. Could you try it for 15 minutes on a video call today? We'd like you to use it on a planting you know and tell us where it's wrong. With your permission we'd record the call and share it with the hackathon judges. What time suits you?
+
+## If they cannot join a call
+
+Send the plot report and ask for written answers to questions 4 and 5. Log it under "Expert reviews" in the [proof log](README.md). It is useful evidence, but they did not use the app, so do not count it as a user test unless the organisers confirm that it qualifies.
