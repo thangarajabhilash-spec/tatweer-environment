@@ -9,7 +9,7 @@ Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 | | Status on 15 Dec 2026 |
 |---|---|
 | Working build | Yes: satellite check, reports, carbon paperwork draft and offline field walk |
-| Tested with real people | One guided session with an ecologist, who is a friend of the team lead. Logged in [proof/](proof/README.md) |
+| Tested with real people | Yes, four people on 15 Dec. Three used the app themselves, and two had no prior connection to us. [What we learned](proof/feedback-and-learnings.md) |
 | Accuracy against past plantings | Early signs only. Of eight real past plantings, five could be run and three got a result. Two of those have a reported outcome. **We estimated every outline, so we need real plot data to test this properly** ([details](proof/README.md#early-backcasts)) |
 | Demo video | Recorded, not in this repository yet |
 
@@ -68,7 +68,7 @@ A past planting can be checked using only images from before its planting date. 
 |---|---|---|
 | A plot can be screened in minutes, without a site visit | Time a new plot | Early saved runs mostly took about 1 to 5 minutes |
 | The verdict matches what happened at past plantings | Run past plantings, then ask someone who knows each site | Two results to compare so far, both at the lower edge of the range with partial survival reported. We knew one outcome when we adjusted the method, so at most one is a fair comparison. **Too few to support the claim yet** |
-| Practitioners would use it to choose a site | Give them a real task and record what they do | One guided session, where we did not ask directly. **Not supported yet** |
+| Practitioners would use it to choose a site | Give them a real task and record what they do | Four sessions. Two testers called it usable or useful, but none is an intended user or used it for a real decision. **Not supported yet** |
 
 If verdicts do not match known outcomes better than chance, the core idea is wrong, and we will report that here.
 

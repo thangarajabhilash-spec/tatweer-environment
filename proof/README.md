@@ -8,10 +8,14 @@ Milestone 3 asks for "your working core, tested with at least 2 real people" ([s
 
 | # | Role | Connection to the team | Date | Who used the app | Recording | Notes | What we changed |
 |---|---|---|---|---|---|---|---|
-| 1 | Mangrove conservation background (session pending) | **Partner of a team member** | | | | | |
-| 2 | Ecologist, three years in the Andaman Islands, including mangrove plot monitoring | **Friend of the team lead** | 15 Dec 2026 | A team member, with the tester watching and asking questions | Held by the team | [Notes](tester-2.md): wants typed GPS points, species habitat notes and a place for local knowledge | Nothing yet |
+| 1 | Ecologist, three years in the Andaman Islands, including mangrove plot monitoring | **Close personal connection to the team lead** | 15 Dec 2026 | A team member, with the tester watching and asking questions | Held by the team | [Notes](tester-1.md): wants typed GPS points, species habitat notes and a place for local knowledge | Nothing yet |
+| 2 | Not recorded | **Colleague or contact of the team lead** | 15 Dec 2026 | The tester | Held by the team | Found some labels confusing, such as a bare "High" | Nothing yet |
+| 3 | Social worker, four years in the Andaman Islands. No mangrove planting experience | None before this | 15 Dec 2026 | The tester | Held by the team | Two plots failed. Wants a beginner's guide to carbon credits | Cloudy sites: image selection and error message |
+| 4 | Five years in the development sector, about four on environmental work. Limited mangrove knowledge | None before this | 15 Dec 2026 | The tester | Held by the team | Read green on the map as "good spot". Liked the link from site to funding | Nothing yet |
 
-**Conflicts of interest.** We declare any personal, family or work connection between a tester and the team. Tester 1 is the partner of a team member and tester 2 is a friend of the team lead. Their feedback draws on real subject knowledge, but it is not independent, so we do not use it alone to support any claim about accuracy or demand.
+**Read the full write-up: [user feedback and what we learned](feedback-and-learnings.md).**
+
+**Conflicts of interest.** We declare any personal, family or work connection between a tester and the team. Tester 1 has a close personal connection to the team lead, and Tester 2 is a colleague or contact. Their feedback is useful but not independent. Testers 3 and 4 had no prior connection to the team lead. None of the sessions supports a claim about accuracy.
 
 **Adding a session**
 1. Follow the [test script](milestone3-test-script.md).

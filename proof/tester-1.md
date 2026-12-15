@@ -1,10 +1,10 @@
-# Tester 2
+# Tester 1
 
 | | |
 |---|---|
 | Name | Withheld |
 | Role and experience | Ecologist with a master's degree in sustainability. Worked three years at a research and education centre in the Andaman Islands, guiding student groups through mangroves, identifying species, and counting and measuring trees in monitoring plots |
-| Connection to the team | **Friend of the team lead** |
+| Connection to the team | **Close personal connection to the team lead** |
 | Paid or rewarded for this? | Not recorded |
 | Date and length | 15 Dec 2026, about 22 minutes |
 | Who controlled the app | **A team member**, sharing their screen. The tester chose the project name and region, then watched and asked questions |
