@@ -60,7 +60,7 @@ async function finished(j) {
   notice(x.assessment_status === "done" ? `${x.name} is ready: ${VERDICT_LONG[x.assessment?.verdict] || "assessed"}.` : `${x.name}: the assessment did not finish.`,
     `#/projects/${x.project_id}/plots/${x.id}`);
   const h = location.hash;
-  if (h.endsWith("/plots/" + x.id) || (h === `#/projects/${x.project_id}` && !draw && !$("#f-name"))) route();
+  if (h === "#/home" || !h || h.endsWith("/plots/" + x.id) || (h === `#/projects/${x.project_id}` && !draw && !$("#f-name"))) route();
 }
 function notice(msg, href) {   // stays until dismissed
   const n = document.createElement("div");
@@ -96,15 +96,15 @@ map.on("click", e => {
   draw.line = L.polyline(draw.pts, { color: "#fff", weight: 2, dashArray: "4 4" }).addTo(layers);
   draw.onChange?.(draw.pts);
 });
-// Fit to the part of the map the floating panel and headline leave visible
+// Fit to the part of the map the floating panel leaves visible
 function fit(bounds, maxZoom = 15) {
-  const wide = innerWidth > 960, home = !$("#hero").hidden;
-  map.fitBounds(bounds, { maxZoom, paddingTopLeft: [wide && home ? 480 : 24, 24], paddingBottomRight: [wide ? 480 : 24, 24] });
+  const wide = innerWidth > 960;
+  map.fitBounds(bounds, { maxZoom, paddingTopLeft: [24, 24], paddingBottomRight: [wide ? 480 : 24, 24] });
 }
 const ring = poly => poly.map(([x, y]) => [y, x]);
-function showMap(on, mode = "work") {
+function showMap(on) {
   $("#mapwrap").hidden = !on; $("#page").hidden = on;
-  $("#mapwrap").className = "mapwrap " + mode; $("#hero").hidden = mode !== "home"; $("#panel").hidden = false;
+  $("#panel").hidden = false;
   if (on) map.invalidateSize({ pan: false });   // size the map before any fitBounds call
 }
 function areaHa(latlngs) {
@@ -156,33 +156,35 @@ const plotState = x => x.assessment_status === "running" ? `<span class="hint" d
   : x.assessment_status === "error" ? chip("high", "Failed") : x.assessment_status === "done" ? chip(x.risk.level) : chip(null);
 const jobText = now => now.forEach((j, jid) => { const el = $(`[data-job="${jid}"]`); if (el) { const l = jobLine(j); el.textContent = l.count ? "Measuring," + l.count : l.stage; } });
 
+const RESULT = { too_wet: "Too wet", too_dry: "Too dry", in_band: "In range", no_reference: "No comparison" };
+const group = x => !x.assessment ? "todo" : { too_wet: "out", too_dry: "out", in_band: "in" }[x.assessment.verdict] || "none";
+const homeView = { group: "all", project: "" };   // filters survive opening a plot and coming back
 async function viewHome() {
-  const ps = (await api("summary")).projects, plots = ps.flatMap(p => p.plots.map(x => ({ ...x, project: p })));
-  showMap(true, "home");
-  const hero = $("#hero"), panel = $("#panel"), n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
-  if (!plots.length) {
-    layers.clearLayers(); map.setView([24.22, 53.98], 10); panel.hidden = true;
-    hero.innerHTML = `<h1>Plant where the tide is right.</h1><p>Draw a planting block. Tidewise compares how often it floods with the natural mangroves around it.</p>
-      <div class="actions">${ps.length ? `<a class="btn" href="#/projects/${ps[0].id}">Draw a plot</a>` : `<button onclick="newProject()">New project</button>`}<button class="ghost" onclick="quickBackcast()">Check a past planting</button></div>`;
-    return;
-  }
-  const done = plots.filter(x => x.assessment), ok = done.filter(x => x.assessment.verdict === "in_band").length;
-  const move = done.filter(x => ["too_wet", "too_dry"].includes(x.assessment.verdict)).length;
-  const head = !done.length ? `${n(plots.length, "plot", "plots")} to check` : move ? `${n(move, "plot floods", "plots flood")} outside the natural range` : ok ? `${n(ok, "plot floods", "plots flood")} like natural stands` : `${n(done.length, "plot", "plots")} checked`;
-  const rest = [move && ok ? `${n(ok, "other matches", "others match")} the natural stands nearby.` : "", plots.length - done.length ? `${n(plots.length - done.length, "plot still needs", "plots still need")} a check.` : ""].filter(Boolean).join(" ");
-  const carbon = ps.filter(p => p.carbon?.intent === "yes"), t = carbon.reduce((a, p) => a + (p.estimate.tco2e || 0), 0);
-  hero.innerHTML = `<h1>${head}</h1>${rest ? `<p>${rest}</p>` : ""}
-    ${carbon.length ? `<p>Carbon projects could store about ${tonnes(t)} tCO2e, roughly ${about(t)}. <a href="#/credits">See the estimate</a></p>` : ""}
-    <div class="actions"><button onclick="newProject()">New project</button><button class="ghost" onclick="quickBackcast()">Check a past planting</button></div>`;
-  const rank = x => x.assessment_status === "running" ? 0 : x.risk.level === "high" ? 1 : x.assessment_status !== "done" ? 2 : x.risk.level === "moderate" ? 3 : 4;
-  plots.sort((u, v) => rank(u) - rank(v));
-  panel.innerHTML = `<section><h2>Next steps</h2><ul class="plots">${plots.map(x => `<li><a href="#/projects/${x.project.id}/plots/${x.id}"><span class="top"><span class="name">${esc(x.name)}</span>${plotState(x)}</span>
-      <span class="do">${nextStep(x)}</span><span class="meta">${esc(x.project.name)}</span></a></li>`).join("")}</ul></section>`;
-  const polys = drawPlots(plots, null, x => location.hash = `#/projects/${x.project.id}/plots/${x.id}`);
-  // small plots vanish when zoomed out, so each also gets a dot
-  plots.forEach(x => L.circleMarker(L.polygon(ring(x.polygon)).getBounds().getCenter(), { radius: 7, color: "#fff", weight: 1.5, fillColor: LEVEL_COLOR[x.risk.level] || "#8fa3a6", fillOpacity: 1 })
-    .addTo(layers).bindTooltip(esc(x.name)).on("click", () => location.hash = `#/projects/${x.project.id}/plots/${x.id}`));
-  fit(L.featureGroup(polys).getBounds().pad(0.4), 14);
+  const ps = (await api("summary")).projects, all = ps.flatMap(p => p.plots.map(x => ({ ...x, project: p })));
+  const head = `<div class="titlebar"><h1>Plots</h1><div class="actions"><button class="ghost" onclick="quickBackcast()">Check a past planting</button><button onclick="newProject()">New project</button></div></div>`;
+  const empty = ps.filter(p => !p.plots.length), links = empty.map(p => `<a href="#/projects/${p.id}">${esc(p.name)}</a>`).join(", ");
+  if (!all.length) return page(head + `<p>${empty.length ? `No plots yet. Open a project to draw one: ${links}.` : "No plots yet. Create a project, then draw a plot on its map."}</p>`);
+  const rank = x => x.assessment_status === "running" ? 0 : x.assessment_status === "error" ? 1 : group(x) === "out" ? 2 : x.risk.level === "high" ? 3 : !x.assessment ? 4 : x.risk.level === "moderate" ? 5 : 6;
+  all.sort((u, v) => rank(u) - rank(v) || u.name.localeCompare(v.name));
+  if (!ps.some(p => p.id === homeView.project && p.plots.length)) homeView.project = "";
+  const mine = all.filter(x => !homeView.project || x.project.id === homeView.project);
+  const groups = [["all", "All"], ["out", "Outside range"], ["todo", "Not assessed"], ["in", "In range"], ["none", "No comparison"]]
+    .map(([k, label]) => [k, label, k === "all" ? mine.length : mine.filter(x => group(x) === k).length]).filter(([k, , c]) => c || k === "all");
+  if (!groups.some(([k]) => k === homeView.group)) homeView.group = "all";
+  const rows = mine.filter(x => homeView.group === "all" || group(x) === homeView.group), used = ps.filter(p => p.plots.length);
+  const flood = a => a.reference_band ? `Floods ${pct(a.site_F)}, stands ${[...new Set(a.reference_band.map(pct))].join(" to ")}` : `Floods ${pct(a.site_F)}`;
+  const credits = x => x.project.carbon?.intent !== "yes" ? `<span class="hint">Not for carbon</span>` : x.tco2e == null ? `<span class="hint">Excluded</span>` : tonnes(x.tco2e);
+  page(head + `<div class="filters"><div class="seg" role="group" aria-label="Filter by flooding result">${groups.map(([k, label, c]) => `<button data-g="${k}" class="${k === homeView.group ? "on" : ""}" aria-pressed="${k === homeView.group}">${label} ${c}</button>`).join("")}</div>
+      ${used.length > 1 ? `<select id="h-project" aria-label="Project"><option value="">All projects</option>${used.map(p => `<option value="${p.id}" ${p.id === homeView.project ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}</div>
+    <table class="plotlist"><thead><tr><th>Plot</th><th class="num">Size</th><th>Planting</th><th>Flooding</th><th>Risk</th><th class="num">Potential tCO2e</th><th>Next step</th></tr></thead><tbody>
+    ${rows.map(x => { const a = x.assessment, to = `#/projects/${x.project.id}/plots/${x.id}`; return `<tr class="click" onclick="location.hash='${to}'">
+      <td><a href="${to}">${esc(x.name)}</a><span class="sub">${esc(x.project.name)}</span></td><td class="num">${fmt(x.area_ha, 2)} ha</td>
+      <td>${x.planting_date ? fmtDate(x.planting_date) : `<span class="hint">No date</span>`}</td>
+      <td>${a ? `${RESULT[a.verdict]}${a.borderline ? ", close call" : ""}<span class="sub">${flood(a)}</span>` : `<span class="hint">–</span>`}</td>
+      <td>${plotState(x)}</td><td class="num">${credits(x)}</td><td>${nextStep(x)}</td></tr>`; }).join("")}</tbody></table>
+    ${empty.length ? `<p class="hint" style="margin-top:16px">Projects without plots: ${links}</p>` : ""}`);
+  $$("[data-g]").forEach(b => b.onclick = () => { homeView.group = b.dataset.g; repaint(viewHome); });
+  if ($("#h-project")) $("#h-project").onchange = e => { homeView.project = e.target.value; repaint(viewHome); };
   JOBS.hooks.add(jobText);
 }
 const chip = (level, label) => level ? `<span class="chip ${level}">${label || LEVEL[level] || STATUS[level]}</span>` : `<span class="chip none">Not assessed</span>`;

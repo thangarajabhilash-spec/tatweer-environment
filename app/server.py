@@ -137,6 +137,8 @@ def project_view(p, full=False):
     events = store.children("credit_events", p["id"])
     views = [plot_view(x, with_overlay=False) for x in plots]
     est_in = p.get("estimate_inputs") or {}
+    for x, v in zip(plots, views):
+        v["tco2e"] = carbon.estimate([x], **est_in)["tco2e"]
     out = dict(p, plots=views, credit_events=events, estimate=carbon.estimate(plots, **est_in),
                area_ha=round(sum(geofiles.area_ha(x["polygon"]) for x in plots), 2),
                saplings=sum(x.get("sapling_count") or 0 for x in plots),

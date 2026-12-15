@@ -239,23 +239,15 @@ dialog { background: var(--raised); border-color: var(--edge); border-radius: 14
 
 /* Map fills the stage, everything else floats on it */
 .mapwrap { display: block; }
-.mapwrap[hidden], .panel[hidden], .hero[hidden] { display: none; }
+.mapwrap[hidden], .panel[hidden] { display: none; }
 #map { position: absolute; inset: 0; background: var(--ground); z-index: 0; }
 .leaflet-tile-pane { filter: brightness(.82); }
 .panel { position: absolute; z-index: 2; top: 16px; right: 16px; bottom: 16px; width: 440px; border: 1px solid var(--rule); border-radius: 14px; background: var(--raised); }
-.home .panel { width: 340px; bottom: auto; max-height: calc(100% - 56px); }
 .panel header h1 { font-size: 26px; }
-.hero { position: absolute; z-index: 1; inset: 0 auto 0 0; width: min(620px, 60%); padding: 52px 120px 52px 44px; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none;
-  background: linear-gradient(90deg, rgba(11, 26, 34, .94) 40%, rgba(11, 26, 34, 0)); }  /* keeps the headline readable over imagery */
-.hero > * { pointer-events: auto; }
-.hero h1 { font-size: clamp(40px, 4.6vw, 64px); font-weight: 300; line-height: 1.04; letter-spacing: -.025em; margin-bottom: 18px; }
-.hero p { font-size: 17px; margin: 0 0 10px; max-width: 40ch; }
 .leaflet-bar a { background: var(--raised); color: var(--ink); border-color: var(--rule); }
 .leaflet-container .leaflet-control-attribution { background: rgba(11, 26, 34, .8); color: var(--muted); }
 .leaflet-control-attribution a { color: var(--muted); }
-.home .leaflet-top.leaflet-left { display: none; }
 .leaflet-bottom.leaflet-right { right: auto; left: 0; }
-.home .leaflet-bottom.leaflet-right { right: 0; left: auto; }
 .plots li a { display: block; color: inherit; text-decoration: none; }
 .plots .top { display: flex; } .plots .do, .plots .meta { display: block; }
 .plots li:hover .name { color: var(--accent); }
@@ -292,9 +284,17 @@ dialog { background: var(--raised); border-color: var(--edge); border-radius: 14
   .page { padding: 26px 18px 60px; }
   .split, .qs { grid-template-columns: 1fr; gap: 20px; } .stages { grid-template-columns: 1fr; } .flags li { grid-template-columns: 1fr; gap: 2px; }
   .mapwrap { display: flex; flex-direction: column; position: relative; }
-  #map { position: relative; height: 55vh; order: 1; } .hero { position: static; width: auto; padding: 26px 18px; background: var(--ground); }
-  .panel, .home .panel { position: static; width: auto; max-height: none; border-radius: 0; border-width: 1px 0 0; order: 2; }
+  #map { position: relative; height: 55vh; order: 1; }
+  .panel { position: static; width: auto; max-height: none; border-radius: 0; border-width: 1px 0 0; order: 2; }
   .option { grid-template-columns: 18px 1fr; } .option .chip { grid-column: 2; justify-self: start; } .dock { flex-wrap: wrap; } .dock span { width: 100%; }
   .page table:not(.facts) { display: block; overflow-x: auto; }
 }
 .titlebar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+/* Home: the plot list */
+.page .titlebar .actions { margin: 0; }
+.filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 18px 0 12px; }
+.filters select { width: auto; min-width: 180px; margin: 0; }
+.plotlist .sub { display: block; color: var(--muted); font-size: 13px; }
+.plotlist td .hint { margin: 0; }
+.plotlist td:nth-child(-n+3), .plotlist td:nth-child(5) { white-space: nowrap; }
