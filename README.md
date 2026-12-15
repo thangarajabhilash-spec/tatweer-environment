@@ -15,6 +15,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 **Hosting.** It runs in one Cloudflare Container behind a Worker (`worker/index.js`, `wrangler.jsonc`). The container sleeps after 10 idle minutes and loses its disk, so the Worker's Durable Object keeps the lasting copy of all projects and assessments. The whole site sits behind one shared password (`worker/auth.js`).
 
+**Analytics.** The hosted site sends usage and screen replays to PostHog (`app/static/analytics.js`). Local runs send nothing. Replays hide form inputs; add `class="ph-no-capture"` to anything else that should stay out of them.
+
 **Deploying.** A push to `main` runs the checks and deploys (`.github/workflows/ci.yml`). It needs the secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, Containers: Edit) and `CLOUDFLARE_ACCOUNT_ID`. To change the site password, run `npx wrangler secret put SITE_PASSWORD`; this signs everyone out. For `npx wrangler dev`, put `SITE_PASSWORD=...` in `.dev.vars`.
 
 ## Marsad: patrol shortlist for Al Dhafra's marine reserves

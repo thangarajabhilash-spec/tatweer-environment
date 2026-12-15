@@ -15,6 +15,7 @@ async function api(path, opts = {}) {
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `Request failed (${r.status}).`);
+  trackRequest(opts.method || "GET", path);
   return j;
 }
 function toast(msg) {
@@ -57,6 +58,7 @@ async function watchJobs() {
 async function finished(j) {
   const x = await api("plots/" + j.id).catch(() => null);
   if (!x) return;
+  track("assessment finished", { status: x.assessment_status, verdict: x.assessment?.verdict, seconds: x.assessment?.seconds });
   notice(x.assessment_status === "done" ? `${x.name} is ready: ${VERDICT_LONG[x.assessment?.verdict] || "assessed"}.` : `${x.name}: the assessment did not finish.`,
     `#/projects/${x.project_id}/plots/${x.id}`);
   const h = location.hash;

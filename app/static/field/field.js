@@ -66,7 +66,7 @@ async function submit() {
       const j = await r.json();
       if (r.status === 401) { SIGNED_OUT = true; throw 0; }
       if (r.status >= 500) throw 0;
-      if (r.ok) { Object.assign(w, { state: "sent", error: null, photos: [] }); sent++; }      // photos are dropped only once Tidewise has them
+      if (r.ok) { Object.assign(w, { state: "sent", error: null, photos: [] }); sent++; track("field walk submitted"); }      // photos are dropped only once Tidewise has them
       else { Object.assign(w, { state: "failed", error: j.error }); refused++; }
       await saveWalk(w);
     } catch { lost = true; break; }
@@ -123,7 +123,7 @@ async function plotPage(id) {
     <section class="card"><fieldset><legend><h3>Water on the plot now</h3><span>Helps us check the satellite result.</span></legend>${BUNDLE.water.map(o => choice("water", o, w.water)).join("")}</fieldset></section>
     ${checks.map(c => `<section class="card"><fieldset><legend><h3>${esc(c.title)}</h3><span>${esc(c.ask)}</span></legend>${c.options.map(o => choice(c.key, o, w.answers[c.key])).join("")}<button class="text" data-clear="${c.key}" ${w.answers[c.key] ? "" : "hidden"}>Clear answer</button></fieldset></section>`).join("")}
     <section class="card"><h3>Sapling count</h3><p class="muted">Optional. Count a sample, then how many of those are alive.</p><div class="two"><div><label class="lab" for="counted">Counted</label><input type="number" inputmode="numeric" min="1" step="1" id="counted" value="${w.counted ?? ""}"></div><div><label class="lab" for="alive">Alive</label><input type="number" inputmode="numeric" min="0" step="1" id="alive" value="${w.alive ?? ""}"></div></div></section>
-    <section class="card"><h3>Photos</h3><p class="muted">Optional, up to 3.</p><label class="file" id="addp">Add photo<input type="file" accept="image/*" capture="environment" id="photo"></label><div class="photos" id="photos"></div></section>
+    <section class="card"><h3>Photos</h3><p class="muted">Optional, up to 3.</p><label class="file" id="addp">Add photo<input type="file" accept="image/*" capture="environment" id="photo"></label><div class="photos ph-no-capture" id="photos"></div></section>
     <section class="card"><label class="lab" for="walker">Your name</label><input type="text" id="walker" autocomplete="name" value="${esc(w.walker)}"></section>
     <p id="err" class="err" role="alert"></p>${open ? `<button class="text" id="drop">Delete this walk</button>` : ""}
     <div class="dock"><div><span id="msg" role="status"></span><button id="done">Finish walk</button></div></div>`;
