@@ -1,0 +1,5 @@
+*
+!requirements.txt
+!app
+!data/backcast/assessments
+**/__pycache__
