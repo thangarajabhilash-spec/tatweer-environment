@@ -12,6 +12,7 @@ Milestone 3 asks for "your working core, tested with at least 2 real people" ([s
 | 2 | Not recorded | **Colleague or contact of the team lead** | 15 Dec 2026 | The tester | Held by the team | Found some labels confusing, such as a bare "High" | Nothing yet |
 | 3 | Social worker, four years in the Andaman Islands. No mangrove planting experience | None before this | 15 Dec 2026 | The tester | Held by the team | Two plots failed. Wants a beginner's guide to carbon credits | Cloudy sites: image selection and error message |
 | 4 | Five years in the development sector, about four on environmental work. Limited mangrove knowledge | None before this | 15 Dec 2026 | The tester | Held by the team | Read green on the map as "good spot". Liked the link from site to funding | Nothing yet |
+| 5 | Sustainability consultant at a large consulting firm, working with Middle East and UK clients. Not a mangrove specialist | To confirm | 18 Dec 2026 | The tester | Held by the team | [Notes](tester-5.md): asked how big the mangrove share of carbon credits is, and about 100-year flood zone maps. Suggested UK Biodiversity Net Gain | Nothing yet |
 
 **Read the full write-up: [user feedback and what we learned](feedback-and-learnings.md).**
 

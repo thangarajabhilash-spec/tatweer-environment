@@ -67,3 +67,16 @@ None of them is a developer, planting contractor or carbon project proponent, th
 - **Does it work well in Abu Dhabi for someone who knows the coast?** Nobody with local planting experience has tried it.
 
 Next, we will test with someone who has planted mangroves in Abu Dhabi, and ask how a site turned out before showing them our verdict.
+
+## Later session: a sustainability consultant (18 December)
+
+Tester 5 works in the climate change and sustainability practice of a large consulting firm, with clients in the Middle East and the UK. They ran a check themselves in a 31-minute call. [Full notes](tester-5.md).
+
+This is the first tester close to how Tidewise might be sold: through advisers to companies that need carbon or nature work done. Their points were about the business more than the screens:
+
+- **Size the niche.** They asked what share of carbon credit projects are mangrove planting, and we could not answer.
+- **Gulf buyers want turnkey help.** Their Middle East clients "have the money, but they don't have the actual tech or skill", and want someone to do the work for them. That points to a tool plus a service, not software alone.
+- **Standard flood maps.** Risk assessments they see use 100-year flood zone maps, which we do not show.
+- **Nearby markets.** UK Biodiversity Net Gain, and in India, afforestation linked to construction. They named AiDash as a company to study.
+
+They called it "just a starting phase" with "good advantage for the clients", and offered to bring future client needs to us. That is an offer of introductions, not a commitment.
