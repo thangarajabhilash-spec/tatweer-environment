@@ -70,7 +70,7 @@ Next, we will test with someone who has planted mangroves in Abu Dhabi, and ask 
 
 ## Later session: a sustainability consultant (18 December)
 
-Tester 5 works in the climate change and sustainability practice of a large consulting firm, with clients in the Middle East and the UK. They ran a check themselves in a 31-minute call. [Full notes](tester-5.md).
+Tester 5 works in the climate change and sustainability practice of a large consulting firm, with clients in the Middle East and the UK. They ran a check themselves in a 31-minute call. We had no connection to them before: we contacted them cold on LinkedIn. [Full notes](tester-5.md).
 
 This is the first tester close to how Tidewise might be sold: through advisers to companies that need carbon or nature work done. Their points were about the business more than the screens:
 

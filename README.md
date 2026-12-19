@@ -25,7 +25,7 @@ Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 | | Status on 19 Dec 2026 |
 |---|---|
 | Working build | Yes, live and hosted: site check, carbon estimate, eight document drafts, workflow board, offline field app for site walks, English and Arabic |
-| Tested with real people | Five people, 15 to 18 Dec. Four used the app themselves; at least two had no prior connection to us. Their feedback changed what Tidewise is ([what we learned](proof/feedback-and-learnings.md)) |
+| Tested with real people | Five people, 15 to 18 Dec. Four used the app themselves; three had no prior connection to us. Their feedback changed what Tidewise is ([what we learned](proof/feedback-and-learnings.md)) |
 | Accuracy of the site check against past plantings | Early signs only. Of eight real past plantings, five could be run and three got a result. **We estimated every outline, so we need real plot data to test this properly** ([details](proof/README.md#early-backcasts)) |
 | Faster validation | Not tested. It needs a project taken through a real validation |
 | Demo video | Being recorded for this version |
@@ -33,6 +33,10 @@ Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 ## 1. The problem
 
 **Carbon projects fail or stall on knowledge, paperwork and bad sites, and each of those is handled by a different person, in a different file.**
+
+### Why Al Dhafra
+
+Al Dhafra's coast is where much of Abu Dhabi's mangrove planting happens: Mubarraz Island's causeway plantings since about 1990, the Environment Agency – Abu Dhabi's drone seeding at Mirfa lagoon from 2020, about a million seeds dropped around Al Mirfa in January 2023, and Ghars Al Emarat's 850,000 mangroves across Marawah, Al Mirfa and Jubail Island by 2024 ([sources for each](docs/backcast-sites.md)). Of these, only Mubarraz and the first Mirfa phase have a published survival figure, 26% and up to 48% (self-reported). The planting is real and growing; the evidence that it works, and the paperwork that would let it earn carbon finance, mostly do not exist yet. That is the gap Tidewise works in, and why mangroves are its first project type.
 
 ### The procedure is long, and the knowledge is held by few
 

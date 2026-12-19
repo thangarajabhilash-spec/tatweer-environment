@@ -4,7 +4,7 @@
 |---|---|
 | Name | Withheld |
 | Role and experience | Assistant Manager in the climate change and sustainability practice of a large consulting firm. Five or more years in consulting, now moving into digital sustainability work. Works with clients in the Middle East and the UK. Not a mangrove specialist |
-| Connection to the team | **To confirm** |
+| Connection to the team | None before this. We contacted them cold on LinkedIn |
 | Paid or rewarded for this? | Not recorded |
 | Date and length | 18 Dec 2026, about 31 minutes |
 | Who controlled the app | **The tester**, sharing their own screen. They set the species and conditions, chose today as the planting date and ran the check |

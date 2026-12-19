@@ -31,7 +31,7 @@ Open http://localhost:8790, then:
 6. **Field app** (`/field/`, works offline on a phone): walk a plot, record measurements; they appear on the plot and in the Monitoring Report.
 7. Switch to **العربية** for the Arabic interface.
 
-The hosted version runs the same code; it is behind a password because it holds our test projects.
+**Or use the hosted version:** https://tidewise.kri-canvas.workers.dev, with the password given in our submission form. It runs the same code and already holds our test projects (Abu Dhabi and the Sundarbans), so the site checks are done and you can go straight to the Derisk, Workflow and Documents tabs.
 
 ## How it works
 
