@@ -26,6 +26,7 @@ Object.assign(AR, {
   "No carbon projects yet. Choose a type above to start one.": "لا توجد مشاريع كربونية بعد. اختر نوعاً أعلاه للبدء.",
   "Methodologies": "المنهجيات", "Real projects": "مشاريع حقيقية", "Questions this project type will ask": "الأسئلة التي سيطرحها هذا النوع من المشاريع",
   "Deal-breakers": "عوائق حاسمة", "Close": "إغلاق", "Number": "رقم", "Date": "تاريخ", "Text": "نص", "Project type": "نوع المشروع",
+  "Site check done.": "اكتمل فحص الموقع.", "Go to the workflow": "انتقل إلى مسار العمل", "Next, the registry path: what each step needs, who it goes to, and the documents Tidewise drafts from these results.": "التالي، مسار التسجيل: ما تحتاجه كل خطوة، ولمن تذهب، والوثائق التي يصيغها Tidewise من هذه النتائج.",
   "Site check": "فحص الموقع", "Open map": "فتح الخريطة", "of": "من", "plots checked": "قطع تم فحصها", "Plot": "القطعة", "Size": "المساحة",
   "Flooding": "الغمر", "Risk": "المخاطر", "Not run yet": "لم يُشغَّل بعد", "Indicative carbon estimate": "تقدير أولي للكربون",
   "Satellite flooding against nearby natural mangroves, and the risks found. These results are copied into the project description and risk report.":
@@ -163,6 +164,8 @@ function typeDetail(x) {
 }
 
 /* ---------- 1 Derisk: what the site check found, then the estimate ---------- */
+const nextToWorkflow = p => `<div class="nextstep"><div><b>${t("Site check done.")}</b> ${t("Next, the registry path: what each step needs, who it goes to, and the documents Tidewise drafts from these results.")}</div>
+  <a class="btn" href="#/credits/${p.id}/workflow">${t("Go to the workflow")}</a></div>`;
 function deriskTab(p, ctx) {
   const est = estimateTab(p, ctx), done = p.plots.filter(x => x.assessment);
   const row = x => { const a = x.assessment; return `<tr class="click" onclick="location.hash='#/projects/${p.id}/plots/${x.id}'"><td><a href="#/projects/${p.id}/plots/${x.id}">${esc(x.name)}</a></td>
@@ -170,6 +173,7 @@ function deriskTab(p, ctx) {
   const html = `<section class="step-intro"><div><h2>${t("Site check")}</h2><p class="hint">${t("Satellite flooding against nearby natural mangroves, and the risks found. These results are copied into the project description and risk report.")}</p></div></section>
     ${p.plots.length ? `<p class="hint">${done.length} ${t("of")} ${p.plots.length} ${t("plots checked")}</p><table><thead><tr><th>${t("Plot")}</th><th class="num">${t("Size")}</th><th>${t("Flooding")}</th><th>${t("Risk")}</th><th>${t("Next step")}</th></tr></thead><tbody>${p.plots.map(row).join("")}</tbody></table>`
       : `<p class="hint">${t("No plots yet.")} <a href="#/projects/${p.id}">${t("Draw one on the map")}</a></p>`}
+    ${done.length ? nextToWorkflow(p) : ""}
     ${siteData(p)}
     <h2 class="after">${t("Indicative carbon estimate")}</h2>${est.html}`;
   return { html, wire: () => { est.wire(); wireSiteData(p, ctx); if (location.hash.endsWith("#site-data")) requestAnimationFrame(() => $("#site-data")?.scrollIntoView({ block: "start" })); } };

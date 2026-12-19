@@ -23,7 +23,7 @@ Object.assign(AR, {
   "Save": "حفظ",
   "Save changes": "حفظ التغييرات",
   "Edit project": "تعديل المشروع",
-  "Edit plot": "تعديل القطعة",
+  "Edit plot": "تعديل القطعة", "Next: workflow": "التالي: مسار العمل",
   "Export report": "تصدير التقرير",
   "Open map": "فتح الخريطة",
   "New project": "مشروع جديد",

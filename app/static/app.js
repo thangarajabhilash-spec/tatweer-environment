@@ -632,7 +632,7 @@ async function viewPlot(pid, id) {
       ${crumbs([["Projects", "#/home"], [p.name, `#/credits/${p.id}`], ["Map", `#/projects/${p.id}`], [x.name]])}
       <h1>${esc(x.name)}</h1>
       <p class="hint" style="margin:0">${meta}</p>
-      <div class="actions"><button class="ghost" id="x-edit">Edit plot</button>${a ? `<a class="btn ghost" href="/api/plots/${x.id}/report" target="_blank" rel="noopener">Export report</a>` : ""}</div>
+      <div class="actions"><button class="ghost" id="x-edit">Edit plot</button>${a ? `<a class="btn ghost" href="/api/plots/${x.id}/report" target="_blank" rel="noopener">Export report</a><a class="btn" href="#/credits/${p.id}/workflow">Next: workflow</a>` : ""}</div>
       ${siteNote(x.site_info)}
       ${statusBlock()}
     </header>
