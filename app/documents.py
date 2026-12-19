@@ -321,7 +321,9 @@ def pd(project, plots, est, price=None):
     L += ["", "**Sea-level rise.** " + E("slr", {"Open land": "Open land behind the site leaves room to move inland.", "Road or seawall": "A road or seawall behind the site blocks inland migration.",
                                          "Buildings": "Buildings behind the site leave no room to move."}.get(g(23, "landward"), TC("what is behind the site")))
           + f" Sediment accretion data: {g(23, 'accretion') or TC('measured or published')}. " + (E("slr-ar6", _slr(use, c["start"])) if _slr(use, c["start"]) else TC("regional relative sea-level rise to t = 100 (VMD0019)"))]
-    L += ["", "### 3.4 Baseline scenario", "", E("baseline", f"Without the project the area stays {('bare tidal flat' if (g(8, 'origin') or '').startswith('Naturally') else 'unvegetated or degraded tidal land')}.") + " "
+    L += ["", "### 3.4 Baseline scenario", "", E("baseline", (f"Without the project the area stays as it is: partly mangrove already (up to {max((p.get('assessment') or {}).get('plot_mangrove_pct') or 0 for p in use):.0f}% of a plot, see below), the rest {('bare tidal flat' if (g(8, 'origin') or '').startswith('Naturally') else 'unvegetated or degraded tidal land')}. Existing mangrove is baseline carbon, not a project removal."
+                      if any(((p.get('assessment') or {}).get('plot_mangrove_pct') or 0) >= 15 for p in use)
+                      else f"Without the project the area stays {('bare tidal flat' if (g(8, 'origin') or '').startswith('Naturally') else 'unvegetated or degraded tidal land')}.")) + " "
           + (c["pre"].get(17) or TC("evidence on natural recruitment")) + " Mangroves cannot establish without planting "
           + ("or earthworks " if g(13, "works") not in (None, "None") else "") + "because " + TC("the barrier to natural regeneration, e.g. no propagule supply")]
     cc = carbon.control_comparison(plots)
