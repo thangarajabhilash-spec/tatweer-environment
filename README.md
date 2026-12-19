@@ -37,7 +37,7 @@ Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 | Tested with real people | Five people, 15 to 18 Dec. Four used the app themselves; three had no prior connection to us. Their feedback changed what Tidewise is ([what we learned](proof/feedback-and-learnings.md)) |
 | Accuracy of the site check against past plantings | Early signs only. Of eight real past plantings, five could be run and three got a result. **We estimated every outline, so we need real plot data to test this properly** ([details](proof/README.md#early-backcasts)) |
 | Faster validation | Not tested. It needs a project taken through a real validation |
-| Demo video | [2 min, no sound, captions on screen](demo/tidewise-demo.mp4), recorded from this version on 19 Dec |
+| Demo video | [2 min 20 s, captions on screen, original background music](demo/tidewise-demo.mp4), recorded from this version on 19 Dec |
 
 ## 1. The problem
 
