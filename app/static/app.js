@@ -149,7 +149,7 @@ function areaHa(latlngs) {
 
 /* ---------- Router ---------- */
 const routes = [
-  [/^#\/(?:home|projects)$/, () => viewOverview()], [/^#\/new$/, () => viewNew()], [/^#\/sites$/, viewSites], [/^#\/credits\/(\w+)\/docs\/(\w+)$/, (a, b) => viewDoc(a, b)], [/^#\/projects\/(\w+)$/, viewProject],
+  [/^#\/(?:home|projects)$/, () => viewOverview()], [/^#\/new(?:\/(\w+))?$/, t => viewNew(t)], [/^#\/sites$/, viewSites], [/^#\/credits\/(\w+)\/docs\/(\w+)$/, (a, b) => viewDoc(a, b)], [/^#\/projects\/(\w+)$/, viewProject],
   [/^#\/projects\/(\w+)\/plots\/(\w+)$/, viewPlot], [/^#\/credits$/, viewCredits], [/^#\/credits\/(\w+)(?:\/(\w+))?$/, viewCreditsProject],
   [/^#\/settings(?:\/(\w+))?$/, viewSettings],
 ];
@@ -421,7 +421,7 @@ async function viewProject(id) {
   const on = p.carbon?.intent === "yes", n = p.plots.length, counted = p.counted_plots;
   $("#panel").innerHTML = `
     <header>
-      <div class="crumb"><a href="#/projects">Projects</a></div>
+      ${crumbs([["Projects", "#/home"], [p.name, `#/credits/${p.id}`], ["Map"]])}
       <h1>${esc(p.name)}</h1>
       <p class="hint" style="margin:0">${[esc(p.region || ""), `${n} plot${n === 1 ? "" : "s"}`, `${fmt(p.area_ha, 1)} ha`, p.saplings ? `${fmt(p.saplings)} saplings` : ""].filter(Boolean).join(", ")}</p>
       ${p.notes ? `<p class="pnotes">${esc(p.notes)}</p>` : ""}
@@ -449,7 +449,7 @@ function startDraw(p, edit) {
   draw = { pts: [], line: null };
   plotsPanel(null); drawPlots(p.plots.filter(o => o.id !== edit?.x?.id));
   if (edit?.x) L.polygon(ring(edit.x.polygon), { color: "#fff", weight: 1.5, dashArray: "3 5", fill: false, interactive: false }).addTo(layers);
-  $("#panel").innerHTML = `<header><div class="crumb"><a href="#/projects/${p.id}">${esc(p.name)}</a></div><h1>${edit ? "Redraw the outline" : "Draw a plot"}</h1>
+  $("#panel").innerHTML = `<header>${crumbs([["Projects", "#/home"], [p.name, `#/credits/${p.id}`], ["Map", `#/projects/${p.id}`], [edit ? "Redraw" : "New plot"]])}<h1>${edit ? "Redraw the outline" : "Draw a plot"}</h1>
     <p class="hint" style="margin:0">Click the map to place the corners of the planting block.</p></header>
     <section><p id="dinfo">No corners yet.</p><div class="actions"><button id="dclose" disabled>Finish outline</button><button class="ghost" id="dundo" disabled>Undo corner</button><button class="ghost" id="dcancel">Cancel</button></div></section>`;
   draw.onChange = pts => {
@@ -516,7 +516,7 @@ function plotForm(p, { x, pts, draft } = {}) {
   const outline = shape || x.polygon, ha = pts ? areaHa(pts) : x.area_ha;
   const poly = L.polygon(ring(outline), { color: "#fff", weight: 3, fill: false }).addTo(layers);
   if (!pts) fit(poly.getBounds().pad(1));
-  $("#panel").innerHTML = `<header><div class="crumb"><a href="#/projects">Projects</a> / <a href="#/projects/${p.id}">${esc(p.name)}</a></div><h1>${x ? "Edit plot" : "New plot"}</h1>
+  $("#panel").innerHTML = `<header>${crumbs([["Projects", "#/home"], [p.name, `#/credits/${p.id}`], ["Map", `#/projects/${p.id}`], [x ? x.name : "New plot"]])}<h1>${x ? "Edit plot" : "New plot"}</h1>
     <p class="hint" style="margin:0">${fmt(ha, 2)} ha, ${outline.length - 1} corners. <button class="link" id="f-redraw">Redraw the outline</button></p></header>
     <section>${plotFields({ ...(x || {}), ...(draft || {}), area_ha: ha })}<p class="callout" id="f-stale" hidden>The species, date or outline changed, so the flooding check has to run again.</p><p class="err" id="f-err"></p>
     <div class="actions"><button id="f-run">Save and run assessment</button><button id="f-save">Save without running</button><button class="ghost" id="f-cancel">Cancel</button></div></section>`;
@@ -616,7 +616,7 @@ async function viewPlot(pid, id) {
   const measured = r.risks.filter(k => k.enabled && k.source !== "checklist");
   $("#panel").innerHTML = `
     <header>
-      <div class="crumb"><a href="#/projects">Projects</a> / <a href="#/projects/${p.id}">${esc(p.name)}</a></div>
+      ${crumbs([["Projects", "#/home"], [p.name, `#/credits/${p.id}`], ["Map", `#/projects/${p.id}`], [x.name]])}
       <h1>${esc(x.name)}</h1>
       <p class="hint" style="margin:0">${meta}</p>
       <div class="actions"><button class="ghost" id="x-edit">Edit plot</button>${a ? `<a class="btn ghost" href="/api/plots/${x.id}/report" target="_blank" rel="noopener">Export report</a>` : ""}</div>
@@ -788,7 +788,7 @@ async function viewCreditsProject(id, tab = "derisk") {
   const tabs = [["derisk", "1 Derisk"], ["workflow", "2 Workflow"], ["documents", "3 Documents"], ["people", "People"]];
   const body = { derisk: deriskTab, workflow: workflowTab, documents: documentsTab, people: peopleTab }[tab] || deriskTab;
   const view = body(p, { registered, again, patch });
-  page(`<div class="crumb"><a href="#/home">Projects</a></div><div class="titlebar"><h1>${esc(p.name)}</h1><div class="actions"><button class="ghost" id="p-edit">Edit project</button><a class="btn ghost" href="#/projects/${p.id}">Open map</a>${p.plots.length ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export report</a>` : ""}</div></div>
+  page(`${crumbs([["Projects", "#/home"], [p.name, `#/credits/${p.id}`], [tabs.find(x => x[0] === tab)?.[1].replace(/^\d /, "") || ""]])}<div class="titlebar"><h1>${esc(p.name)}</h1><div class="actions"><button class="ghost" id="p-edit">Edit project</button><a class="btn ghost" href="#/projects/${p.id}">Open map</a>${p.plots.length ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export report</a>` : ""}</div></div>
     ${c.intent !== "yes" ? `<div class="banner info">This project is not in Credits, so it is left out of the totals. <button class="link" id="p-add">Add to Credits</button></div>` : ""}
     <nav class="tabs" aria-label="Project credits">${tabs.map(([k, n]) => `<a href="#/credits/${p.id}/${k}" class="${k === tab ? "on" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
     ${view.html}`);

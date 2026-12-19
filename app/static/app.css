@@ -289,7 +289,7 @@ html[data-theme=dark] .leaflet-tile-pane { filter: brightness(.85); }
 .page table:not(.facts) tr:last-child td { border-bottom: 0; }
 .page table:not(.facts) :is(th, td) { padding-left: 14px; padding-right: 14px; }
 .page .seg button:not(.on) { background: var(--raised); }
-:is(button, .btn):not(.ghost, .danger, .link, .seg button, .side button, .x):hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+:is(button, .btn):not(.ghost, .danger, .link, .seg button, .side button, .x, .type, .kcard):hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .panel { box-shadow: 0 2px 14px rgba(8, 16, 28, .22); }
 .callout { background: var(--watch-soft); border-left: 0; border-radius: var(--r); padding: 10px 14px; }
 .visit + .visit { border-top: 1px solid var(--rule); padding-top: 12px; } .visit p { margin: 0 0 6px; }

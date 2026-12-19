@@ -112,3 +112,22 @@ input.gap { width: auto; max-width: 100%; display: inline-block; padding: 3px 8p
 input.gap::placeholder { color: var(--watch); }
 input.gap.filled { background: var(--field); border-color: var(--edge); border-style: solid; }
 td input.gap { width: 100%; }
+
+/* Breadcrumbs stay at the top while a long page scrolls */
+.page > .crumb:first-child { position: sticky; top: 0; z-index: 6; background: var(--ground); padding: 10px 0; margin-top: -10px; box-shadow: 0 0 0 100vmax var(--ground); clip-path: inset(0 -100vmax); }
+.crumb [aria-current] { color: var(--ink); }
+a.type { text-decoration: none; }
+
+/* Recording a step's event */
+.record { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.record h3 { margin: 0 0 6px; } .record table { margin: 6px 0 10px; } .record .row { margin-bottom: 4px; }
+.k-q { font-size: 12px; font-weight: 600; color: var(--ink); }
+
+/* People */
+table.people select { padding: 4px 8px; font-size: 14px; max-width: 260px; }
+.addrow { margin: 14px 0 6px; padding: 14px 16px; background: var(--raised); border: 1px solid var(--rule); border-radius: 12px; }
+.addrow h3 { margin: 0 0 8px; font-size: 15px; }
+.addgrid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+.addgrid label { margin-top: 0; } .addbtn button { margin: 0; }
+.step-intro.after { margin-top: 36px; }
+@media (max-width: 900px) { .addgrid { grid-template-columns: 1fr 1fr; } }

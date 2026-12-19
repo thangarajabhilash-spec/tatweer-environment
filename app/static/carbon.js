@@ -69,7 +69,15 @@ Object.assign(AR, {
   "Eligibility questionnaire": "استبيان الأهلية", "Feeds every draft below": "يغذي كل المسودات أدناه", "answers missing": "إجابات ناقصة", "All answered": "تمت الإجابة عن الكل",
   "fields to complete": "حقول للاستكمال", "Every field filled": "كل الحقول مكتملة",
   "Answer once. The project description and every other draft are filled in from these answers and from your plots.": "أجب مرة واحدة. يُملأ وصف المشروع وكل مسودة أخرى من هذه الإجابات ومن قطعك.",
-  "Organisation": "الجهة", "Email": "البريد الإلكتروني", "Add person": "إضافة", "Add a name.": "أضف اسماً.", "Person added.": "تمت إضافة الشخص.",
+  "Organisation": "الجهة", "Your team": "فريقك", "Outside your team": "خارج فريقك", "Add someone to your team": "أضف شخصاً إلى فريقك", "Add someone outside your team": "أضف شخصاً من خارج فريقك",
+  "Everyone on the project side. They sign the documents and hold the registry account.": "كل من في جانب المشروع. يوقّعون الوثائق ويديرون حساب السجل.",
+  "Auditors, the registry, regulators, landholders and buyers. A role can have several people. The workflow and documents show who each item goes to, with their email ready.": "المدققون والسجل والجهات التنظيمية وأصحاب الأرض والمشترون. يمكن أن يضم الدور عدة أشخاص. يعرض مسار العمل والوثائق لمن يذهب كل بند، مع بريده الإلكتروني.",
+  "No one added yet.": "لم يُضف أحد بعد.", "No one yet for": "لا أحد بعد لدور", "Add": "إضافة", "Role changed.": "تم تغيير الدور.", "Role of": "دور",
+  "Record this step": "سجّل هذه الخطوة", "Record": "تسجيل", "Recorded.": "تم التسجيل.", "Quantity": "الكمية", "Link or reference number": "رابط أو رقم مرجعي",
+  "The tonnes you record here are the verified, issued, sold and retired totals on Credits and in the exported report.": "الأطنان التي تسجلها هنا هي مجاميع المُتحقق والمُصدر والمباع والملغى في صفحة الأرصدة وفي التقرير المُصدَّر.",
+  "Recording the date marks the step done and keeps the evidence with it.": "تسجيل التاريخ يجعل الخطوة منجزة ويحفظ الدليل معها.",
+  "A report confirms this quantity": "يؤكد تقرير هذه الكمية", "Open the draft": "افتح المسودة", "Choose another type": "اختر نوعاً آخر", "Back": "رجوع", "Breadcrumb": "مسار التنقل", "Map": "الخريطة",
+  "Derisk": "تقليل المخاطر", "Workflow": "مسار العمل", "People": "الأشخاص", "Email": "البريد الإلكتروني", "Add person": "إضافة", "Add a name.": "أضف اسماً.", "Person added.": "تمت إضافة الشخص.",
 });
 
 const typeOf = p => META.types.find(x => x.id === (p.type || "mangrove")) || META.types[0];
@@ -97,45 +105,42 @@ async function viewOverview() {
 }
 
 /* ---------- New project: pick the type first, then the rest of the form opens ---------- */
-function viewNew() {
-  let chosen = null, peek = null;
-  const draw = () => {
-    const x = chosen && META.types.find(y => y.id === chosen), pv = peek && META.types.find(y => y.id === peek);
-    page(`<div class="crumb"><a href="#/home">${t("Projects")}</a></div><h1>${t("New project")}</h1>
+function viewNew(typeId) {
+  const x = typeId && META.types.find(y => y.id === typeId);
+  if (!x) {     // step 1: the kinds of project
+    return page(`${crumbs([[t("Projects"), "#/home"], [t("New project")]])}<h1>${t("New project")}</h1>
       <p class="lede">${t("Choose the kind of project. Mangrove restoration is ready today; the others are in development.")}</p>
-      <div class="types" role="radiogroup" aria-label="${t("Project type")}">${META.types.map(y => `<button type="button" role="radio" aria-checked="${y.id === chosen}" class="type ${y.status === "active" ? "" : "off"} ${y.id === chosen || y.id === peek ? "on" : ""}" data-type="${y.id}">
+      <div class="types">${META.types.map(y => `<a class="type ${y.status === "active" ? "" : "off"}" href="#/new/${y.id}">
         <span class="type-top"><b>${esc(pick(y, "name"))}</b>${y.status === "active" ? `<span class="chip ok">${t("Ready")}</span>` : `<span class="chip none">${t("In development")}</span>`}</span>
         <span class="type-sum">${esc(pick(y, "summary"))}</span>
-        <span class="type-meth">${y.methodologies.slice(0, 3).map(m => esc(m.short || m.name)).join(" · ")}</span></button>`).join("")}</div>
-      ${pv ? typeDetail(pv) : ""}
-      ${x ? `<form id="np" class="newform"><h2>${esc(pick(x, "name"))}</h2>
-        <div class="row"><div><label for="np-name">${t("Project name")}</label><input id="np-name" required placeholder="${t("e.g. Mirfa phase 2")}"></div>
-          <div><label for="np-region">${t("Region")}</label><select id="np-region">${["Abu Dhabi", "India", "Other"].map(r => `<option>${r}</option>`).join("")}</select></div></div>
-        <label for="np-meth">${t("Methodology")}</label><select id="np-meth">${META.methodologies.filter(m => !m.id.endsWith("3.0")).map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select>
-        <label for="np-notes">${t("Notes")}</label><textarea id="np-notes"></textarea>
-        <label class="check"><input type="checkbox" id="np-carbon" checked> ${t("For carbon offsets")}</label>
-        <p class="err" id="np-err"></p><div class="actions"><button>${t("Create project")}</button><a class="btn ghost" href="#/home">${t("Cancel")}</a></div></form>` : ""}`);
-    $$("[data-type]").forEach(b => b.onclick = () => {
-      const y = META.types.find(z => z.id === b.dataset.type);
-      if (y.status === "active") { chosen = y.id; peek = null; } else { peek = peek === y.id ? null : y.id; chosen = null; }
-      draw();
-      ($("#np-name") || $(".typedetail"))?.scrollIntoView({ behavior: "smooth", block: "start" }); $("#np-name")?.focus({ preventScroll: true });
-    });
-    $("#np")?.addEventListener("submit", async e => {
-      e.preventDefault();
-      try {
-        const p = await api("projects", { method: "POST", body: { name: $("#np-name").value, region: $("#np-region").value, notes: $("#np-notes").value, type: chosen, for_carbon: $("#np-carbon").checked } });
-        await api("projects/" + p.id, { method: "PATCH", body: { carbon: { methodology: $("#np-meth").value, already_registered: false } } });
-        location.hash = `#/projects/${p.id}`;     // next: draw the plots
-      } catch (err) { $("#np-err").textContent = err.message; }
-    });
+        <span class="type-meth">${y.methodologies.slice(0, 3).map(m => esc(m.short || m.name)).join(" · ")}</span></a>`).join("")}</div>`);
+  }
+  const head = `${crumbs([[t("Projects"), "#/home"], [t("New project"), "#/new"], [pick(x, "name")]])}`;
+  if (x.status !== "active") return page(head + typeDetail(x) + `<div class="actions"><a class="btn ghost" href="#/new">${t("Choose another type")}</a></div>`);
+  page(`${head}<h1>${esc(pick(x, "name"))}</h1><p class="lede">${esc(pick(x, "summary"))}</p>
+    <form id="np" class="newform">
+      <div class="row"><div><label for="np-name">${t("Project name")}</label><input id="np-name" required placeholder="${t("e.g. Mirfa phase 2")}"></div>
+        <div><label for="np-region">${t("Region")}</label><select id="np-region">${["Abu Dhabi", "India", "Other"].map(r => `<option>${r}</option>`).join("")}</select></div></div>
+      <label for="np-meth">${t("Methodology")}</label><select id="np-meth">${META.methodologies.filter(m => !m.id.endsWith("3.0")).map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select>
+      <label for="np-notes">${t("Notes")}</label><textarea id="np-notes"></textarea>
+      <label class="check"><input type="checkbox" id="np-carbon" checked> ${t("For carbon offsets")}</label>
+      <p class="err" id="np-err"></p><div class="actions"><button>${t("Create project")}</button><a class="btn ghost" href="#/new">${t("Back")}</a></div></form>`);
+  $("#np-name").focus();
+  $("#np").onsubmit = async e => {
+    e.preventDefault();
+    try {
+      const p = await api("projects", { method: "POST", body: { name: $("#np-name").value, region: $("#np-region").value, notes: $("#np-notes").value, type: x.id, for_carbon: $("#np-carbon").checked } });
+      await api("projects/" + p.id, { method: "PATCH", body: { carbon: { methodology: $("#np-meth").value, already_registered: false } } });
+      location.hash = `#/projects/${p.id}`;     // next: draw the plots
+    } catch (err) { $("#np-err").textContent = err.message; }
   };
-  draw();
 }
+/** Where you are: every level but the last is a link. Pinned to the top of the page while it scrolls. */
+const crumbs = items => `<nav class="crumb" aria-label="${t("Breadcrumb")}">${items.map(([n, h], i) => i < items.length - 1 ? `<a href="${h}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`).join(" / ")}</nav>`;
 /** A type still in development: its methods, real projects and the questions it will ask. Shown on the page, not in a pop-up. */
 function typeDetail(x) {
   const secs = [...new Set(x.questions.map(q => q.section))];
-  return `<section class="typedetail"><p class="eyebrow">${t("In development")}</p><h2>${esc(pick(x, "name"))}</h2>${x.why ? `<p class="hint">${esc(pick(x, "why"))}</p>` : ""}
+  return `<section class="typedetail"><p class="eyebrow">${t("In development")}</p><h1>${esc(pick(x, "name"))}</h1><p class="lede">${esc(pick(x, "summary"))}</p>${x.why ? `<p class="hint">${esc(pick(x, "why"))}</p>` : ""}
     <div class="qs"><div class="qs-head"><h2>${t("Methodologies")}</h2></div><ul class="meths">${x.methodologies.map(m => `<li>${m.url ? `<a href="${m.url}" target="_blank" rel="noopener">${esc(m.name)}</a>` : esc(m.name)} <span class="tag">${esc(m.program)}</span>${m.note ? `<span class="hint">${esc(m.note)}</span>` : ""}</li>`).join("")}</ul></div>
     ${x.examples?.length ? `<div class="qs"><div class="qs-head"><h2>${t("Real projects")}</h2></div><ul class="meths">${x.examples.map(e => `<li>${e.url ? `<a href="${e.url}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name)}</li>`).join("")}</ul></div>` : ""}
     ${secs.map(s => `<div class="qs"><div class="qs-head"><h2>${esc(s)}</h2></div><div class="qf">${x.questions.filter(q => q.section === s).map(q => `<div><label>${esc(q.label)}${q.unit ? ` (${esc(q.unit)})` : ""}</label>${q.type === "select" ? `<select disabled><option>${t("Choose one")}</option>${q.options.map(o => `<option>${esc(o)}</option>`).join("")}</select>` : `<input disabled type="${q.type === "number" ? "number" : q.type === "date" ? "date" : "text"}">`}</div>`).join("")}</div></div>`).join("")}
@@ -181,7 +186,7 @@ function documentsTab(p, ctx) {
 async function viewDoc(id, key) {
   const p = await api("projects/" + id);
   const again = () => repaint(() => viewDoc(id, key)), patch = body => api("projects/" + p.id, { method: "PATCH", body });
-  const crumb = `<div class="crumb"><a href="#/home">${t("Projects")}</a> / <a href="#/credits/${p.id}">${esc(p.name)}</a> / <a href="#/credits/${p.id}/documents">${t("Documents")}</a></div>`;
+  const crumb = crumbs([[t("Projects"), "#/home"], [p.name, `#/credits/${p.id}`], [t("Documents"), `#/credits/${p.id}/documents`], [key === "eligibility" ? t("Eligibility questionnaire") : pick(docOf(key) || { name: key }, "name")]]);
   if (key === "eligibility") {
     const el = eligibilityTab(p, { registered: p.carbon?.already_registered === true, again, patch });
     page(`${crumb}<h1>${t("Eligibility questionnaire")}</h1><p class="lede">${t("Answer once. The project description and every other draft are filled in from these answers and from your plots.")}</p>${el.html}`);
@@ -229,11 +234,12 @@ async function viewDoc(id, key) {
 
 /* ---------- 2 Workflow: the board ---------- */
 function workflowTab(p, ctx) {
-  const w = p.workflow_view, ledger = progressTab(p, ctx);
+  const w = p.workflow_view;
   const card = (s, x) => { const v = w.steps[x.key], to = roleOf(x.to); return `<button class="kcard ${v.status}" data-step="${x.key}">
       <span class="k-top"><span class="dot ${v.status}" aria-hidden="true"></span><b>${esc(pick(x, "name"))}</b></span>
       ${x.docs?.length ? `<span class="k-docs">${x.docs.map(k => `<span class="tag">${esc(pick(docOf(k) || { name: k }, "short") || pick(docOf(k) || { name: k }, "name"))}</span>`).join("")}</span>` : ""}
       <span class="k-meta">${[to ? `${x.by === "proponent" ? t("Send to") : t("Done by")} ${esc(pick(to, "name"))}` : "", v.auto ? t("from your data") : ""].filter(Boolean).join(" · ")}</span>
+      ${(() => { const q = eventsOf(p, x).reduce((n, e) => n + (e.tco2e || 0), 0); return q ? `<span class="k-q">${tonnes(q)} tCO2e</span>` : ""; })()}
       <span class="sr">${t(STEP_STATE[v.status])}</span></button>`; };
   const html = `<section class="step-intro"><div><h2>${t("Where this project is")}</h2>
       <p class="hint">${t("Every stage a project passes through, from first idea to retired credits. Open a card to see what it needs, the documents, fees and who acts.")}</p></div>
@@ -243,22 +249,27 @@ function workflowTab(p, ctx) {
         <header><span class="k-n">${i + 1}</span><div><h3>${esc(pick(s, "name"))}</h3><span class="hint">${n} / ${steps.length}${i === w.stage_index ? ` · <b>${t("You are here")}</b>` : ""}</span></div></header>
         <p class="k-sum">${esc(pick(s, "summary"))}</p>
         ${steps.map(x => card(s, x)).join("")}
-      </section>`; }).join("")}</div>
-    <h2 class="after">${t("Credit record")}</h2><p class="hint">${t("Quantities verified, issued, sold and retired. These feed the totals on Credits.")}</p>${ledger.html}`;
-  const wire = () => { ledger.wire(); $$("[data-step]").forEach(b => b.onclick = () => stepDialog(p, b.dataset.step, ctx)); };
+      </section>`; }).join("")}</div>`;
+  const wire = () => $$("[data-step]").forEach(b => b.onclick = () => stepDialog(p, b.dataset.step, ctx));
   return { html, wire };
 }
+
+/** The registry event a board step records, if any: {stage, step} in the credit record that feeds the Credits totals. */
+const eventFor = x => { if (!x.auto?.startsWith("event:")) return null; const step = x.auto.slice(6), st = META.stages.find(s => s.steps.includes(step)); return st ? { stage: st.key, step } : null; };
+const eventsOf = (p, x) => { const e = eventFor(x); return e ? p.credit_events.filter(v => v.stage === e.stage && v.step === e.step) : []; };
+const TONNES = ["verified", "issued"];      // stages where a quantity of credits is stated
 
 function stepDialog(p, key, ctx) {
   const s = META.workflow.find(s => s.steps.some(x => x.key === key)), x = s.steps.find(x => x.key === key), v = p.workflow_view.steps[key];
   const to = roleOf(x.to), people = (p.contacts || []).filter(c => c.role === x.to);
+  const ev = eventFor(x), evs = eventsOf(p, x), qty = ev && TONNES.includes(ev.stage);
   const d = document.createElement("dialog");
   d.className = "wide";
   d.innerHTML = `<form method="dialog"><p class="eyebrow">${esc(pick(s, "name"))}</p><h2>${esc(pick(x, "name"))}</h2>
     <p>${esc(pick(x, "what"))}</p>
     <dl class="kv">
       ${x.do ? `<div><dt>${t("What you do")}</dt><dd>${esc(pick(x, "do"))}</dd></div>` : ""}
-      ${x.docs?.length ? `<div><dt>${t("Documents")}</dt><dd>${x.docs.map(k => { const dc = docOf(k); return dc ? `${esc(pick(dc, "name"))}${dc.generator ? ` <a href="#/credits/${p.id}/document" data-close>${t("draft it")}</a>` : ""}<span class="hint">${esc(dc.template)}</span>` : esc(k); }).join("<br>")}</dd></div>` : ""}
+      ${x.docs?.length ? `<div><dt>${t("Documents")}</dt><dd>${x.docs.map(k => { const dc = docOf(k); return dc ? `${esc(pick(dc, "name"))}${dc.generator ? ` <a href="#/credits/${p.id}/docs/${k}" data-close>${t("Open the draft")}</a>` : ""}<span class="hint">${esc(dc.template)}</span>` : esc(k); }).join("<br>")}</dd></div>` : ""}
       ${to ? `<div><dt>${x.by === "proponent" ? t("Send to") : t("Done by")}</dt><dd>${esc(pick(to, "name"))}<span class="hint">${esc(pick(to, "about"))}</span>
         ${people.length ? people.map(c => `<span>${esc(c.name || "")}${c.org ? `, ${esc(c.org)}` : ""}${c.email ? ` · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}</span>`).join("") : `<a href="#/credits/${p.id}/people" data-close>${t("Add their contact")}</a>`}</dd></div>` : ""}
       ${x.duration ? `<div><dt>${t("Typical time")}</dt><dd>${esc(pick(x, "duration"))}</dd></div>` : ""}
@@ -267,39 +278,70 @@ function stepDialog(p, key, ctx) {
       ${x.src ? `<div><dt>${t("Source")}</dt><dd>${x.src.map(u => `<a href="${u.url}" target="_blank" rel="noopener">${esc(u.name)}</a>`).join("<br>")}</dd></div>` : ""}
     </dl>
     ${v.auto ? `<p class="note">${t("Status worked out from your project data")}: ${esc(v.auto)}</p>` : ""}
+    ${ev ? `<section class="record"><h3>${t("Record this step")}</h3>
+      ${evs.length ? `<table><thead><tr><th>${t("Date")}</th>${qty ? `<th class="num">tCO2e</th>` : ""}<th>${t("Evidence")}</th><th></th></tr></thead><tbody>${evs.map(e => `<tr><td>${fmtDate(e.date)}</td>${qty ? `<td class="num">${tonnes(e.tco2e)}</td>` : ""}<td>${esc(e.evidence_type || "")}${e.evidence ? `<span class="hint">${esc(e.evidence)}</span>` : ""}</td><td><button type="button" class="link" data-delev="${e.id}">${t("Remove")}</button></td></tr>`).join("")}</tbody></table>` : ""}
+      <p class="hint">${qty ? t("The tonnes you record here are the verified, issued, sold and retired totals on Credits and in the exported report.") : t("Recording the date marks the step done and keeps the evidence with it.")}</p>
+      <div class="row"><div><label for="e-date">${t("Date")}</label><input id="e-date" type="date" max="${today()}" value="${today()}"></div>
+        ${qty ? `<div><label for="e-q">${t("Quantity")} (tCO2e)</label><input id="e-q" type="number" min="0" step="0.1" value="${p.estimate.tco2e ?? ""}"></div>` : ""}</div>
+      ${qty ? `<label class="check"><input type="checkbox" id="e-conf"> ${t("A report confirms this quantity")}</label>` : ""}
+      <div class="row"><div><label for="e-evt">${t("Evidence")}</label><select id="e-evt">${META.evidence_types.map(o => `<option>${esc(o)}</option>`).join("")}</select></div>
+        <div><label for="e-ev">${t("Link or reference number")}</label><input id="e-ev"></div></div>
+      <p class="err" id="e-err"></p><button type="button" id="e-save">${t("Record")}</button></section>` : ""}
     <label>${t("Status")}</label><div class="seg" role="group" aria-label="${t("Status")}">${Object.entries(STEP_STATE).map(([k, n]) => `<button type="button" data-st="${k}" class="${v.status === k ? "on" : ""}" aria-pressed="${v.status === k}">${t(n)}</button>`).join("")}</div>
     ${v.manual ? `<p class="note"><button type="button" class="link" data-st="">${t("Go back to the automatic status")}</button></p>` : ""}
     <div class="actions"><button value="ok" class="ghost" autofocus>${t("Close")}</button></div></form>`;
   document.body.append(d); d.showModal();
   d.addEventListener("close", () => d.remove());
   $$("[data-close]", d).forEach(a => a.addEventListener("click", () => d.close()));
+  $("#e-save", d)?.addEventListener("click", async () => {
+    try {
+      await api(`projects/${p.id}/credits`, { method: "POST", body: { ...ev, date: $("#e-date", d).value, tco2e: qty && $("#e-q", d).value !== "" ? +$("#e-q", d).value : null,
+        confirmed: !!$("#e-conf", d)?.checked, evidence_type: $("#e-evt", d).value, evidence: $("#e-ev", d).value.trim() } });
+      toast(t("Recorded.")); d.close(); ctx.again();
+    } catch (err) { $("#e-err", d).textContent = err.message; }
+  });
+  $$("[data-delev]", d).forEach(b => b.onclick = async () => { await api(`projects/${p.id}/credits/${b.dataset.delev}`, { method: "DELETE" }); d.close(); ctx.again(); });
   $$("[data-st]", d).forEach(b => b.onclick = async () => {
     await ctx.patch({ workflow: { [key]: b.dataset.st ? { status: b.dataset.st, date: today() } : null } });
     d.close(); ctx.again();
   });
 }
 
-/* ---------- People: auditors, registry contacts and others outside the team ---------- */
+/* ---------- People: your team, then everyone outside it, each with a role ---------- */
+const TEAM = "proponent";       // the proponent's own people; every other role is outside the team
 function peopleTab(p, ctx) {
-  const cs = p.contacts || [];
-  const html = `<section class="step-intro"><div><h2>${t("People outside your team")}</h2><p class="hint">${t("Add the auditor, registry contact and others once. The workflow and documents then show who each item goes to, with their email ready.")}</p></div></section>
-    <div class="split"><div>
-      ${META.personas.map(r => { const mine = cs.filter(c => c.role === r.key); return `<div class="person"><div><b>${esc(pick(r, "name"))}</b><span class="hint">${esc(pick(r, "about"))}</span>${r.examples ? `<span class="note">${t("For example")}: ${esc(r.examples)}</span>` : ""}</div>
-        <div>${mine.length ? mine.map(c => `<div class="contact"><span>${esc(c.name || "")}${c.org ? `<span class="sub">${esc(c.org)}</span>` : ""}${c.email ? `<a class="sub" href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}</span><button class="link" data-delc="${c.id}">${t("Remove")}</button></div>`).join("") : `<span class="hint">${t("No one added")}</span>`}</div></div>`; }).join("")}
-    </div>
-    <form class="side-card" id="c-form"><h2>${t("Add a person")}</h2>
-      <label for="c-role">${t("Role")}</label><select id="c-role">${META.personas.map(r => `<option value="${r.key}">${esc(pick(r, "name"))}</option>`).join("")}</select>
-      <label for="c-name">${t("Name")}</label><input id="c-name" required>
-      <label for="c-org">${t("Organisation")}</label><input id="c-org">
-      <label for="c-email">${t("Email")}</label><input id="c-email" type="email">
-      <p class="err" id="c-err"></p><div class="actions"><button>${t("Add person")}</button></div></form></div>`;
+  const cs = p.contacts || [], outside = META.personas.filter(r => r.key !== TEAM);
+  const roleSel = (c, list) => `<select data-role="${c.id}" aria-label="${t("Role of")} ${esc(c.name)}">${list.map(r => `<option value="${r.key}" ${r.key === c.role ? "selected" : ""}>${r.key === TEAM ? t("Your team") : esc(pick(r, "name"))}</option>`).join("")}</select>`;
+  const rows = (list, roles) => `<table class="people"><thead><tr><th>${t("Name")}</th><th>${t("Organisation")}</th><th>${t("Email")}</th><th>${t("Role")}</th><th></th></tr></thead><tbody>
+    ${list.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.org || "")}</td><td>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}</td>
+      <td>${roleSel(c, roles)}</td><td><button class="link" data-delc="${c.id}">${t("Remove")}</button></td></tr>`).join("")}</tbody></table>`;
+  const team = cs.filter(c => c.role === TEAM);
+  const ext = outside.flatMap(r => cs.filter(c => c.role === r.key));     // in role order
+  const missing = outside.filter(r => !cs.some(c => c.role === r.key));
+  const form = (id, roles, title) => `<form class="addrow" id="${id}"><h3>${title}</h3><div class="addgrid">
+      <div><label for="${id}-name">${t("Name")}</label><input id="${id}-name" required></div>
+      <div><label for="${id}-org">${t("Organisation")}</label><input id="${id}-org"></div>
+      <div><label for="${id}-email">${t("Email")}</label><input id="${id}-email" type="email"></div>
+      ${roles ? `<div><label for="${id}-role">${t("Role")}</label><select id="${id}-role">${roles.map(r => `<option value="${r.key}">${esc(pick(r, "name"))}</option>`).join("")}</select></div>` : ""}
+      <div class="addbtn"><button>${t("Add")}</button></div></div>
+      ${roles ? `<p class="hint" id="${id}-about"></p>` : ""}<p class="err" id="${id}-err"></p></form>`;
+  const html = `<section class="step-intro"><div><h2>${t("Your team")}</h2><p class="hint">${t("Everyone on the project side. They sign the documents and hold the registry account.")}</p></div></section>
+    ${team.length ? rows(team, META.personas) : `<p class="hint">${t("No one added yet.")}</p>`}
+    ${form("ct", null, t("Add someone to your team"))}
+    <section class="step-intro after"><div><h2>${t("Outside your team")}</h2><p class="hint">${t("Auditors, the registry, regulators, landholders and buyers. A role can have several people. The workflow and documents show who each item goes to, with their email ready.")}</p></div></section>
+    ${ext.length ? rows(ext, META.personas) : `<p class="hint">${t("No one added yet.")}</p>`}
+    ${form("cx", outside, t("Add someone outside your team"))}
+    ${missing.length ? `<p class="hint">${t("No one yet for")}: ${missing.map(r => esc(pick(r, "name"))).join(", ")}</p>` : ""}`;
   const wire = () => {
-    $("#c-form").onsubmit = async e => {
+    const about = () => { const r = roleOf($("#cx-role").value); $("#cx-about").textContent = [pick(r, "about"), r.examples ? `${t("For example")}: ${r.examples}` : ""].filter(Boolean).join(" "); };
+    $("#cx-role").onchange = about; about();
+    [["ct", () => TEAM], ["cx", () => $("#cx-role").value]].forEach(([id, role]) => $("#" + id).onsubmit = async e => {
       e.preventDefault();
-      const c = { id: Math.random().toString(36).slice(2, 10), role: $("#c-role").value, name: $("#c-name").value.trim(), org: $("#c-org").value.trim(), email: $("#c-email").value.trim() };
-      if (!c.name) { $("#c-err").textContent = t("Add a name."); return; }
-      try { await ctx.patch({ contacts: [...cs, c] }); toast(t("Person added.")); ctx.again(); } catch (err) { $("#c-err").textContent = err.message; }
-    };
+      const c = { id: Math.random().toString(36).slice(2, 10), role: role(), name: $(`#${id}-name`).value.trim(), org: $(`#${id}-org`).value.trim(), email: $(`#${id}-email`).value.trim() };
+      if (!c.name) { $(`#${id}-err`).textContent = t("Add a name."); return; }
+      try { await ctx.patch({ contacts: [...cs, c] }); toast(t("Person added.")); ctx.again(); } catch (err) { $(`#${id}-err`).textContent = err.message; }
+    });
+    $$("[data-role]").forEach(sel => sel.onchange = async () => { await ctx.patch({ contacts: cs.map(c => c.id === sel.dataset.role ? { ...c, role: sel.value } : c) }); toast(t("Role changed.")); ctx.again(); });
     $$("[data-delc]").forEach(b => b.onclick = async () => { await ctx.patch({ contacts: cs.filter(c => c.id !== b.dataset.delc) }); ctx.again(); });
   };
   return { html, wire };
