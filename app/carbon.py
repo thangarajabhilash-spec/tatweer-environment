@@ -88,6 +88,19 @@ def NAT(p, what):
             sel(f"{p}_mit", "Mitigation", *MITIGATION)]
 
 
+SDGS = ("SDG 13 Climate action", "SDG 14 Life below water", "SDG 15 Life on land", "SDG 8 Decent work", "SDG 5 Gender equality",
+        "SDG 1 No poverty", "SDG 4 Quality education", "SDG 6 Clean water", "SDG 11 Sustainable cities")
+SDG_METRICS = ("Mangrove area restored (ha)", "GHG removals (tCO2e)", "Saplings surviving (count)", "Local jobs created (person-days)",
+               "Women employed (people)", "Community members trained (people)", "Fish nursery habitat created (ha)", "Shoreline protected (km)")
+CCP_Q = [
+    (44, "CCP label (ICVCM)", "Core Carbon Principles label", [
+        sel("ccp", "Aim for credits with the ICVCM CCP label?", "Yes", "No", "Not decided"),
+        sel("art6", "Article 6 authorisation status", "Not requested", "Requested", "Granted")]),
+    (45, "CCP label (ICVCM)", "Host-country authorisation", []),
+    (46, "CCP label (ICVCM)", "SDG contributions with measured indicators", [
+        f for i in (1, 2, 3) for f in (sel(f"sdg{i}", f"Goal {i}", *SDGS), sel(f"m{i}", "Indicator", *SDG_METRICS), num(f"v{i}", "Value", step=0.01))]),
+]
+
 Q = [  # id, section, short title, fields (empty = computed by the tool, nothing to fill in)
     (1, "Site and boundary", "Plots and boundary", []),
     (2, "Site and boundary", "Land and carbon rights", [
@@ -163,16 +176,15 @@ Q = [  # id, section, short title, fields (empty = computed by the tool, nothing
         sel("consult", "Status", "Not started", "Planned", "Held", "Complete, with grievance process")]),
     (26, "Safeguards", "Protected habitat", [
         sel("habitat", "Overlap with", "None known", "Protected area", "Seagrass or dugong habitat", "Bird feeding flats", "Ramsar site")]),
-    (27, "Safeguards", "Benefits beyond carbon", [
-        sel("sdg", "Main Sustainable Development Goal", "SDG 14 Life below water", "SDG 15 Life on land", "SDG 8 Decent work", "SDG 11 Sustainable cities")]),
+
     (28, "Program", "Other claims on this area", [
         sel("claim", "Already claimed under another program?", "No", "Yes"),
-        sel("art6", "Article 6 authorisation", "Not needed", "Applied for", "Granted"),
-        sel("ccp", "Aim for CCP-labelled credits (ICVCM)?", "Yes", "No", "Not decided")]),
+        ]),
     (29, "Program", "Who is responsible", [
         txt("proponent", "Project proponent (organisation)"),
         sel("vvb", "Auditor (VVB)", "Not chosen", "Shortlisted", "Contracted")]),
 ]
+Q += CCP_Q
 QUESTIONS = [dict(id=i, section=s, title=t, fields=f) for i, s, t, f in Q]
 
 
@@ -189,6 +201,28 @@ def counts(p, crediting=True):
 def crediting(project):
     """Whether the project is going for carbon credits. Credit rules (deductions, excluded plots) apply only then."""
     return (project.get("carbon") or {}).get("intent") == "yes"
+
+
+# Host country and its Article 6 authority, from where the plots are. Bounding boxes are rough; the first match wins.
+HOSTS = [
+    ("Qatar", (50.7, 24.4, 51.7, 26.2), "the Ministry of Environment and Climate Change"),
+    ("United Arab Emirates", (51.0, 22.5, 56.5, 26.5), "Ministry of Climate Change and Environment (MOCCAE)"),
+    ("Saudi Arabia", (34.5, 16.0, 55.7, 32.2), "the Designated National Authority for Article 6, Ministry of Energy"),
+    ("Oman", (52.0, 16.6, 59.9, 26.4), "the Environment Authority"),
+    ("India", (68.0, 6.5, 97.5, 35.7), "the National Designated Authority for the Implementation of the Paris Agreement (NDAIAPA), Ministry of Environment, Forest and Climate Change"),
+]
+
+
+def host_country(plots):
+    """The host country and the body that authorises Article 6 transfers there, from the first plot's centre."""
+    for p in plots:
+        if p.get("polygon"):
+            lon, lat = centroid(p["polygon"])
+            for name, (x0, y0, x1, y1), body in HOSTS:
+                if x0 <= lon <= x1 and y0 <= lat <= y1:
+                    return dict(country=name, authority=body)
+            break
+    return dict(country=None, authority=None)
 
 
 def suggest(plots):
@@ -212,6 +246,9 @@ def suggest(plots):
     kinds = {p["species"] for p in plots if p.get("species")}
     if kinds:
         out.setdefault("12", {})["species"] = species.label(*kinds) if len(kinds) == 1 else "Mixed species"
+    if plots:   # the two SDG indicators every mangrove project can measure from its own data
+        out["46"] = {"sdg1": "SDG 14 Life below water", "m1": "Mangrove area restored (ha)", "v1": round(sum(area_ha(p["polygon"]) for p in plots), 2),
+                     "sdg2": "SDG 13 Climate action", "m2": "GHG removals (tCO2e)"}
     return out
 
 
@@ -237,6 +274,10 @@ def prefill(project, plots):
         n = f", {p['sapling_count']:,} saplings" if p.get("sapling_count") else ""
         lines.append(f"{p['name']}: {area_ha(p['polygon']):.2f} ha{n}, centroid {c[1]:.5f} N, {c[0]:.5f} E")
     pre = {1: "; ".join(lines) + "." if plots else ""}
+    h = host_country(plots)
+    pre[45] = (f"Host country: {h['country']}. Authorising body: {h['authority']}. The letter of authorisation request is drafted on the Documents tab, "
+               "addressed to them. Authorisation is needed only for credits used toward another country's target or CORSIA; the CCP label marks authorised credits as an extra attribute."
+               if h["country"] else "Draw a plot to find the host country and its authorising body.")
     if with_a:
         parts, rec = [], []
         for p in with_a:

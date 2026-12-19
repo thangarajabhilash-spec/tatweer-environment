@@ -147,7 +147,7 @@ def _ctx(project, plots, est):
     longevity = int(g(20, "longevity") or years)
     meth = (project.get("carbon") or {}).get("methodology") or "VM0033-2.1"
     kinds = sorted({species.key(p) for p in use}) or [species.DEFAULT]
-    return dict(f=f, g=g, use=use, start=dates[0] if dates else None, who=who, proponent=proponent, years=years, meth=meth,
+    return dict(f=f, g=g, use=use, host=carbon.host_country(use or plots), start=dates[0] if dates else None, who=who, proponent=proponent, years=years, meth=meth,
                 longevity=longevity, kinds=kinds, flags=carbon.red_flags(project.get("answers") or {}, plots), pre=carbon.prefill(project, plots),
                 today=dt.date.today().isoformat(), area=sum(area_ha(p["polygon"]) for p in use))
 
@@ -277,15 +277,18 @@ def pd(project, plots, est, price=None):
     L += ["", "### 1.16 Double counting and participation with other GHG programs", "",
           f"Already claimed under another program: {g(28, 'claim') or TC('yes or no')}."]
     L += ["", "### 1.17 Double claiming, other forms of credit, and Scope 3 emissions", "",
-          f"Article 6 authorisation: {g(28, 'art6') or TC('not needed, applied for or granted')}. " + E("other-credits", "The project does not seek other environmental credits for the same reductions.") + " "
+          f"Host country: {c['host']['country'] or TC('country')}. Article 6 authorisation, from {c['host']['authority'] or TC('the authorising body')}: {g(44, 'art6') or TC('not requested, requested or granted')}. " + E("other-credits", "The project does not seek other environmental credits for the same reductions.") + " "
           + TC("confirm no sponsorship or CSR claim on the same trees")]
-    if g(28, "ccp") == "Yes":
+    if g(44, "ccp") == "Yes":
         L += ["", "**Core Carbon Principles (CCP) label.** The project intends its credits to carry the ICVCM CCP label. "
               + E("ccp", "The label depends on the VCS Program and the methodology category being CCP-approved by the ICVCM; the project applies the approved methodology version and any conditions the ICVCM set for its category, and keeps the evidence in the project record.") + " "
               + f"Methodology version used: {TC('version, as on the ICVCM approved list')}. CCP conditions for this category and how they are met: {TC('conditions and evidence')}. "
-              + f"CCP attributes sought: host-country authorisation ({g(28, 'art6') or 'not decided'}); quantified SDG impacts: {TC('indicators, or none')}."]
-    L += ["", "### 1.18 Sustainable development contributions", "", f"Main goal: {g(27, 'sdg') or TC('main SDG')}. " + E("co-benefits", "Mangroves also give fish nursery habitat and protect the shore.") + " "
-          + TC("measurable indicators, e.g. jobs, nursery area")]
+              + f"CCP attributes: host-country authorisation by {c['host']['authority'] or TC('the authorising body')} ({g(44, 'art6') or 'not requested'}); "
+              + f"quantified SDG impacts: {len(_sdg_rows(g, c, est, plots))} indicator(s), in section 1.18."]
+    rows = _sdg_rows(g, c, est, plots)
+    L += ["", "### 1.18 Sustainable development contributions", "", E("co-benefits", "Mangroves also give fish nursery habitat and protect the shore."), ""] + _table(
+        ["SDG", "Indicator", "Value", "How it is measured"],
+        [[r[0], r[1], r[2], TC("method and evidence, e.g. survey, payroll, site data")] for r in rows] or [[TC("SDG"), TC("indicator"), TC("value"), TC("method")]], add="sdgs")
     L += ["", "### 1.19 Additional information", "", f"Leakage management: the use displaced is {g(10, 'use') or (E('use-sat', _current_use(use)) if _current_use(use) else TC('current use of the area'))}. " + E("sensitive", "Commercially sensitive information: none identified.")]
     L += ["", "## 2 Safeguards and stakeholder engagement", "", "### 2.1 Stakeholder engagement and consultation", "",
           f"Status: {g(25, 'consult') or TC('consultation status')}. " + E("sep", "The stakeholder engagement plan drafted by Tidewise lists who is affected and how they are consulted.") + " "
@@ -411,6 +414,21 @@ FLOOD_LABEL = {"in_band": "Within the natural range", "low_edge": "Wetter edge",
                "too_dry": "Drier than natural stands", "no_reference": "No natural stand to compare"}
 
 
+def _host(plots):
+    return carbon.host_country(plots)
+
+
+def _sdg_rows(g, c, est, plots):
+    """The SDG indicators from the questionnaire. Area, removals and survival fill in from the project's data when no value is typed."""
+    auto = {"Mangrove area restored (ha)": f"{c['area']:.2f}", "GHG removals (tCO2e)": f"{est['tco2e']:,.0f} (estimated)" if est.get("tco2e") else None}
+    rows = []
+    for i in (1, 2, 3):
+        sdg, m, v = g(46, f"sdg{i}"), g(46, f"m{i}"), g(46, f"v{i}")
+        if sdg and m:
+            rows.append([sdg, m, f"{v:g}" if isinstance(v, (int, float)) else (str(v) if v else (auto.get(m) or TC("value")))])
+    return rows
+
+
 def _pct(v, unit="%"):
     return "–" if v is None else f"{v:g}{unit}"
 
@@ -529,7 +547,7 @@ def listing(project, plots, est, price=None):
         ["Proof of VVB contracting (under validation only)", f"{vvb[0].get('org') or vvb[0].get('name')} added" if vvb else "Not yet"],
         ["Pipeline listing fee", E("fee", "USD 1,500, paid before Verra processes the request")]], add="checklist")
     L += ["", "## Project information for the listing", ""] + _table(["Field", "Value"], [
-        ["Project name", project["name"]], ["Proponent", c["proponent"] or TC("organisation", "proponent")], ["Country", E("country", "United Arab Emirates")],
+        ["Project name", project["name"]], ["Proponent", c["proponent"] or TC("organisation", "proponent")], ["Country", c["host"]["country"] or TC("country")],
         ["Methodology", E("meth", "VM0033 v2.1")], ["Sectoral scope", E("scope", "14 (AFOLU), WRC")], ["Area", f"{c['area']:.2f} ha"],
         ["Start date", c["start"] or TC("date", "start-date")], ["Estimated annual removals", f"{(est['tco2e'] or 0) / max(est.get('years') or 1, 1):,.0f} tCO2e (indicative)"]])
     L += ["", E("issues", "Verra may raise issues; answer within 90 days or the request is made inactive. Under VCS v5.0 the listing deadline is 1 year after the crediting period starts."), ""]
@@ -673,7 +691,7 @@ def mr(project, plots, est, price=None):
 def loa(project, plots, est, price=None):
     c = _ctx(project, plots, est)
     L = [f"# Request for a letter of authorisation under Article 6: {project['name']}", "", f"_{c['today']}_", "",
-         "To: " + E("to", "Ministry of Climate Change and Environment (MOCCAE), United Arab Emirates"), "",
+         "To: " + E("to", f"{c['host']['authority'] or 'the Article 6 authorising body'}, {c['host']['country'] or 'host country'}"), "",
          E("intro", "Elements follow the Verra Article 6 Letter of Authorization template. The UAE's procedure for issuing these letters is not published, so please confirm the process."), "",
          "## Mitigation activity", ""] + _table(["Item", "Value"], [
         ["Activity", E("activity", f"Mangrove restoration, {c['area']:.2f} ha")], ["Program and methodology", E("program", "Verra VCS, VM0033 v2.1")],
