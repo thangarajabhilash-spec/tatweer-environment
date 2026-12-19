@@ -92,7 +92,8 @@ Q = [  # id, section, short title, fields (empty = computed by the tool, nothing
     (1, "Site and boundary", "Plots and boundary", []),
     (2, "Site and boundary", "Land and carbon rights", [
         sel("tenure", "Who holds the land or seabed?", "Owned by the proponent", "Government land, permit held", "Leased or under concession", "Not secured yet"),
-        sel("rights", "Are the carbon rights in writing?", "Yes", "Being negotiated", "No")]),
+        sel("rights", "Are the carbon rights in writing?", "Yes", "Being negotiated", "No"),
+        sel("ead", "EAD approval for the planting", "Granted", "Applied for", "Not applied yet", "Not needed (outside Abu Dhabi)")]),
     (3, "Site and boundary", "Flooding against natural stands", []),
     (4, "Site and boundary", "Tide and soil data", [
         sel("datum", "Tide or datum survey on site", "Tide gauge", "GNSS or level survey", "Both", "None yet"),

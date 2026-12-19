@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy notice · Tidewise</title>
+<link rel="stylesheet" href="/tokens.css">
+<style>
+  body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg,#eef2f5);color:var(--ink,#13233a)}
+  main{max-width:720px;margin:0 auto;padding:48px 24px 80px}
+  h1{font-size:2rem;margin:0 0 4px}
+  h2{font-size:1.15rem;margin:32px 0 8px}
+  p,li{max-width:66ch}
+  .muted{color:var(--muted,#5b6875)}
+  table{border-collapse:collapse;width:100%;font-size:.95rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line,#d8dee5);vertical-align:top}
+  button{font:inherit;padding:8px 16px;border-radius:999px;border:1px solid var(--accent,#7a2a83);background:transparent;color:var(--accent,#7a2a83);cursor:pointer}
+  a{color:var(--accent,#7a2a83)}
+</style>
+</head>
+<body>
+<main>
+<p><a href="/">Back to Tidewise</a></p>
+<h1>Privacy notice</h1>
+<p class="muted">Last updated 19 December 2026</p>
+
+<p>Tidewise is a tool for planning and documenting mangrove restoration and carbon projects, built for the Tatweer Hackathon 2026. This notice explains what it stores, what it sends elsewhere, and the choices you have.</p>
+
+<h2>What you enter</h2>
+<p>Projects, plot outlines, questionnaire answers, document text, site data, the contacts you add (names, organisations, email addresses) and the proof files you upload. These are stored to run the app and nothing else. They are not sold, shared for advertising or used to train models.</p>
+<p>The hosted site runs on Cloudflare. Pages are served from Cloudflare's network; project data is stored in its Western Europe region.</p>
+
+<h2>Cookies and storage on your device</h2>
+<table>
+<tr><th>Name</th><th>Why</th><th>Kept for</th></tr>
+<tr><td><code>tidewise_session</code></td><td>Keeps you signed in after you enter the site password. Essential: the site does not work without it.</td><td>30 days</td></tr>
+<tr><td>Browser storage: language, theme, layout, your consent choice</td><td>Remembers your settings. Stays on your device.</td><td>Until you clear it</td></tr>
+<tr><td>Field app storage</td><td>Keeps site walks on your phone until they are sent.</td><td>Until sent</td></tr>
+<tr><td>PostHog cookies and storage</td><td>Analytics, <strong>only if you accept</strong>. See below.</td><td>Up to 1 year</td></tr>
+</table>
+
+<h2>Analytics, only with your consent</h2>
+<p>If you accept, the hosted site uses PostHog, hosted in the EU, to count which screens are used (with project and plot IDs removed), to count actions such as creating a project, and to record sessions so we can see where people get stuck. Session recordings hide everything typed into forms. If you decline, PostHog is not loaded at all. Nothing is collected when Tidewise runs on your own computer.</p>
+<p><button id="change">Change my analytics choice</button> <span id="state" class="muted"></span></p>
+
+<h2>What is sent to other services</h2>
+<ul>
+<li><strong>Site checks</strong> send plot coordinates, not names or contacts, to open-data services: Microsoft Planetary Computer (Sentinel-2 and Landsat images), Open-Meteo (tides) and NASA's sea-level projection tool.</li>
+<li><strong>Maps</strong> load satellite tiles from EOX and the map library from unpkg; fonts load from Google Fonts. These services see your IP address, as with any website.</li>
+<li><strong>Email links</strong> ("Send to") open your own email program. Tidewise does not send email.</li>
+</ul>
+
+<h2>Keeping and deleting</h2>
+<p>Data is kept until you delete it. Deleting a project erases its plots, answers, documents, saved versions and proof files. Within a live project, records in the project record can be withdrawn but not deleted, so an auditor can see what was there; to have one erased, delete the project or contact us.</p>
+
+<h2>Contact</h2>
+<p>Questions or requests about your data: open an issue at <a href="https://github.com/thangarajabhilash-spec/tatweer-environment/issues">github.com/thangarajabhilash-spec/tatweer-environment</a>.</p>
+</main>
+<script>
+const st = document.getElementById("state");
+const show = () => { const c = localStorage.consent; st.textContent = c === "yes" ? "Currently: accepted." : c === "no" ? "Currently: declined." : "Currently: not chosen."; };
+show();
+document.getElementById("change").onclick = () => { localStorage.removeItem("consent"); location.href = "/"; };
+</script>
+</body>
+</html>

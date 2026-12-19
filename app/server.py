@@ -595,8 +595,9 @@ class Handler(SimpleHTTPRequestHandler):
                 if m == "DELETE":
                     for x in store.children("plots", proj["id"]):
                         delete_plot(x["id"])
-                    for e in store.children("credit_events", proj["id"]):
-                        store.delete("credit_events", e["id"])
+                    for tbl in ("credit_events", "records", "attachments"):   # deleting a project erases everything in it, proof files included
+                        for e in store.children(tbl, proj["id"]):
+                            store.delete(tbl, e["id"])
                     store.delete("projects", proj["id"])
                     return S(200, {"ok": True})
                 return S(200, project_view(proj, full=True))

@@ -74,6 +74,7 @@ function page(error, status) {
   ${error ? `<p id="error" role="alert">${error}</p>` : ""}
   <button>Sign in</button>
 </form>
+<p style="text-align:center;font-size:.85rem"><a href="/privacy.html">Privacy notice</a></p>
 </body>
 </html>`, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }

@@ -273,7 +273,7 @@ def pd(project, plots, est, price=None):
     L += ["", E("boundary", "The boundary is in the geolocation (KML) file exported from Tidewise.")]
     L += ["", "### 1.15 Compliance with laws and other regulatory frameworks", "",
           E("laws", "Relevant UAE law includes Federal Law No. 24 of 1999 on the protection and development of the environment, and in Abu Dhabi the permits of the Environment Agency – Abu Dhabi (EAD).") + " "
-          f"Is the planting required by law, permit or contract? {g(15, 'required') or TC('answer in the eligibility questions')}. " + TC("list permits held, with reference numbers")]
+          f"Is the planting required by law, permit or contract? {g(15, 'required') or TC('answer in the eligibility questions')}. " + f"EAD approval for the planting: {g(2, 'ead') or TC('granted, applied for or not yet')}. " + TC("list permits held, with reference numbers")]
     L += ["", "### 1.16 Double counting and participation with other GHG programs", "",
           f"Already claimed under another program: {g(28, 'claim') or TC('yes or no')}."]
     L += ["", "### 1.17 Double claiming, other forms of credit, and Scope 3 emissions", "",

@@ -87,7 +87,7 @@ STAGES = [
         s("eligible", "Answer the eligibility questions", "الإجابة عن أسئلة الأهلية", "Additionality, land rights, permanence and safeguards. Blocking answers are flagged at once.", auto="eligible"),
         s("rights", "Secure land and carbon rights", "تأمين حقوق الأرض والكربون", "You need written right to use the site and to its carbon. Most UAE coastal land is government land and mangroves are protected by law, so this is usually an agreement with the emirate.",
           "Send the rights request to the landholder.", docs=["rights"], to="landholder", exit="Written agreement covering the site and its carbon.", src=["std47"]),
-        s("permit", "Environmental permit", "التصريح البيئي", "Work on the coast in Abu Dhabi, such as channels or planting, needs EAD approval.", "Ask EAD which permit applies.", to="ead", src=["ead"]),
+        s("permit", "EAD planting approval", "موافقة هيئة البيئة على الزراعة", "Work on the coast in Abu Dhabi, such as channels or planting, needs approval from the Environment Agency – Abu Dhabi (EAD). Record the status in the eligibility questions and attach the approval as proof.", "Ask EAD which permit applies.", to="ead", src=["ead"]),
     ]),
     dict(key="account", name="Registry account", name_ar="حساب السجل", summary="Open your account with the registry.", summary_ar="فتح حسابك لدى السجل.", steps=[
         s("account", "Open a Verra Registry account", "فتح حساب في سجل Verra", "Account and Project Hub access, after identity checks.", to="registry", fee="USD 750 to open, USD 750 a year", src=["fees", "life"]),
