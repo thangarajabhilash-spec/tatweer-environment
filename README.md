@@ -18,6 +18,8 @@ The interface is in English and Arabic (right to left). Registry documents stay 
 
 Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 
+**How we got here.** Tidewise began on 14 Dec as a mangrove site check, was tested with four people for Milestone 3, and became a connected carbon project tool on 19 Dec after testers told us the barrier was procedure, not the map. The earlier versions, and what changed each time, are kept in [docs/history](docs/history/README.md).
+
 | | Status on 19 Dec 2026 |
 |---|---|
 | Working build | Yes, live and hosted: site check, carbon estimate, eight document drafts, workflow board, offline field app for site walks, English and Arabic |
