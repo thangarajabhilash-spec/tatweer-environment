@@ -455,6 +455,7 @@ async function viewDoc(id, key) {
     try {
       // A field common to several documents also sets the shared value, so the other documents fill in from this one
       await patch({ doc_inputs: { [key]: { [i.dataset.gap]: i.value.trim() }, ...shared } });
+      if (shared._shared) { p.doc_inputs = p.doc_inputs || {}; p.doc_inputs._shared = { ...(p.doc_inputs._shared || {}), ...shared._shared }; }   // so a later change on this visit sees it
       const link = i.closest(".inherited")?.querySelector(".from"); if (link) link.hidden = true;
       i.classList.toggle("filled", now); left += was && !now ? 1 : !was && now ? -1 : 0;
       $("#d-left").textContent = left ? `${left} ${t("of")} ${total} ${t("fields to complete")}` : t("Every field filled");
