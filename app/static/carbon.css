@@ -195,8 +195,9 @@ dialog.preview iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 #d-proof{scroll-margin-top:56px}
 .proofs{list-style:none;padding:0;margin:0 0 12px}
 .proofs li{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line,#dde3ea)}
-.proofbtn{font:inherit;font-size:.75rem;line-height:1;padding:3px 7px;margin:0 4px;border:1px dashed var(--line,#c5cdd6);border-radius:999px;background:transparent;color:var(--muted,#5b6875);cursor:pointer;vertical-align:middle}
-.proofbtn.has{border-style:solid;border-color:var(--accent,#7a2a83);color:var(--accent,#7a2a83)}
+.proofbtn{display:inline-flex;align-items:center;gap:2px;font:inherit;font-size:.75rem;line-height:1;padding:4px;margin:0 4px;border:0;border-radius:6px;background:transparent;color:var(--muted,#5b6875);cursor:pointer;vertical-align:middle}
+.proofbtn.has{color:var(--accent,#7a2a83);font-weight:600}
+.proofbtn:focus-visible{outline:2px solid var(--accent,#7a2a83);outline-offset:1px}
 .proofbtn:hover{color:var(--accent,#7a2a83)}
 h3 .proofbtn{font-weight:400}
 .proofpop{display:block;margin:8px 0 12px;padding:12px;border:1px solid var(--line,#dde3ea);border-radius:10px;background:var(--panel,#fff);font-size:.9rem}

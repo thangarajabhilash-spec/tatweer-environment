@@ -75,7 +75,7 @@ Object.assign(AR, {
   "Questions": "الأسئلة", "Document": "الوثيقة", "View": "العرض", "Used": "مستخدم", "times in this document": "مرات في هذه الوثيقة", "Shared with the other documents that ask for it": "مشترك مع الوثائق الأخرى التي تطلبه", "Introduction": "المقدمة",
   "questions answered. Each answer fills every place it appears, in this document and the others.": "سؤالاً تمت الإجابة عنه. كل إجابة تملأ كل موضع تظهر فيه، في هذه الوثيقة وغيرها.",
   "Every value in this document comes from your project data and the eligibility questions. Switch to Document to edit the wording.": "كل القيم في هذه الوثيقة مأخوذة من بيانات مشروعك وأسئلة الأهلية. انتقل إلى الوثيقة لتعديل الصياغة.",
-  "Proof": "إثبات", "Proof for": "إثبات لـ", "Close": "إغلاق", "For": "لـ",
+  "proof files": "ملفات إثبات", "Proof": "إثبات", "Proof for": "إثبات لـ", "Close": "إغلاق", "For": "لـ",
   "Attach evidence to the field it supports with the Proof button beside it, or to the whole document below. Every file goes into the project record with a date and a SHA-256 fingerprint.": "أرفق الدليل بالحقل الذي يدعمه عبر زر الإثبات بجانبه، أو بالوثيقة كاملة أدناه. يُضاف كل ملف إلى سجل المشروع مع التاريخ وبصمة SHA-256.",
   "Attach the evidence behind this document as you write it: permits, rights letters, consultation minutes, lab results. Each file goes into the project record with a date and a SHA-256 fingerprint.": "أرفق الأدلة التي تستند إليها هذه الوثيقة أثناء كتابتها: التصاريح، خطابات الحقوق، محاضر التشاور، نتائج المختبر. يُضاف كل ملف إلى سجل المشروع مع التاريخ وبصمة SHA-256.",
   "Attach": "إرفاق",
@@ -243,13 +243,14 @@ const PROOF_KINDS = ["Land or carbon rights", "Permit or licence", "Consultation
 const kb = n => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 /* Proof for one field or question: a small button that shows how many files back it, and opens a box to see and attach them */
 const PROOF_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.kml,.geojson,.md";
-const proofBtn = (ref, label) => `<button type="button" class="proofbtn" data-proof="${esc(ref)}" data-plabel="${esc(label)}">${t("Proof")}</button>`;
+const CLIP = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
+const proofBtn = (ref, label) => `<button type="button" class="proofbtn" data-proof="${esc(ref)}" data-plabel="${esc(label)}" title="${t("Attach proof")}" aria-label="${t("Attach proof")}: ${esc(label)}">${CLIP}<span class="n"></span></button>`;
 function wireProofs(p, doc, after) {
   let by = {};
   const paint = async () => {
     const rows = (await api(`projects/${p.id}/records`)).filter(r => r.kind === "proof" && !r.withdrawn);
     by = {}; rows.forEach(r => { if (r.ref) (by[r.ref] ||= []).push(r); });
-    $$("[data-proof]").forEach(b => { const n = (by[b.dataset.proof] || []).length; b.textContent = n ? `${t("Proof")} (${n})` : t("Proof"); b.classList.toggle("has", !!n); });
+    $$("[data-proof]").forEach(b => { const n = (by[b.dataset.proof] || []).length; $(".n", b).textContent = n || ""; b.title = n ? `${n} ${t("proof files")}` : t("Attach proof"); b.classList.toggle("has", !!n); });
     if (after) after(rows);
   };
   paint();
