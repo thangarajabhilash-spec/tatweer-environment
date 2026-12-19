@@ -279,6 +279,11 @@ def pd(project, plots, est, price=None):
     L += ["", "### 1.17 Double claiming, other forms of credit, and Scope 3 emissions", "",
           f"Article 6 authorisation: {g(28, 'art6') or TC('not needed, applied for or granted')}. " + E("other-credits", "The project does not seek other environmental credits for the same reductions.") + " "
           + TC("confirm no sponsorship or CSR claim on the same trees")]
+    if g(28, "ccp") == "Yes":
+        L += ["", "**Core Carbon Principles (CCP) label.** The project intends its credits to carry the ICVCM CCP label. "
+              + E("ccp", "The label depends on the VCS Program and the methodology category being CCP-approved by the ICVCM; the project applies the approved methodology version and any conditions the ICVCM set for its category, and keeps the evidence in the project record.") + " "
+              + f"Methodology version used: {TC('version, as on the ICVCM approved list')}. CCP conditions for this category and how they are met: {TC('conditions and evidence')}. "
+              + f"CCP attributes sought: host-country authorisation ({g(28, 'art6') or 'not decided'}); quantified SDG impacts: {TC('indicators, or none')}."]
     L += ["", "### 1.18 Sustainable development contributions", "", f"Main goal: {g(27, 'sdg') or TC('main SDG')}. " + E("co-benefits", "Mangroves also give fish nursery habitat and protect the shore.") + " "
           + TC("measurable indicators, e.g. jobs, nursery area")]
     L += ["", "### 1.19 Additional information", "", f"Leakage management: the use displaced is {g(10, 'use') or (E('use-sat', _current_use(use)) if _current_use(use) else TC('current use of the area'))}. " + E("sensitive", "Commercially sensitive information: none identified.")]

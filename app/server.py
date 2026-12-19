@@ -305,7 +305,8 @@ def add_record(proj, b):
     Each carries a SHA-256 of its content, so anyone can show later that a file is the one recorded on that date."""
     kind = b.get("kind")
     base = dict(project_id=proj["id"], kind=kind, date=time.strftime("%Y-%m-%d"), at=time.time(),
-                note=str(b.get("note") or "").strip()[:500], doc=str(b.get("doc") or "")[:40] or None, withdrawn=False)
+                note=str(b.get("note") or "").strip()[:500], doc=str(b.get("doc") or "")[:40] or None, withdrawn=False,
+                ref=str(b.get("ref") or "")[:80] or None, ref_label=str(b.get("ref_label") or "").strip()[:160] or None)
     if kind == "version":
         key = b.get("doc")
         if key not in documents.GENERATORS:

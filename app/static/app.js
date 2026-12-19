@@ -904,7 +904,7 @@ function eligibilityTab(p, { registered, again, patch }) {
     ${sections.map(sec => `<section class="qs"><div class="qs-head"><h2>${esc(sec)}</h2>${SEC_INTRO[sec] ? `<p class="note">${SEC_INTRO[sec]}</p>` : ""}</div><div>
       ${META.questions.filter(q => q.section === sec).map(q => {
         if (q.id === 18) return `<div class="q"><h3>${esc(q.title)}</h3><p>${fmt(p.estimate.cover_pct, 1)}% cover and about ${tonnes(p.estimate.tco2e)} tCO2e over ${p.estimate.years} years. <a href="#/credits/${p.id}/estimate">Change the assumptions</a></p></div>`;
-        return `<div class="q"><h3>${esc(q.title)}</h3>${q.fields.length ? `<div class="qf">${q.fields.map(f => fieldInput(q, f, val(q.id, f.key), saved(q.id, f.key) == null && sug(q.id, f.key) != null)).join("")}</div>`
+        return `<div class="q"><h3>${esc(q.title)} ${proofBtn(`q:${q.id}`, q.title)}</h3>${q.fields.length ? `<div class="qf">${q.fields.map(f => fieldInput(q, f, val(q.id, f.key), saved(q.id, f.key) == null && sug(q.id, f.key) != null)).join("")}</div>`
           : `<p>${esc(p.prefill[q.id] || "Filled in once a plot has been assessed.")}</p>`}</div>`; }).join("")}</div></section>`).join("")}
     <div class="dock"><span>${left ? `${left} of ${fields.length} answers missing. The draft lists them.` : "Every question is answered."}</span>
       <a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Boundaries (KML)</a><a class="btn ghost" href="/api/projects/${p.id}/docs/pd.md" download>Download PDD draft</a><a class="btn" href="#/credits/${p.id}/docs/pd">Open the PD</a></div>`;
@@ -917,6 +917,7 @@ function eligibilityTab(p, { registered, again, patch }) {
       toast("Registration saved."); again();
     });
     wireOther();
+    wireProofs(p, "eligibility");
     $$("[data-q]").forEach(i => i.onchange = async () => {
       const q = i.dataset.q, focus = i.id;
       ans[q] = { fields: { ...(ans[q]?.fields || {}), [i.dataset.f]: i.type === "number" && i.value !== "" ? +i.value : i.value }, updated: today() };

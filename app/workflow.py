@@ -7,6 +7,7 @@ import carbon
 
 V = dict(
     std5=dict(name="VCS Standard v5.0", url="https://verra.org/documents/vcs-standard-v5-0/"),
+    ccp=dict(name="ICVCM Core Carbon Principles: assessment status of programs and methodologies", url="https://icvcm.org/assessment-status/"),
     std47=dict(name="VCS Standard v4.7", url="https://verra.org/documents/vcs-standard-v4-7"),
     ri=dict(name="Verra Registration and Issuance Process v5.0", url="https://verra.org/documents/registration-and-issuance-process-v5-0/"),
     fees=dict(name="Verra Program Fee Schedule v1.1", url="https://verra.org/documents/program-fee-schedule"),
@@ -82,6 +83,7 @@ STAGES = [
     dict(key="feasibility", name="Feasibility", name_ar="الجدوى", summary="Can this site earn credits at all?", summary_ar="هل يمكن لهذا الموقع أن يحقق أرصدة أصلاً؟", steps=[
         s("screen", "Screen the site", "فحص الموقع", "Satellite check of flooding against natural mangroves, and the site risks.", "Draw your plots and run the site check.", auto="screen", src=["ead"]),
         s("method", "Choose the methodology", "اختيار المنهجية", "Pick the rules the project will follow. For mangroves, VM0033 v2.1; v3.0 is in revision.", "Choose it in the eligibility questionnaire, on the Documents tab.", auto="method", src=["vm33"]),
+        s("ccp", "Check the CCP label path", "التحقق من مسار علامة CCP", "The Integrity Council's Core Carbon Principles (CCP) label is given to credits, not projects. It needs two approvals outside your control, the program and the methodology category, both decided by the ICVCM. Your part: use a methodology version the ICVCM has approved, meet any conditions it set for that category, and keep the evidence. The registry then tags eligible credits as CCP at issuance. Optional extra attributes: host-country authorisation (Article 6) and quantified SDG impacts.", "Check the ICVCM list before fixing the methodology version, and answer the CCP question in the eligibility questionnaire.", src=["ccp"]),
         s("eligible", "Answer the eligibility questions", "الإجابة عن أسئلة الأهلية", "Additionality, land rights, permanence and safeguards. Blocking answers are flagged at once.", auto="eligible"),
         s("rights", "Secure land and carbon rights", "تأمين حقوق الأرض والكربون", "You need written right to use the site and to its carbon. Most UAE coastal land is government land and mangroves are protected by law, so this is usually an agreement with the emirate.",
           "Send the rights request to the landholder.", docs=["rights"], to="landholder", exit="Written agreement covering the site and its carbon.", src=["std47"]),

@@ -72,6 +72,8 @@ Object.assign(AR, {
   "Organisation": "الجهة",
   "Add a field": "أضف حقلاً", "Add a role": "أضف دوراً", "Add a stage": "أضف مرحلة", "Add site data": "أضف بيانات الموقع", "Add site data from walks": "أضف بيانات الموقع من الجولات", "Add stage": "إضافة مرحلة", "Add step": "إضافة خطوة", "Add their contact under People": "أضف جهة الاتصال في صفحة الأشخاص", "Change stages and steps": "تعديل المراحل والخطوات", "Check the plot outlines on the map": "راجع حدود القطع على الخريطة", "Choose it in the eligibility questionnaire": "اخترها في استبيان الأهلية", "Date collected": "تاريخ الجمع", "Delete stage": "حذف المرحلة", "Do it in Tidewise": "نفّذها في Tidewise", "Done changing": "انتهيت من التعديل", "Down": "لأسفل", "Download the boundary file (KML)": "نزّل ملف الحدود (KML)", "Draw a plot first.": "ارسم قطعة أولاً.", "Draw and check plots on the map": "ارسم القطع وافحصها على الخريطة", "Draw new planting on the map": "ارسم الزراعة الجديدة على الخريطة", "Draw plots to make a map from your site data.": "ارسم القطع لإنشاء خريطة من بيانات موقعك.", "Edit": "تعديل", "Every stage a project passes through, from first idea to retired credits. Open a card to see what it needs, the documents, fees, who acts, and where to do it in Tidewise.": "كل مرحلة يمر بها المشروع، من الفكرة الأولى إلى إلغاء الأرصدة. افتح بطاقة لترى ما تحتاجه والوثائق والرسوم ومن يتولاها وأين تنفذها في Tidewise.", "Field added.": "تمت إضافة الحقل.", "Field name": "اسم الحقل", "From your site data": "من بيانات موقعك", "Give the people in this role another role first.": "أعطِ الأشخاص في هذا الدور دوراً آخر أولاً.", "Image added.": "تمت إضافة الصورة.", "Move down": "انقل لأسفل", "Move left": "انقل لليسار", "Move right": "انقل لليمين", "Move up": "انقل لأعلى", "Move stages and steps into the order you work in, and add your own. Standard steps can be marked Not needed but not deleted, so the registry path stays complete.": "رتّب المراحل والخطوات حسب طريقة عملك، وأضف ما يخصك. يمكن وسم الخطوات القياسية بأنها غير مطلوبة لكن لا يمكن حذفها، كي يبقى مسار التسجيل كاملاً.", "Move the standard steps out first.": "انقل الخطوات القياسية خارجها أولاً.", "Name the grievance contact in the stakeholder plan": "حدد مسؤول الشكاوى في خطة أصحاب المصلحة", "New step": "خطوة جديدة", "New step in": "خطوة جديدة في", "No one": "لا أحد", "Note": "ملاحظة", "Nothing recorded yet.": "لم يُسجَّل شيء بعد.", "Ongoing measurements from site walks, tied to each plot. Name your own fields, such as survival count, salinity or crab burrows. The field app asks for the same fields on site, and the Monitoring Report lists them.": "قياسات مستمرة من جولات الموقع، مرتبطة بكل قطعة. سمِّ حقولك بنفسك، مثل عدد الشتلات الحية أو الملوحة أو جحور السرطانات. يطلب التطبيق الميداني الحقول نفسها في الموقع، ويدرجها تقرير الرصد.", "Open the eligibility questionnaire": "افتح استبيان الأهلية", "Open the field app for site walks": "افتح التطبيق الميداني لجولات الموقع", "Other (type your own)": "أخرى (اكتبها بنفسك)", "Put the roles in the order you deal with them, and add your own, such as a nursery supplier or a drone survey firm. Your own roles can be chosen for people and for your own workflow steps.": "رتّب الأدوار حسب ترتيب تعاملك معها، وأضف أدوارك الخاصة مثل مورّد المشاتل أو شركة المسح بالطائرات المسيّرة. يمكن اختيار أدوارك للأشخاص ولخطوات مسار العمل الخاصة بك.", "Record each meeting in the stakeholder plan": "سجّل كل اجتماع في خطة أصحاب المصلحة", "Role added.": "تمت إضافة الدور.", "Role name": "اسم الدور", "Roles": "الأدوار", "Save site data": "احفظ بيانات الموقع", "Save step": "احفظ الخطوة", "See the site check results": "اطلع على نتائج فحص الموقع", "See the site risks": "اطلع على مخاطر الموقع", "See the totals on Credits": "اطلع على المجاميع في صفحة الأرصدة", "Site data": "بيانات الموقع", "Site data saved.": "تم حفظ بيانات الموقع.", "Stage name": "اسم المرحلة", "Take out": "إزالة",
   "Proof for this document": "إثباتات هذه الوثيقة",
+  "Proof": "إثبات", "Proof for": "إثبات لـ", "Close": "إغلاق", "For": "لـ",
+  "Attach evidence to the field it supports with the Proof button beside it, or to the whole document below. Every file goes into the project record with a date and a SHA-256 fingerprint.": "أرفق الدليل بالحقل الذي يدعمه عبر زر الإثبات بجانبه، أو بالوثيقة كاملة أدناه. يُضاف كل ملف إلى سجل المشروع مع التاريخ وبصمة SHA-256.",
   "Attach the evidence behind this document as you write it: permits, rights letters, consultation minutes, lab results. Each file goes into the project record with a date and a SHA-256 fingerprint.": "أرفق الأدلة التي تستند إليها هذه الوثيقة أثناء كتابتها: التصاريح، خطابات الحقوق، محاضر التشاور، نتائج المختبر. يُضاف كل ملف إلى سجل المشروع مع التاريخ وبصمة SHA-256.",
   "Attach": "إرفاق",
   "Attach proof": "إرفاق إثبات",
@@ -236,6 +238,47 @@ function documentsTab(p, ctx) {
 /* ---------- The project record: saved draft versions and proof files, for audit ---------- */
 const PROOF_KINDS = ["Land or carbon rights", "Permit or licence", "Consultation record", "Field data or survey", "Lab results", "Photos", "Correspondence", "Contract or agreement", "Other"];
 const kb = n => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
+/* Proof for one field or question: a small button that shows how many files back it, and opens a box to see and attach them */
+const PROOF_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.kml,.geojson,.md";
+const proofBtn = (ref, label) => `<button type="button" class="proofbtn" data-proof="${esc(ref)}" data-plabel="${esc(label)}">${t("Proof")}</button>`;
+function wireProofs(p, doc, after) {
+  let by = {};
+  const paint = async () => {
+    const rows = (await api(`projects/${p.id}/records`)).filter(r => r.kind === "proof" && !r.withdrawn);
+    by = {}; rows.forEach(r => { if (r.ref) (by[r.ref] ||= []).push(r); });
+    $$("[data-proof]").forEach(b => { const n = (by[b.dataset.proof] || []).length; b.textContent = n ? `${t("Proof")} (${n})` : t("Proof"); b.classList.toggle("has", !!n); });
+    if (after) after(rows);
+  };
+  paint();
+  $$("[data-proof]").forEach(b => b.onclick = e => {
+    e.preventDefault();
+    const open = document.querySelector(".proofpop"), same = open && open.dataset.for === b.dataset.proof;
+    open?.remove();
+    if (same) return;
+    const ref = b.dataset.proof, label = b.dataset.plabel, list = by[ref] || [];
+    const pop = document.createElement("div");
+    pop.className = "proofpop"; pop.dataset.for = ref;
+    pop.innerHTML = `<p class="hint">${t("Proof for")}: <b>${esc(label)}</b></p>
+      ${list.length ? `<ul class="proofs">${list.map(r => `<li><a href="/api/records/${r.id}" download>${esc(r.name)}</a><span class="hint">${esc(t(r.category))} · ${esc(r.date)} · ${kb(r.size)}</span></li>`).join("")}</ul>` : ""}
+      <form class="pp-form"><input type="file" required accept="${PROOF_ACCEPT}" aria-label="${t("Proof file")}">${otherSelect("pp-cat", PROOF_KINDS, "Other")}
+        <button>${t("Attach")}</button><button type="button" class="ghost" data-ppclose>${t("Close")}</button></form>`;
+    b.insertAdjacentElement("afterend", pop);
+    wireOther(pop);
+    pop.querySelector("[data-ppclose]").onclick = () => pop.remove();
+    pop.querySelector("form").onsubmit = async ev => {
+      ev.preventDefault();
+      const file = pop.querySelector("input[type=file]").files[0];
+      if (!file) return;
+      if (file.size > 1_000_000) { toast(t("Files up to 1 MB. Compress it or split it.")); return; }
+      const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+      try {
+        await api(`projects/${p.id}/records`, { method: "POST", body: { kind: "proof", name: file.name, data, category: pop.querySelector("#pp-cat").value, doc, ref, ref_label: label } });
+        pop.remove(); toast(t("Attached, and added to the project record.")); paint();
+      } catch (err) { toast(err.message); }
+    };
+  });
+}
+
 function recordsSection(p, docs) {
   return `<section class="records" id="records"><h2>${t("Project record")}</h2>
     <p class="hint">${t("Saved versions of each draft and the proof behind them, in one place for the auditor. Every file gets a date and a SHA-256 fingerprint, so anyone can check later that it is the file recorded here. Nothing is deleted: a record can only be withdrawn, with a reason.")}</p>
@@ -257,7 +300,7 @@ async function wireRecords(p, docs) {
       ${rows.map(r => `<tr class="${r.withdrawn ? "left-out" : ""}"><td>${fmtDate(r.date)}</td>
         <td><a href="/api/records/${r.id}" download>${esc(r.name)}</a>${r.kind === "version" ? `<span class="sub">${t("Version")} ${r.version} · ${r.open_fields} ${t("of")} ${r.total_fields} ${t("fields to complete")} · ${t(DOC_STATE[r.status] || r.status)}</span>` : ""}
           ${r.note ? `<span class="sub">${esc(r.note)}</span>` : ""}${r.withdrawn ? `<span class="sub">${t("Withdrawn")} ${fmtDate(r.withdrawn_on)}${r.withdrawn_why ? `: ${esc(r.withdrawn_why)}` : ""}</span>` : ""}</td>
-        <td>${esc(t(r.category))}</td><td>${esc(name(r.doc))}</td><td class="num">${kb(r.size)}</td>
+        <td>${esc(t(r.category))}</td><td>${esc(name(r.doc))}${r.ref_label ? `<span class="hint"> · ${esc(r.ref_label)}</span>` : ""}</td><td class="num">${kb(r.size)}</td>
         <td><code title="${r.sha256}">${r.sha256.slice(0, 12)}…</code></td>
         <td>${r.withdrawn ? "" : `<button class="link" data-wd="${r.id}">${t("Withdraw")}</button>`}</td></tr>`).join("")}</tbody></table>`;
     $$("[data-wd]").forEach(b => b.onclick = async () => {
@@ -338,8 +381,8 @@ async function viewDoc(id, key) {
     .replace(/⟦e:([\w-]+):([dus]):([^:⟧]*):([^:⟧]*)⟧/g, (_, k, st, v, d) => `<span class="ed ${st === "d" ? "" : "mine"}" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-label="${t("Editable text")}" data-ed="${k}" data-raw="${esc(dq(v))}" data-def="${esc(dq(d))}">${mdInline(dq(v))}</span>${st === "s" ? `<button type="button" class="link stale" data-reset="${k}">${t("Your project data changed this text since you edited it. Use the new text")}</button>` : ""}`)
     .replace(/⟦x:([\w-]+):(\d+):(\d+):([^:⟧]*)⟧/g, (_, k, i, j, v) => `<input class="gap filled" data-rows="${k}" data-i="${i}" data-j="${j}" value="${esc(dq(v))}" aria-label="${t("Your row")}">`)
     .replace(/<p>⟦add:([\w-]+):(\d+)⟧<\/p>/g, (_, k, n) => `<p class="addrowp"><button type="button" class="ghost small" data-addrow="${k}" data-n="${n}">${t("Add a row")}</button></p>`)
-    .replace(/⟦g:([\w-]+):([\w-]*):([^:⟧]*)⟧/g, (_, k, sh, w) => { w = esc(dq(w)); return `<input class="gap" id="g-${k}" data-gap="${k}" data-share="${sh}" placeholder="${w}" aria-label="${w}" size="${Math.min(Math.max(w.length, 12), 60)}">`; })
-    .replace(/⟦f:([\w-]+):([\w-]*):([^:⟧]*)⟧/g, (_, k, sh, v) => { v = esc(dq(v)); return `<input class="gap filled" id="g-${k}" data-gap="${k}" data-share="${sh}" value="${v}" size="${Math.min(Math.max(v.length, 12), 60)}">`; })
+    .replace(/⟦g:([\w-]+):([\w-]*):([^:⟧]*)⟧/g, (_, k, sh, w) => { w = esc(dq(w)); return `<input class="gap" id="g-${k}" data-gap="${k}" data-share="${sh}" placeholder="${w}" aria-label="${w}" size="${Math.min(Math.max(w.length, 12), 60)}">${proofBtn(sh || `${key}:${k}`, dq(w))}`; })
+    .replace(/⟦f:([\w-]+):([\w-]*):([^:⟧]*)⟧/g, (_, k, sh, v) => { v = esc(dq(v)); return `<input class="gap filled" id="g-${k}" data-gap="${k}" data-share="${sh}" value="${v}" size="${Math.min(Math.max(v.length, 12), 60)}">${proofBtn(sh || `${key}:${k}`, dq(v))}`; })
     .replace(/⟦h:([\w-]+):([\w-]*):([\w-]*):([^:⟧]*)⟧/g, (_, k, sh, from, v) => { v = esc(dq(v)); const fd = docOf(from); return `<span class="inherited"><input class="gap filled" id="g-${k}" data-gap="${k}" data-share="${sh}" value="${v}" size="${Math.min(Math.max(v.length, 12), 60)}"><a class="from" href="#/credits/${p.id}/docs/${from}">${t("from")} ${esc(fd ? pick(fd, "name") : from)}</a></span>`; })
     .replace(/<p>⟦img:([\w-]+):(\w+):([^:⟧]*)⟧<\/p>/g, (_, k, kind, cap) => imgSlot(p, key, k, kind, dq(cap)));
   const mailto = c => `mailto:${encodeURIComponent(c.email || "")}?subject=${encodeURIComponent(`${p.name}: ${d.name}`)}&body=${encodeURIComponent(`Dear ${c.name || ""},\n\nPlease find attached the ${d.name} for ${p.name}, for your review.\n\nKind regards`)}`;
@@ -351,7 +394,7 @@ async function viewDoc(id, key) {
     ${parts.map(sec => { const [h, ...rest] = sec.split("\n"); return `<section class="qs"><div class="qs-head"><h2 lang="en" dir="ltr">${esc(h.replace(/^## /, ""))}</h2></div>
       <div class="docsec" lang="en" dir="ltr">${fields(mdToHtml(rest.join("\n")))}</div></section>`; }).join("")}
     <section class="qs records" id="d-proof"><div class="qs-head"><h2>${t("Proof for this document")}</h2></div><div>
-      <p class="hint">${t("Attach the evidence behind this document as you write it: permits, rights letters, consultation minutes, lab results. Each file goes into the project record with a date and a SHA-256 fingerprint.")}</p>
+      <p class="hint">${t("Attach evidence to the field it supports with the Proof button beside it, or to the whole document below. Every file goes into the project record with a date and a SHA-256 fingerprint.")}</p>
       <ul class="proofs" id="d-proofs"></ul>
       <form id="d-up" class="addgrid rec-form">
         <div><label for="d-file">${t("Proof file")}</label><input id="d-file" type="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.kml,.geojson,.md"></div>
@@ -428,12 +471,13 @@ async function viewDoc(id, key) {
     dlg.addEventListener("close", () => dlg.remove());
     dlg.showModal();
   };
-  const drawProofs = async () => {
-    const rows = (await api(`projects/${p.id}/records`)).filter(r => r.kind === "proof" && r.doc === key && !r.withdrawn);
+  const listProofs = all => {
+    const rows = all.filter(r => r.doc === key);
     $("#d-proofs").innerHTML = rows.length ? rows.map(r => `<li><a href="/api/records/${r.id}" download>${esc(r.name)}</a>
-      <span class="hint">${esc(t(r.category))} · ${esc(r.date)} · ${kb(r.size)}${r.note ? ` · ${esc(r.note)}` : ""}</span></li>`).join("") : `<li class="hint">${t("Nothing attached yet.")}</li>`;
+      <span class="hint">${r.ref_label ? `${t("For")}: ${esc(r.ref_label)} · ` : ""}${esc(t(r.category))} · ${esc(r.date)} · ${kb(r.size)}${r.note ? ` · ${esc(r.note)}` : ""}</span></li>`).join("") : `<li class="hint">${t("Nothing attached yet.")}</li>`;
   };
-  drawProofs();
+  wireProofs(p, key, listProofs);
+  const drawProofs = () => wireProofs(p, key, listProofs);
   wireOther($("#d-up"));
   $("#d-attach").onclick = e => { e.preventDefault(); $("#d-proof").scrollIntoView({ block: "start" }); $("#d-file").focus({ preventScroll: true }); };
   $("#d-up").onsubmit = async e => {

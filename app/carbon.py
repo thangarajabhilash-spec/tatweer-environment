@@ -166,7 +166,8 @@ Q = [  # id, section, short title, fields (empty = computed by the tool, nothing
         sel("sdg", "Main Sustainable Development Goal", "SDG 14 Life below water", "SDG 15 Life on land", "SDG 8 Decent work", "SDG 11 Sustainable cities")]),
     (28, "Program", "Other claims on this area", [
         sel("claim", "Already claimed under another program?", "No", "Yes"),
-        sel("art6", "Article 6 authorisation", "Not needed", "Applied for", "Granted")]),
+        sel("art6", "Article 6 authorisation", "Not needed", "Applied for", "Granted"),
+        sel("ccp", "Aim for CCP-labelled credits (ICVCM)?", "Yes", "No", "Not decided")]),
     (29, "Program", "Who is responsible", [
         txt("proponent", "Project proponent (organisation)"),
         sel("vvb", "Auditor (VVB)", "Not chosen", "Shortlisted", "Contracted")]),
