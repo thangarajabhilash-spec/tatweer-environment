@@ -75,7 +75,7 @@ Object.assign(AR, {
   "Questions": "الأسئلة", "Document": "الوثيقة", "View": "العرض", "Used": "مستخدم", "times in this document": "مرات في هذه الوثيقة", "Shared with the other documents that ask for it": "مشترك مع الوثائق الأخرى التي تطلبه", "Introduction": "المقدمة",
   "questions answered. Each answer fills every place it appears, in this document and the others.": "سؤالاً تمت الإجابة عنه. كل إجابة تملأ كل موضع تظهر فيه، في هذه الوثيقة وغيرها.",
   "Every value in this document comes from your project data and the eligibility questions. Switch to Document to edit the wording.": "كل القيم في هذه الوثيقة مأخوذة من بيانات مشروعك وأسئلة الأهلية. انتقل إلى الوثيقة لتعديل الصياغة.",
-  "proof files": "ملفات إثبات", "Proof": "إثبات", "Proof for": "إثبات لـ", "Close": "إغلاق", "For": "لـ",
+  "proof files": "ملفات إثبات", "Choose file": "اختر ملفاً", "PDF, image, spreadsheet or KML, up to 1 MB": "PDF أو صورة أو جدول أو KML، حتى 1 ميغابايت", "Proof": "إثبات", "Proof for": "إثبات لـ", "Close": "إغلاق", "For": "لـ",
   "Attach evidence to the field it supports with the Proof button beside it, or to the whole document below. Every file goes into the project record with a date and a SHA-256 fingerprint.": "أرفق الدليل بالحقل الذي يدعمه عبر زر الإثبات بجانبه، أو بالوثيقة كاملة أدناه. يُضاف كل ملف إلى سجل المشروع مع التاريخ وبصمة SHA-256.",
   "Attach the evidence behind this document as you write it: permits, rights letters, consultation minutes, lab results. Each file goes into the project record with a date and a SHA-256 fingerprint.": "أرفق الأدلة التي تستند إليها هذه الوثيقة أثناء كتابتها: التصاريح، خطابات الحقوق، محاضر التشاور، نتائج المختبر. يُضاف كل ملف إلى سجل المشروع مع التاريخ وبصمة SHA-256.",
   "Attach": "إرفاق",
@@ -264,11 +264,17 @@ function wireProofs(p, doc, after) {
     pop.className = "proofpop"; pop.dataset.for = ref;
     pop.innerHTML = `<p class="hint">${t("Proof for")}: <b>${esc(label)}</b></p>
       ${list.length ? `<ul class="proofs">${list.map(r => `<li><a href="/api/records/${r.id}" download>${esc(r.name)}</a><span class="hint">${esc(t(r.category))} · ${esc(r.date)} · ${kb(r.size)}</span></li>`).join("")}</ul>` : ""}
-      <form class="pp-form"><input type="file" required accept="${PROOF_ACCEPT}" aria-label="${t("Proof file")}">${otherSelect("pp-cat", PROOF_KINDS, "Other")}
-        <button>${t("Attach")}</button><button type="button" class="ghost" data-ppclose>${t("Close")}</button></form>`;
-    b.insertAdjacentElement("afterend", pop);
+      <form class="pp-form">
+        <label class="pp-file"><input type="file" required accept="${PROOF_ACCEPT}"><span class="pp-pick">${CLIP} ${t("Choose file")}</span><span class="pp-name hint">${t("PDF, image, spreadsheet or KML, up to 1 MB")}</span></label>
+        <div class="pp-row"><label class="pp-cat"><span class="hint">${t("What it is")}</span>${otherSelect("pp-cat", PROOF_KINDS, "Other")}</label>
+        <button>${t("Attach")}</button><button type="button" class="ghost" data-ppclose>${t("Close")}</button></div></form>`;
+    // Open on its own line under the question, row or paragraph, never squeezed beside the field
+    const dq = b.closest(".dq"), td = b.closest("td"), block = b.closest("p, li, h3, h2");
+    if (dq) dq.append(pop); else if (td) td.append(pop); else if (block) block.insertAdjacentElement("afterend", pop); else b.insertAdjacentElement("afterend", pop);
     wireOther(pop);
     pop.querySelector("[data-ppclose]").onclick = () => pop.remove();
+    const fi = pop.querySelector("input[type=file]");
+    fi.onchange = () => { const f = fi.files[0]; pop.querySelector(".pp-name").textContent = f ? `${f.name} · ${kb(f.size)}` : ""; pop.querySelector(".pp-file").classList.toggle("chosen", !!f); };
     pop.querySelector("form").onsubmit = async ev => {
       ev.preventDefault();
       const file = pop.querySelector("input[type=file]").files[0];
@@ -401,18 +407,9 @@ async function viewDoc(id, key) {
     ${parts.map(sec => { const [h, ...rest] = sec.split("\n"); return `<section class="qs"><div class="qs-head"><h2 lang="en" dir="ltr">${esc(h.replace(/^## /, ""))}</h2></div>
       <div class="docsec" lang="en" dir="ltr">${fields(mdToHtml(rest.join("\n")))}</div></section>`; }).join("")}
     </div>
-    <section class="qs records" id="d-proof"><div class="qs-head"><h2>${t("Proof for this document")}</h2></div><div>
-      <p class="hint">${t("Attach evidence to the field it supports with the Proof button beside it, or to the whole document below. Every file goes into the project record with a date and a SHA-256 fingerprint.")}</p>
-      <ul class="proofs" id="d-proofs"></ul>
-      <form id="d-up" class="addgrid rec-form">
-        <div><label for="d-file">${t("Proof file")}</label><input id="d-file" type="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.kml,.geojson,.md"></div>
-        <div><label for="d-cat">${t("What it is")}</label>${otherSelect("d-cat", PROOF_KINDS, "Other")}</div>
-        <div class="wide"><label for="d-note">${t("Note")}</label><input id="d-note" maxlength="500" placeholder="${t("e.g. Signed by the landholder on 3 Dec")}"></div>
-        <button>${t("Attach")}</button></form></div></section>
     <div class="dock"><span id="d-left">${open ? `${open} ${t("of")} ${total} ${t("fields to complete")}` : t("Every field filled")}</span>
       ${to ? `<span class="hint">${t("Send to")} ${esc(pick(to, "name"))}: ${people.length ? people.map(c => `<a href="${mailto(c)}" data-sent>${esc(c.name || c.org || c.email)}</a>`).join(", ") : `<a href="#/credits/${p.id}/people">${t("add a contact")}</a>`}</span>` : ""}
       <a class="btn ghost" href="/api/projects/${p.id}/docs/${key}.md" download>${t("Download (Markdown)")}</a>
-      <a class="btn ghost" href="#d-proof" id="d-attach">${t("Attach proof")}</a>
       <button class="ghost" id="d-save">${t("Save a version")}</button>
       <button class="ghost" id="d-preview">${t("Preview")}</button>
       <button class="ghost" id="d-print">${t("Print or save as PDF")}</button>
@@ -539,26 +536,7 @@ async function viewDoc(id, key) {
     if (q && q.value !== inp.value) { q.value = inp.value; q.closest(".dq").classList.toggle("done", !!inp.value.trim()); count(); }
   }));
 
-  const listProofs = all => {
-    const rows = all.filter(r => r.doc === key);
-    $("#d-proofs").innerHTML = rows.length ? rows.map(r => `<li><a href="/api/records/${r.id}" download>${esc(r.name)}</a>
-      <span class="hint">${r.ref_label ? `${t("For")}: ${esc(r.ref_label)} · ` : ""}${esc(t(r.category))} · ${esc(r.date)} · ${kb(r.size)}${r.note ? ` · ${esc(r.note)}` : ""}</span></li>`).join("") : `<li class="hint">${t("Nothing attached yet.")}</li>`;
-  };
-  wireProofs(p, key, listProofs);
-  const drawProofs = () => wireProofs(p, key, listProofs);
-  wireOther($("#d-up"));
-  $("#d-attach").onclick = e => { e.preventDefault(); $("#d-proof").scrollIntoView({ block: "start" }); $("#d-file").focus({ preventScroll: true }); };
-  $("#d-up").onsubmit = async e => {
-    e.preventDefault();
-    const file = $("#d-file").files[0];
-    if (!file) return;
-    if (file.size > 1_000_000) { toast(t("Files up to 1 MB. Compress it or split it.")); return; }
-    const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
-    try {
-      await api(`projects/${p.id}/records`, { method: "POST", body: { kind: "proof", name: file.name, data, category: $("#d-cat").value, doc: key, note: $("#d-note").value } });
-      $("#d-up").reset(); toast(t("Attached, and added to the project record.")); drawProofs();
-    } catch (err) { toast(err.message); }
-  };
+  wireProofs(p, key);
   const saveVersion = note => api(`projects/${p.id}/records`, { method: "POST", body: { kind: "version", doc: key, note } });
   $("#d-save").onclick = async () => {
     try { const r = await saveVersion(""); toast(`${t("Saved as version")} ${r.version}. ${t("It is in the project record on the Documents tab.")}`); } catch (e) { toast(e.message); }

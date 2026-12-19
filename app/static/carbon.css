@@ -201,8 +201,17 @@ dialog.preview iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 .proofbtn:hover{color:var(--accent,#7a2a83)}
 h3 .proofbtn{font-weight:400}
 .proofpop{display:block;margin:8px 0 12px;padding:12px;border:1px solid var(--line,#dde3ea);border-radius:10px;background:var(--panel,#fff);font-size:.9rem}
-.proofpop .pp-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.proofpop select{max-width:220px}
+.proofpop{min-width:min(100%,420px);max-width:560px}
+.proofpop .pp-form{display:grid;gap:10px}
+.pp-file{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px dashed var(--line,#c5cdd6);border-radius:8px;cursor:pointer}
+.pp-file:hover,.pp-file:focus-within{border-color:var(--accent,#7a2a83)}
+.pp-file.chosen{border-style:solid}
+.pp-file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.pp-pick{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--accent,#7a2a83);white-space:nowrap}
+.pp-name{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.pp-cat{display:flex;flex-direction:column;gap:2px;flex:1;min-width:160px}
+.pp-cat select{width:100%}
 
 .doc-mode{display:inline-flex;margin:4px 0 20px;border:1px solid var(--edge,#75879d);border-radius:999px;overflow:hidden}
 .doc-mode button{font:inherit;padding:8px 20px;border:0;background:transparent;color:inherit;cursor:pointer}
@@ -216,3 +225,5 @@ h3 .proofbtn{font-weight:400}
 .dq-in input{flex:1;min-width:0;max-width:none;width:100%}
 .dq-count{margin:0 0 12px}
 @media (max-width:760px){.dq{grid-template-columns:1fr}}
+
+.dq .proofpop{grid-column:1/-1;justify-self:end;width:min(100%,560px);margin:0}
