@@ -1,8 +1,16 @@
 # Tidewise
 
-**Check whether a mangrove planting site floods the right amount before anyone plants it.**
+**Carbon offset project development, from first site check to issued credits. It starts with mangroves.**
 
-Tidewise compares a plot's tidal flooding with nearby natural mangroves, using free satellite images. It says whether the plot is too wet, too dry or in range, and points to the nearest ground that fits better.
+We are going to simplify developing carbon offset and restoration projects worldwide, in three steps:
+
+1. **Derisk.** Check the site before money is spent. For mangroves, Tidewise compares a plot's tidal flooding with nearby natural mangroves using free satellite images, says whether it is too wet, too dry or in range, scores the risks and estimates the carbon.
+2. **Document.** The data from the plots you upload is fetched into the project's documentation automatically. Answer the eligibility questions once, and Tidewise drafts the Project Description, non-permanence risk report, stakeholder engagement plan, listing request, auditor request for proposal, rights letter, monitoring report and Article 6 request. Each draft follows the official Verra template it names (the PD uses VCS template v5.0A). What Tidewise cannot know is marked [To complete].
+3. **Workflow.** Every stage of a carbon project, from feasibility to retired credits, is on one board: 12 stages and 34 steps, each with what it involves, the documents required, who it goes to (auditor, registry, regulator, community and others you add), typical time, Verra's fees and the source. Statuses fill in from the project's own data.
+
+Mangrove restoration is ready today, because blue carbon is our strength and Abu Dhabi's priority. Nine other project types common to UAE developers are in development and shown greyed out: grid solar and wind, renewable energy certificates (I-REC), energy efficiency and district cooling, landfill gas, clean cooking, carbon capture and mineralisation, enhanced rock weathering, biochar and sustainable aviation fuel. Each already lists its methodologies, real projects, intake questions and deal-breakers ([research](docs/research/uae-project-types.md)).
+
+The interface is available in English and Arabic (right to left). Registry documents stay in English, because Verra and Gold Standard take submissions only in English.
 
 Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 
@@ -98,6 +106,9 @@ The satellite data covers most of the world's coasts, and the comparison uses lo
 ## 7. Evidence and limits
 
 **Evidence**
+- [Carbon project types in the UAE](docs/research/uae-project-types.md): what is registered, and the methods and questions for each type
+- [Carbon project lifecycle](docs/research/project-lifecycle.md): every stage from feasibility to retirement, with documents, people and fees
+- [Templates and real projects](docs/research/document-templates.md): the official template structures and the real projects the drafts draw on
 - [Literature review](docs/literature-review.md): why plantings fail and what satellites can measure
 - [Past planting sites](docs/backcast-sites.md): 20 candidates for checking the tool, with reported outcomes
 - [Carbon methodology review](docs/methodology-requirements.md): Verra and Gold Standard requirements
@@ -111,6 +122,8 @@ The satellite data covers most of the world's coasts, and the comparison uses lo
 - Flooding is one cause of failure. Salt, soil, waves, barnacles and grazing need a site visit.
 - The risk score is a screening aid, not a survival probability. Its weights are our own draft.
 - Carbon figures are rough estimates before deductions. They are not a promise of credits.
+- Document drafts are starting points for a carbon consultant and an auditor, not submissions. Fees and rules were checked on 19 Dec 2026 and change; each workflow step links its source.
+- The Arabic translation was written with AI help and needs review by a native speaker.
 
 **Hard questions**
 
@@ -133,7 +146,7 @@ Open http://localhost:8790, create a project, draw a plot on a tidal flat, add a
 
 | Folder | What is in it |
 |---|---|
-| `app/` | The app. The satellite method is in `app/assess.py` |
+| `app/` | The app. The satellite method is in `app/assess.py`; project types in `app/project_types.py`, the workflow in `app/workflow.py`, document drafts in `app/documents.py` |
 | `docs/` | Research and design notes ([index](docs/README.md)) |
 | `proof/` | User tests and results ([index](proof/README.md)) |
 | `data/` | Saved results and source data ([index](data/README.md)) |

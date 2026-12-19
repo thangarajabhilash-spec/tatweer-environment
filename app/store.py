@@ -15,7 +15,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-DB = Path(__file__).parent.parent / "data" / "app.db"
+DB = Path(os.environ.get("TIDEWISE_DB") or Path(__file__).parent.parent / "data" / "app.db")
 _lock = threading.Lock()
 TABLES = ["projects", "plots", "feedback", "credit_events", "settings", "field_visits"]
 REMOTE = os.environ.get("STORE_URL")

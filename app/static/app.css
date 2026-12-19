@@ -333,3 +333,23 @@ td input[type=checkbox] { width: 18px; height: 18px; margin: 10px 0 0; } .left-o
   .plotsp, .plotsp.closed { position: static; order: 0; width: auto; max-height: 45vh; border-radius: 0; border-width: 0 0 1px; box-shadow: none; } .plotsp.closed .pl-head { padding: 10px 14px; }
   .panel { max-height: none; } .listed .leaflet-left, .listed .leaflet-bottom.leaflet-right { left: 0; } .mapwrap:not(.listed) .leaflet-top.leaflet-left { top: 0; }
 }
+
+/* Arabic: right to left. The map keeps its left-to-right controls; the panels on it read right to left. */
+[dir=rtl] body { font-family: "IBM Plex Sans Arabic", "Hanken Grotesk", system-ui, sans-serif; }
+[dir=rtl] :is(h1, .big) { letter-spacing: 0; }
+[dir=rtl] .side { border-right: 0; border-left: 1px solid var(--rule); }
+[dir=rtl] .side .brand { padding-left: 0; padding-right: 12px; }
+[dir=rtl] #theme, [dir=rtl] #lang { text-align: right; }
+[dir=rtl] th { text-align: right; }
+[dir=rtl] .num, [dir=rtl] td.num { text-align: left; } [dir=rtl] p.num { text-align: right; }
+[dir=rtl] .seg button + button { border-left: 0; border-right: 1px solid var(--rule); }
+[dir=rtl] .sw { margin-right: 0; margin-left: 6px; }
+[dir=rtl] .dock span { margin-right: 0; margin-left: auto; }
+[dir=rtl] .emptyp { margin-right: 0; margin-left: 16px; }
+[dir=rtl] details.walk > summary::before { content: "◂"; margin-right: 0; margin-left: 8px; }
+[dir=rtl] details.walk > summary .hint { margin-left: 0 !important; margin-right: auto !important; }
+[dir=rtl] .stages li { padding: 12px 0 0 8px; }
+.mapwrap { direction: ltr; } [dir=rtl] .mapwrap :is(.panel, .plotsp) { direction: rtl; }
+[dir=rtl] .toast { direction: rtl; }
+#lang { background: none; border: 0; text-align: left; padding: 8px 12px; border-radius: var(--r); color: var(--side-muted); font-weight: 400; }
+#lang:hover { background: var(--side-on); color: var(--side-ink); }

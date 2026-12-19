@@ -1,0 +1,95 @@
+/* Carbon project screens: overview, types, documents, workflow board, people. Uses the tokens in tokens.css. */
+.eyebrow { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+[dir=rtl] .eyebrow { letter-spacing: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+button.small, .btn.small { padding: 5px 12px; font-size: 14px; }
+
+/* Overview: three phases */
+.phases { list-style: none; padding: 0; margin: 36px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--edge); }
+.phases li { padding: 22px 28px 6px 0; }
+.phases li + li { padding-left: 28px; border-left: 1px solid var(--rule); }
+[dir=rtl] .phases li { padding: 22px 0 6px 28px; } [dir=rtl] .phases li + li { padding-right: 28px; border-left: 0; border-right: 1px solid var(--rule); }
+.ph-n { display: block; font-size: 44px; font-weight: 300; line-height: 1; color: var(--accent); margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+.phases h2 { font-size: 20px; margin-bottom: 8px; }
+.phases p { color: var(--muted); margin: 0 0 12px; max-width: 38ch; }
+
+/* Project types */
+.types { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 14px; }
+.type { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 18px 18px 16px; background: var(--raised); border: 1px solid var(--rule); border-radius: 14px; cursor: pointer; color: var(--ink); }
+.type:hover { border-color: var(--accent); }
+.type:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.type-top { display: flex; justify-content: space-between; align-items: start; gap: 10px; } .type-top b { font-weight: 500; font-size: 16px; line-height: 1.3; }
+.type-sum { color: var(--muted); font-size: 14px; }
+.type-meth { font-size: 12px; color: var(--muted); margin-top: auto; padding-top: 6px; border-top: 1px solid var(--rule); }
+.type.off { background: transparent; border-style: dashed; }
+.type.off .type-top b, .type.off .type-sum { color: var(--muted); }
+.type.off:hover { border-color: var(--edge); }
+
+/* Dialogs that hold more */
+dialog.wide { width: min(720px, 94vw); max-height: 88vh; overflow-y: auto; }
+dialog.wide h3 { margin-top: 22px; }
+.meths { list-style: none; padding: 0; margin: 0; } .meths li { padding: 8px 0; border-top: 1px solid var(--rule); } .meths li .hint { display: block; margin: 2px 0 0; }
+fieldset { border: 1px solid var(--rule); border-radius: var(--r); margin: 10px 0; padding: 4px 14px 14px; } legend { font-size: 13px; color: var(--muted); padding: 0 6px; }
+.kv { margin: 16px 0; border-top: 1px solid var(--rule); }
+.kv div { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.kv dt { color: var(--muted); font-size: 14px; } .kv dd { margin: 0; } .kv dd .hint, .kv dd > span { display: block; margin: 2px 0 0; }
+
+/* Section intro on each tab */
+.step-intro { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin: 4px 0 16px; flex-wrap: wrap; }
+.step-intro h2 { margin: 0 0 4px; } .step-intro .hint { max-width: 70ch; margin: 0; }
+
+/* Documents */
+.docs { list-style: none; padding: 0; margin: 0; background: var(--raised); border: 1px solid var(--rule); border-radius: 14px; }
+.docs li { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: center; padding: 14px 18px; }
+.docs li + li { border-top: 1px solid var(--rule); }
+.docs b { font-weight: 500; } .docs .hint { display: block; margin: 2px 0 0; font-size: 13px; }
+.docs button { margin: 0; min-width: 128px; }
+dialog.doc { width: min(900px, 96vw); height: 92vh; padding: 0; display: none; }
+dialog.doc[open] { display: flex; }
+dialog.doc form { display: flex; flex-direction: column; width: 100%; height: 100%; }
+.doc-head { display: flex; justify-content: space-between; gap: 16px; align-items: start; padding: 20px 26px 14px; border-bottom: 1px solid var(--rule); }
+.doc-head h2 { margin: 0 0 4px; font-size: 22px; } .doc-head .eyebrow { margin-bottom: 6px; } .doc-head .hint { margin: 0; }
+.doc-body { flex: 1; overflow-y: auto; padding: 8px 26px 30px; background: var(--field); text-align: left; }
+.doc-body h1 { font-size: 26px; margin-top: 18px; } .doc-body h2 { margin-top: 30px; padding-top: 14px; border-top: 1px solid var(--rule); } .doc-body h3 { margin-top: 20px; }
+.doc-body p, .doc-body li { max-width: 78ch; }
+.doc-body table { margin: 8px 0 14px; } .doc-body td, .doc-body th { padding: 6px 10px; }
+.doc-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 14px 26px; border-top: 1px solid var(--rule); }
+.doc-foot .sendto { margin-left: auto; color: var(--muted); font-size: 14px; } [dir=rtl] .doc-foot .sendto { margin-left: 0; margin-right: auto; }
+.doc-foot button, .doc-foot .btn { margin: 0; }
+
+/* Workflow board */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(232px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 14px; max-width: none !important; scroll-snap-type: x proximity; }
+.kcol { background: var(--sunk); border-radius: 14px; padding: 14px 12px 12px; display: flex; flex-direction: column; gap: 8px; scroll-snap-align: start; border: 1px solid transparent; }
+.kcol.now { background: var(--accent-soft); border-color: var(--accent); }
+.kcol header { display: flex; gap: 10px; align-items: start; }
+.kcol h3 { margin: 0; font-size: 15px; line-height: 1.25; } .kcol header .hint { margin: 2px 0 0; font-size: 12px; }
+.kcol.now header b { color: var(--accent); font-weight: 600; }
+.k-n { font-size: 22px; font-weight: 300; line-height: 1; color: var(--muted); min-width: 22px; font-variant-numeric: tabular-nums; }
+.kcol.now .k-n { color: var(--accent); }
+.k-sum { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+.kcard { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; background: var(--raised); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; cursor: pointer; color: var(--ink); font-size: 14px; }
+.kcard:hover { border-color: var(--accent); } .kcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.kcard.done { background: transparent; } .kcard.done b { color: var(--muted); font-weight: 400; } .kcard.na { opacity: .55; }
+.k-top { display: flex; gap: 8px; align-items: baseline; } .k-top b { font-weight: 500; line-height: 1.3; }
+.k-docs { display: flex; gap: 4px; flex-wrap: wrap; } .k-docs .tag { font-size: 11px; background: var(--field); }
+.k-meta { font-size: 12px; color: var(--muted); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--edge); flex: none; transform: translateY(1px); }
+.dot.doing { border-color: var(--accent); background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); }
+[dir=rtl] .dot.doing { background: linear-gradient(270deg, var(--accent) 50%, transparent 50%); }
+.dot.done { border-color: var(--ok); background: var(--ok); }
+.dot.na { border-style: dashed; }
+.step-intro .legend { margin-bottom: 4px; } .legend .dot { margin: 0 6px 0 0; } [dir=rtl] .legend .dot { margin: 0 0 0 6px; }
+
+/* People */
+.person { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 14px 0; border-top: 1px solid var(--rule); }
+.person b { font-weight: 500; } .person .hint, .person .note { display: block; margin: 2px 0 0; }
+.contact { display: flex; justify-content: space-between; gap: 10px; align-items: start; padding: 2px 0 8px; }
+.contact .sub { display: block; }
+
+@media (max-width: 960px) {
+  .phases { grid-template-columns: 1fr; } .phases li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
+  [dir=rtl] .phases li + li { padding-right: 0; border-right: 0; }
+  .docs li { grid-template-columns: 1fr; gap: 8px; } .docs button { justify-self: start; }
+  .person { grid-template-columns: 1fr; gap: 6px; } .kv div { grid-template-columns: 1fr; gap: 2px; }
+}
+.doc-body mark.tc { background: var(--watch-soft); color: var(--watch); border-radius: 3px; padding: 0 3px; }

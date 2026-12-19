@@ -63,7 +63,7 @@ async function finished(j) {
     `#/projects/${x.project_id}/plots/${x.id}`);
   const h = location.hash;
   if (draw || $("#f-name")) return;   // never throw away a drawing or a half-filled form
-  if (h === "#/home" || !h || h.endsWith("/plots/" + x.id) || h === `#/projects/${x.project_id}` || h.startsWith(`#/projects/${x.project_id}/plots/`)) route();
+  if (h === "#/sites" || h === "#/home" || !h || h.endsWith("/plots/" + x.id) || h === `#/projects/${x.project_id}` || h.startsWith(`#/projects/${x.project_id}/plots/`)) route();
 }
 function notice(msg, href) {   // stays until dismissed
   const n = document.createElement("div");
@@ -149,7 +149,7 @@ function areaHa(latlngs) {
 
 /* ---------- Router ---------- */
 const routes = [
-  [/^#\/home$/, viewHome], [/^#\/projects$/, viewProjects], [/^#\/projects\/(\w+)$/, viewProject],
+  [/^#\/home$/, () => viewOverview()], [/^#\/sites$/, viewSites], [/^#\/projects$/, viewProjects], [/^#\/projects\/(\w+)$/, viewProject],
   [/^#\/projects\/(\w+)\/plots\/(\w+)$/, viewPlot], [/^#\/credits$/, viewCredits], [/^#\/credits\/(\w+)(?:\/(\w+))?$/, viewCreditsProject],
   [/^#\/settings(?:\/(\w+))?$/, viewSettings],
 ];
@@ -222,9 +222,10 @@ function greenText(a) {
   return `Green cover went from ${g[0]}% before planting to ${g[1]}% now. ` + (d >= 20 ? "The plot is much greener." : d <= -15 ? "The plot is less green." : "That is little change.");
 }
 const homeView = { group: "all", project: "" };   // filters survive opening a plot and coming back
-async function viewHome() {
+/** Site checks: every plot and its flooding verdict. The Derisk step for mangrove projects. */
+async function viewSites() {
   const ps = (await api("summary")).projects, all = ps.flatMap(p => p.plots.map(x => ({ ...x, project: p })));
-  const head = `<div class="titlebar"><h1>Plots</h1><div class="actions"><button onclick="newProject()">New project</button></div></div>`;
+  const head = `<div class="titlebar"><h1>Site checks</h1><div class="actions"><button onclick="newProject()">New project</button></div></div>`;
   const empty = ps.filter(p => !p.plots.length);
   const links = empty.map(p => `<span class="emptyp"><a href="#/projects/${p.id}">${esc(p.name)}</a> <button class="danger small" data-delp="${p.id}" aria-label="Delete project ${esc(p.name)}">Delete</button></span>`).join(" ");
   const wireDelete = () => {
@@ -256,8 +257,8 @@ async function viewHome() {
       <td>${plotState(x)}</td><td class="num">${credits(x)}</td><td>${nextStep(x)}</td>
       <td class="num"><button class="danger small" data-del="${x.id}" aria-label="Delete ${esc(x.name)}">Delete</button></td></tr>`; }).join("")}</tbody></table>
     ${empty.length ? `<p class="hint" style="margin-top:16px">Projects without plots: ${links}</p>` : ""}`);
-  $$("[data-g]").forEach(b => b.onclick = () => { homeView.group = b.dataset.g; repaint(viewHome); });
-  if ($("#h-project")) $("#h-project").onchange = e => { homeView.project = e.target.value; repaint(viewHome); };
+  $$("[data-g]").forEach(b => b.onclick = () => { homeView.group = b.dataset.g; repaint(viewSites); });
+  if ($("#h-project")) $("#h-project").onchange = e => { homeView.project = e.target.value; repaint(viewSites); };
   wireDelete();
   JOBS.hooks.add(jobText);
 }
@@ -278,21 +279,22 @@ function deleteDialog(p, x) {
       await api(what === "plot" ? "plots/" + x.id : "projects/" + p.id, { method: "DELETE" });
       toast(`Deleted ${what === "plot" ? x.name : p.name}.`);
     } catch (e) { toast(e.message); }
-    repaint(viewHome);
+    repaint(location.hash === "#/sites" ? viewSites : route);
   });
 }
 const chip = (level, label) => level ? `<span class="chip ${level}">${label || LEVEL[level] || STATUS[level]}</span>` : `<span class="chip none">Not assessed</span>`;
 const stageName = k => META.stages.find(s => s.key === k)?.name;
 
 /** One form for a project, new or existing. onSaved gets the saved project. */
-function projectForm(p, onSaved) {
+function projectForm(p, onSaved, opts = {}) {
   const regions = ["Abu Dhabi", "India", "Other"], region = p?.region || regions[0], d = document.createElement("dialog");
   if (!regions.includes(region)) regions.unshift(region);
   d.innerHTML = `<form method="dialog"><h2>${p ? "Edit project" : "New project"}</h2>
     <label for="np-name">Project name</label><input id="np-name" required placeholder="e.g. Mirfa phase 2" value="${esc(p?.name || "")}">
+    ${p ? "" : `<label for="np-type">Project type</label><select id="np-type">${META.types.map(x => `<option value="${x.id}" ${x.status !== "active" ? "disabled" : ""} ${x.id === (opts.type || "mangrove") ? "selected" : ""}>${esc(pick(x, "name"))}${x.status !== "active" ? ` (${t("in development")})` : ""}</option>`).join("")}</select>`}
     <label for="np-region">Region</label><select id="np-region">${regions.map(x => `<option ${x === region ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
     <label for="np-notes">Notes</label><textarea id="np-notes">${esc(p?.notes || "")}</textarea>
-    <label class="check"><input type="checkbox" id="np-carbon" ${p?.carbon?.intent === "yes" ? "checked" : ""}> For carbon offsets</label>
+    <label class="check"><input type="checkbox" id="np-carbon" ${p?.carbon?.intent === "yes" || (!p && opts.carbon) ? "checked" : ""}> For carbon offsets</label>
     <p class="note" style="margin:4px 0 0">Adds the project to Credits. You can change this at any time.</p>
     <p class="err" id="np-err"></p>
     <div class="actions"><button value="ok">${p ? "Save changes" : "Create project"}</button><button type="button" class="ghost" id="np-cancel">Cancel</button></div></form>`;
@@ -302,7 +304,7 @@ function projectForm(p, onSaved) {
   $("form", d).onsubmit = async e => {
     e.preventDefault();      // stay open until it is saved, so an error loses nothing
     const carbon = $("#np-carbon", d).checked, body = { name: $("#np-name", d).value, region: $("#np-region", d).value, notes: $("#np-notes", d).value };
-    if (!p) body.for_carbon = carbon; else if (carbon !== (p.carbon?.intent === "yes")) body.carbon = { intent: carbon ? "yes" : "no" };
+    if (!p) { body.for_carbon = carbon; body.type = $("#np-type", d).value; } else if (carbon !== (p.carbon?.intent === "yes")) body.carbon = { intent: carbon ? "yes" : "no" };
     try {
       const saved = await api(p ? "projects/" + p.id : "projects", { method: p ? "PATCH" : "POST", body });
       d.close(); onSaved(saved);
@@ -774,13 +776,15 @@ async function viewCredits() {
   wireAdd(); wireRate(() => repaint(viewCredits));
 }
 
-async function viewCreditsProject(id, tab = "estimate") {
+async function viewCreditsProject(id, tab = "derisk") {
+  tab = { estimate: "derisk", eligibility: "document", progress: "workflow" }[tab] || tab;   // older links
   const p = await api("projects/" + id), c = p.carbon || {};
   const registered = c.already_registered === true;
   const again = () => repaint(() => viewCreditsProject(id, tab));
   const patch = body => api("projects/" + p.id, { method: "PATCH", body });
-  const tabs = [["estimate", "Estimate"], ["eligibility", registered ? "Registration" : "Eligibility and PDD"], ["progress", "Progress"]];
-  const body = { estimate: estimateTab, eligibility: eligibilityTab, progress: progressTab }[tab] || estimateTab;
+  // Derisk, then Document, then Workflow: the order a project moves in
+  const tabs = [["derisk", "1 Derisk"], ["document", "2 Document"], ["workflow", "3 Workflow"], ["people", "People"]];
+  const body = { derisk: deriskTab, document: documentTab, workflow: workflowTab, people: peopleTab }[tab] || deriskTab;
   const view = body(p, { registered, again, patch });
   page(`<div class="crumb"><a href="#/credits">Credits</a></div><div class="titlebar"><h1>${esc(p.name)}</h1><div class="actions"><button class="ghost" id="p-edit">Edit project</button><a class="btn ghost" href="#/projects/${p.id}">Open map</a>${p.plots.length ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export report</a>` : ""}</div></div>
     ${c.intent !== "yes" ? `<div class="banner info">This project is not in Credits, so it is left out of the totals. <button class="link" id="p-add">Add to Credits</button></div>` : ""}
@@ -880,7 +884,7 @@ function eligibilityTab(p, { registered, again, patch }) {
         return `<div class="q"><h3>${esc(q.title)}</h3>${q.fields.length ? `<div class="qf">${q.fields.map(f => fieldInput(q, f, val(q.id, f.key), saved(q.id, f.key) == null && sug(q.id, f.key) != null)).join("")}</div>`
           : `<p>${esc(p.prefill[q.id] || "Filled in once a plot has been assessed.")}</p>`}</div>`; }).join("")}</div></section>`).join("")}
     <div class="dock"><span>${left ? `${left} of ${fields.length} answers missing. The draft lists them.` : "Every question is answered."}</span>
-      <a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Boundaries (KML)</a><a class="btn ghost" href="/api/projects/${p.id}/pd.md" download>Download PDD draft</a><button id="pdd">Preview PDD draft</button></div>`;
+      <a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Boundaries (KML)</a><a class="btn ghost" href="/api/projects/${p.id}/docs/pd.md" download>Download PDD draft</a><button id="pdd">Preview PDD draft</button></div>`;
   else html += `<p class="lede">If it is, we only need the registry and methodology. If not, a short set of choices builds your PDD draft.</p>`;
   const wire = () => {
     $$("[data-ar]").forEach(b => b.onclick = async () => { await patch({ carbon: { already_registered: b.dataset.ar === "yes" } }); again(); });
@@ -894,12 +898,7 @@ function eligibilityTab(p, { registered, again, patch }) {
       ans[q] = { fields: { ...(ans[q]?.fields || {}), [i.dataset.f]: i.type === "number" && i.value !== "" ? +i.value : i.value }, updated: today() };
       await patch({ answers: ans }); await again(); document.getElementById(focus)?.focus({ preventScroll: true });
     });
-    $("#pdd")?.addEventListener("click", async () => {
-      const w = window.open("", "_blank");
-      const md = await (await fetch(`/api/projects/${p.id}/pd.md`)).text();
-      w.document.write(`<!doctype html><title>PDD draft: ${esc(p.name)}</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#17262a}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #cbd3cf;padding:7px 8px 7px 0;text-align:left;vertical-align:top}h1{font-size:28px;font-weight:500}h2{margin-top:30px;font-size:18px}@media print{body{margin:0}}</style>${mdToHtml(md)}`);
-      w.document.close();
-    });
+    $("#pdd")?.addEventListener("click", () => openDoc(p, "pd", { patch, again }));   // the full PD, on the official template
   };
   return { html, wire };
 }
@@ -1007,4 +1006,4 @@ async function viewSettings(tab = "risks") {
   $("#wreset").onclick = async () => { await api("settings", { method: "PATCH", body: { reset_risks: true } }); viewSettings("risks"); toast("Weights reset."); };
 }
 
-route();
+// route() runs from carbon.js, once every screen is defined

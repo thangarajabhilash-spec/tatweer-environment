@@ -18,6 +18,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import report
 import carbon  # noqa: E402
+import documents  # noqa: E402
+import project_types  # noqa: E402
+import workflow  # noqa: E402
 import field  # noqa: E402
 import geofiles  # noqa: E402
 import risks  # noqa: E402
@@ -218,7 +221,11 @@ def project_view(p, full=False):
     out = dict(p, plots=views, credit_events=events, estimate=carbon.estimate(plots, **est_in),
                area_ha=round(sum(geofiles.area_ha(x["polygon"]) for x in plots), 2),
                saplings=sum(x.get("sapling_count") or 0 for x in plots),
-               stage=current_stage(p, events), actuals=carbon.actuals(events), counted_plots=sum(map(bool, map(counts, plots))))
+               stage=current_stage(p, events), actuals=carbon.actuals(events), counted_plots=sum(map(bool, map(counts, plots))),
+               type=p.get("type") or "mangrove", contacts=p.get("contacts") or [], docs=p.get("docs") or {},
+               docs_ready=sum(1 for k, d in (p.get("docs") or {}).items() if k in documents.GENERATORS and (d or {}).get("status") in ("reviewed", "sent")),
+               workflow_view=workflow.view(p, plots, events, workflow.missing_answers(p, plots),
+                                           sum(1 for f in carbon.red_flags(p.get("answers") or {}, plots) if f["level"] == "blocker")))
     if full:
         out["prefill"] = carbon.prefill(p, [dict(x, assessment=load_assessment(x)) for x in plots])
         out["red_flags"] = carbon.red_flags(p.get("answers") or {}, [dict(x, assessment=load_assessment(x)) for x in plots])
@@ -347,6 +354,7 @@ class Handler(SimpleHTTPRequestHandler):
         if p == ["meta"]:
             return S(200, dict(risks=risks.RISKS, species=species.SPECIES, default_species=species.DEFAULT, methodologies=carbon.METHODOLOGIES, registries=carbon.REGISTRIES,
                                stages=carbon.STAGES, questions=carbon.QUESTIONS,
+                               types=project_types.TYPES, workflow=workflow.STAGES, personas=workflow.PERSONAS, docs=workflow.DOCS,
                                evidence_types=carbon.EVIDENCE_TYPES, rates=carbon.RATES))
         if p == ["field", "plots"]:
             names = {x["id"]: x["name"] for x in store.all("projects")}
@@ -394,7 +402,8 @@ class Handler(SimpleHTTPRequestHandler):
                 name = (self._last_body.get("name") or "").strip()
                 if not name:
                     raise ValueError("Give the project a name.")
-                doc = store.put("projects", dict(name=name, region=self._last_body.get("region", "Abu Dhabi"),
+                kind = project_types.check(self._last_body.get("type"))
+                doc = store.put("projects", dict(name=name, region=self._last_body.get("region", "Abu Dhabi"), type=kind, contacts=[], docs={}, workflow={},
                                                  notes=self._last_body.get("notes", ""),
                                                  carbon=dict(intent="yes" if self._last_body.get("for_carbon") else "undecided", already_registered=None, registry=None,
                                                              methodology=None, registry_project_id=None),
@@ -407,7 +416,20 @@ class Handler(SimpleHTTPRequestHandler):
                 return S(404, {"error": "Project not found."})
             if len(p) == 2:
                 if m == "PATCH":
-                    b = {k: v for k, v in self._body().items() if k in ("name", "region", "notes", "carbon", "answers", "estimate_inputs")}
+                    b = {k: v for k, v in self._body().items() if k in ("name", "region", "notes", "carbon", "answers", "estimate_inputs", "contacts", "workflow", "docs")}
+                    for k in ("workflow", "docs"):      # merged by key; null removes an entry
+                        if k in b:
+                            cur = dict(store.get("projects", proj["id"]).get(k) or {})
+                            for kk, vv in (b[k] or {}).items():
+                                if vv is None:
+                                    cur.pop(kk, None)
+                                elif k == "workflow" and (kk not in workflow.STEPS or vv.get("status") not in ("todo", "doing", "done", "na")):
+                                    raise ValueError("Unknown step or status.")
+                                else:
+                                    cur[kk] = {**(cur.get(kk) or {}), **vv}
+                            b[k] = cur
+                    if "contacts" in b and not isinstance(b["contacts"], list):
+                        raise ValueError("Contacts must be a list.")
                     if "name" in b:
                         b["name"] = (b["name"] or "").strip()
                         if not b["name"]:
@@ -456,6 +478,11 @@ class Handler(SimpleHTTPRequestHandler):
                 est = carbon.estimate(plots, **(proj.get("estimate_inputs") or {}))
                 md = carbon.pd_markdown(proj, plots, proj.get("answers") or {}, est, price_usd())
                 return S(200, md, "text/markdown; charset=utf-8", re.sub(r"\W+", "-", proj["name"]).strip("-") + "-PD-draft.md")
+            if p[2] == "docs" and len(p) == 4 and p[3].endswith(".md"):
+                plots = [dict(x, assessment=load_assessment(x)) for x in store.children("plots", proj["id"])]
+                est = carbon.estimate(plots, **(proj.get("estimate_inputs") or {}))
+                md = documents.build(p[3][:-3], proj, plots, est, price_usd())
+                return S(200, md, "text/markdown; charset=utf-8", re.sub(r"\W+", "-", proj["name"]).strip("-") + f"-{p[3][:-3]}-draft.md")
             if p[2] == "credits":
                 if m == "POST":
                     b = self._body()
