@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | Name | Withheld |
-| Role and experience | Assistant Manager in the climate change and sustainability practice of a large consulting firm. Five or more years in consulting, now moving into digital sustainability work. Works with clients in the Middle East and the UK. Not a mangrove specialist |
+| Role and experience | Assistant Manager in EY's Climate Change and Sustainability Services (CCaSS) practice, which does carbon offset work for clients. Five or more years in consulting, now moving into digital sustainability work. Has worked in the UAE, and works with clients in the Middle East and the UK. Not a mangrove specialist. Name withheld at our choice |
 | Connection to the team | None before this. We contacted them cold on LinkedIn |
 | Paid or rewarded for this? | Not recorded |
 | Date and length | 18 Dec 2026, about 31 minutes |
 | Who controlled the app | **The tester**, sharing their own screen. They set the species and conditions, chose today as the planting date and ran the check |
-| Recording | Held by the team (Loom). The tester agreed to the recording before it started. Not linked publicly, to keep their name and employer private |
-| Agreed to share with judges | Agreed to the session being recorded before it started. Their name and employer are withheld |
+| Recording | Held by the team (Loom). The tester agreed to the recording before it started. Not linked publicly, to keep their name private |
+| Agreed to share with judges | Agreed to the session being recorded before it started. Their name is withheld |
 
 Quotes come from an automatic transcript, with filler words removed and obvious errors fixed. The transcript picked up the tester's voice but very little of ours, so our answers are not quoted. A second team member joined late.
 

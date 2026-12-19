@@ -70,9 +70,9 @@ Next, we will test with someone who has planted mangroves in Abu Dhabi, and ask 
 
 ## Later session: a sustainability consultant (18 December)
 
-Tester 5 works in the climate change and sustainability practice of a large consulting firm, with clients in the Middle East and the UK. They ran a check themselves in a 31-minute call. We had no connection to them before: we contacted them cold on LinkedIn. [Full notes](tester-5.md).
+Tester 5 is an Assistant Manager in EY's Climate Change and Sustainability Services (CCaSS) practice, which does carbon offset work for clients. They have worked in the UAE and advise clients in the Middle East and the UK. They ran a check themselves in a 31-minute call. We had no connection to them before: we contacted them cold on LinkedIn. [Full notes](tester-5.md).
 
-This is the first tester close to how Tidewise might be sold: through advisers to companies that need carbon or nature work done. Their points were about the business more than the screens:
+This is the first tester from the people who do this work today: their practice advises companies on carbon offsets, including in the Middle East. That makes them close to two of our user groups, consultants and the companies they serve. Their points were about the business more than the screens:
 
 - **Size the niche.** They asked what share of carbon credit projects are mangrove planting, and we could not answer.
 - **Gulf buyers want turnkey help.** Their Middle East clients "have the money, but they don't have the actual tech or skill", and want someone to do the work for them. That points to a tool plus a service, not software alone.
@@ -91,4 +91,4 @@ Three testers, independently, put the gap somewhere other than the map:
 
 None of them asked for a better flooding verdict. They asked, in different words, for the procedure and the paperwork to be handled. So on 19 December Tidewise became a carbon project tool in three connected steps: **derisk** the site, **document** it on the registry's templates, and **run the workflow** to issued credits. Each step feeds the next, so a figure in a document points back to the satellite run or site walk it came from, and each workflow step points to the document it needs.
 
-**What this rests on:** three conversations, not a market study. None of the three is a carbon project developer. The next test is with someone who has taken a project through validation.
+**What this rests on:** three conversations, not a market study. One of the three, at EY's climate change and sustainability practice, works where carbon offset projects are advised on today; none has taken a project through validation themselves. The next test is with someone who has taken a project through validation.

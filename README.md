@@ -42,7 +42,7 @@ Al Dhafra's coast is where much of Abu Dhabi's mangrove planting happens: Mubarr
 
 A Verra project passes through more than a dozen stages before its credits are sold: registry account, stakeholder consultation, Project Description, non-permanence risk report, pipeline listing, public comment, validation with a mandatory site visit, registration, monitoring, verification and issuance ([our map of the lifecycle](docs/research/project-lifecycle.md)). Each stage has its own documents, fees and counterpart. Validation includes a mandatory site visit and a list of findings to answer, and Verra's registration review then allows up to three rounds of 90 days each.
 
-The people we tested with described the same gap from three sides. A social worker called the sector "kind of opaque". A development-sector worker said most NGOs and people on the ground "don't know all of this". A sustainability consultant said Gulf clients "have the money, but they don't have the actual tech or skill", and want someone to do it for them ([feedback](proof/feedback-and-learnings.md)).
+The people we tested with described the same gap from three sides. A social worker called the sector "kind of opaque". A development-sector worker said most NGOs and people on the ground "don't know all of this". An EY climate change and sustainability consultant who has worked in the UAE said Gulf clients "have the money, but they don't have the actual tech or skill", and want someone to do it for them ([feedback](proof/feedback-and-learnings.md)).
 
 ### The documents must agree, and today they are written apart
 
@@ -73,7 +73,7 @@ A carbon project on a failing site loses its credits, and the buffer pool pays f
 | NGOs and community groups running restoration | Do the work on the ground but rarely reach carbon finance | A path from site walks to the documents that funding needs |
 | Carbon consultants and auditors | Spend their time assembling and cross-checking documents | Drafts that already agree with each other and point to their evidence |
 
-These are intended users. Our testers came close to the first and third groups; none is a carbon project developer yet, so the need is indicated, not confirmed.
+These are intended users. One tester is from the fourth group: an Assistant Manager in EY's climate change and sustainability practice, which does carbon offset work for Middle East clients. Two others work with NGOs in the third. None has taken a project through validation, so the need is indicated, not confirmed.
 
 ## 3. The solution
 
