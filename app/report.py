@@ -124,7 +124,7 @@ def _why_excluded(p):
 
 
 def _credits(project, plots, events, rate, plot=None):
-    est = carbon.estimate(plots, **(project.get("estimate_inputs") or {}))
+    est = carbon.estimate(plots, **(project.get("estimate_inputs") or {}), for_credits=carbon.crediting(project))
     act = carbon.actuals(events)
     intent = (project.get("carbon") or {}).get("intent") == "yes"
     if est["tco2e"] is None:
@@ -199,7 +199,7 @@ def build(project, rows, events, rate, plot_id=None):
     one = next((r for r in rows if r[0]["id"] == plot_id), None) if plot_id else None
     shown = [one] if one else rows
     plots = [r[0] for r in shown]
-    inputs = project.get("estimate_inputs") or {}
+    inputs = dict(project.get("estimate_inputs") or {}, for_credits=carbon.crediting(project))
     title = f"{one[0]['name']}: plot report" if one else f"{project['name']}: project report"
     ha = sum(area_ha(p["polygon"]) for p in plots)
     sub = (f"Part of {esc(project['name'])}, {esc(project.get('region') or '')}" if one

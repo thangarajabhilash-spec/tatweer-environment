@@ -247,7 +247,7 @@ async function viewSites() {
   if (!groups.some(([k]) => k === homeView.group)) homeView.group = "all";
   const rows = mine.filter(x => homeView.group === "all" || group(x) === homeView.group), used = ps.filter(p => p.plots.length);
   const flood = a => a.reference_band ? `Floods ${pct(a.site_F)}, stands ${[...new Set(a.reference_band.map(pct))].join(" to ")}` : a.tide?.under != null && a.basis === "tide" ? `Under water ${pct(a.tide.under)} of the time` : `Floods ${pct(a.site_F)}`;
-  const credits = x => x.project.carbon?.intent !== "yes" ? `<span class="hint">Not for carbon</span>` : x.tco2e == null ? `<span class="hint">Excluded</span>` : tonnes(x.tco2e);
+  const credits = x => x.tco2e == null ? `<span class="hint">Excluded</span>` : tonnes(x.tco2e);
   page(head + `<div class="filters"><div class="seg" role="group" aria-label="Filter by flooding result">${groups.map(([k, label, c]) => `<button data-g="${k}" class="${k === homeView.group ? "on" : ""}" aria-pressed="${k === homeView.group}">${label} ${c}</button>`).join("")}</div>
       ${used.length > 1 ? `<select id="h-project" aria-label="Project"><option value="">All projects</option>${used.map(p => `<option value="${p.id}" ${p.id === homeView.project ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}</div>
     <table class="plotlist"><thead><tr><th>Plot</th><th class="num">Size</th><th>Planting</th><th>Flooding</th><th>Green cover</th><th>Risk</th><th class="num">Potential tCO2e</th><th>Next step</th><th></th></tr></thead><tbody>
@@ -329,7 +329,7 @@ async function viewProjects() {
       const lv = order.find(l => p.plots.some(x => x.risk.level === l));
       return `<tr class="click" onclick="location.hash='#/projects/${p.id}'"><td><a href="#/projects/${p.id}">${esc(p.name)}</a></td><td>${esc(p.region || "")}</td>
         <td class="num">${p.plots.length}</td><td class="num">${fmt(p.area_ha, 1)} ha</td><td>${lv ? chip(lv) : '<span class="hint">–</span>'}</td>
-        <td>${p.carbon?.intent === "yes" ? `${tonnes(p.estimate.tco2e)} tCO2e estimated` : "Not for carbon"}</td></tr>`;
+        <td>${p.estimate.tco2e == null ? "–" : `${tonnes(p.estimate.tco2e)} tCO2e ${p.carbon?.intent === "yes" ? "estimated" : "stored"}`}</td></tr>`;
     }).join("")}</tbody></table>`);
 }
 
@@ -813,10 +813,11 @@ async function viewCreditsProject(id, tab = "derisk") {
 
 function estimateTab(p, { again, patch }) {
   const e = p.estimate, inp = p.estimate_inputs || {};
-  const counts = x => x.in_carbon_area !== false && !["permit", "control"].includes(x.purpose), use = p.plots.filter(counts);
+  const forCredits = p.carbon?.intent === "yes", out = forCredits ? ["permit", "control"] : ["control"];
+  const counts = x => x.in_carbon_area !== false && !out.includes(x.purpose), use = p.plots.filter(counts);
   const plots = `<h2>Plots that count</h2>
         <table><thead><tr><th>Count</th><th>Plot</th><th class="num">Area</th><th>Saplings</th><th class="num">Per hectare</th></tr></thead><tbody>
-          ${p.plots.map(x => { const inn = counts(x), law = ["permit", "control"].includes(x.purpose); return `<tr class="${inn ? "" : "left-out"}"><td><input type="checkbox" data-inc="${x.id}" ${inn ? "checked" : ""} ${law ? "disabled" : ""} aria-label="Count ${esc(x.name)}"></td>
+          ${p.plots.map(x => { const inn = counts(x), law = out.includes(x.purpose); return `<tr class="${inn ? "" : "left-out"}"><td><input type="checkbox" data-inc="${x.id}" ${inn ? "checked" : ""} ${law ? "disabled" : ""} aria-label="Count ${esc(x.name)}"></td>
             <td><a href="#/projects/${p.id}/plots/${x.id}">${esc(x.name)}</a>${law ? `<span class="sub">${PURPOSE[x.purpose]}</span>` : ""}</td><td class="num">${fmt(x.area_ha, 2)} ha</td>
             <td><input class="short" type="number" min="0" step="1" data-sap="${x.id}" aria-label="Saplings in ${esc(x.name)}" value="${x.sapling_count ?? ""}" placeholder="${fmt(x.area_ha * 2500)} assumed"></td>
             <td class="num">${x.sapling_count != null ? fmt(x.sapling_count / x.area_ha) : "2,500 assumed"}</td></tr>`; }).join("")}</tbody></table>`;
@@ -824,15 +825,16 @@ function estimateTab(p, { again, patch }) {
     : !use.length ? `<p class="lede">No plots count toward carbon yet. Tick the ones that should.</p>${plots}` : `
     <div class="split">
       <div>
-        <p class="big num">${tonnes(e.tco2e)} <small>tCO2e over ${e.years} years</small></p>
+        <p class="big num">${tonnes(e.tco2e)} <small>tCO2e ${forCredits ? "" : "stored "}over ${e.years} years</small></p>
         <p class="lede">About ${about(e.tco2e)} at USD ${rate2(price())} per tonne, before project and auditing costs. Indicative, not verified.</p>
         <table class="facts"><tbody>
           <tr><td>Saplings planted</td><td class="num">${fmt(e.planted)}</td></tr>
           <tr><td>Expected to survive, at ${fmt(e.survival_pct)}%</td><td class="num">${fmt(e.alive)}</td></tr>
           <tr><td>Crown cover at year ${e.years}</td><td class="num">${fmt(e.cover_pct, 1)}%</td></tr>
           <tr><td>Carbon in trees</td><td class="num">${tonnes(e.biomass_tco2e)} tCO2e</td></tr>
-          <tr><td>Carbon in soil${e.alloch_set ? `, after ${fmt(e.alloch_pct)}% washed-in carbon` : ""}</td><td class="num">${tonnes(e.soil_tco2e)} tCO2e</td></tr></tbody></table>
-        ${!e.alloch_set && e.soil_tco2e > 0 ? `<p class="callout">${esc(e.alloch_note || "No allochthonous share entered, so soil carbon is not reduced for carbon washed in from elsewhere. VM0033 requires this deduction.")}</p>` : ""}
+          <tr><td>Carbon in soil${e.alloch_pct ? `, after ${fmt(e.alloch_pct)}% washed-in carbon${e.alloch_set ? "" : " (estimated)"}` : ""}</td><td class="num">${tonnes(e.soil_tco2e)} tCO2e</td></tr></tbody></table>
+        ${!e.alloch_set && e.soil_gross_tco2e > 0 ? `<p class="note">${esc(e.alloch_note || "")}</p>` : ""}
+        ${!forCredits ? `<p class="note">Not going for credits, so this is the carbon the planting stores, for reporting such as CSR or permit conditions. Plots planted under a permit count here.</p>` : ""}
         ${e.method_note ? `<p class="note">${esc(e.method_note)}</p>` : ""}
         ${e.soil_tco2e === 0 ? `<p class="callout">Soil carbon counts only above 15% crown cover. This area would need about ${fmt(e.saplings_for_soil)} saplings to reach that by year ${e.years}.</p>` : ""}
         ${plots}
@@ -842,8 +844,8 @@ function estimateTab(p, { again, patch }) {
         <p class="note">${e.cover_default ? "Worked out from saplings, survival and crown growth. Type a number to override." : `Your number, used instead of the sapling count. <button class="link" id="e-reset">Use the estimate</button>`}</p>
         <div class="row"><div><label for="e-surv">Survival (%)</label><input id="e-surv" type="number" min="0" max="100" value="${inp.survival_pct ?? ""}" placeholder="${fmt(e.survival_pct)}" ${e.cover_default ? "" : "disabled"}></div>
           <div><label for="e-years">Years</label><select id="e-years">${[...new Set([10, 20, 30, 40, 60, 100, e.years])].sort((a, b) => a - b).map(y => `<option ${y === e.years ? "selected" : ""}>${y}</option>`).join("")}</select></div></div>
-        <label for="e-alloch">Allochthonous carbon share (%)</label><input id="e-alloch" type="number" min="0" max="100" step="1" value="${inp.alloch_pct ?? ""}" placeholder="Not set">
-        <p class="note">Share of soil carbon washed in from elsewhere, deducted as VM0033 §8.1.4.2.7 requires. There is no default: use a published value or field cores.</p>
+        <label for="e-alloch">Allochthonous carbon share (%)</label><input id="e-alloch" type="number" min="0" max="100" step="1" value="${inp.alloch_pct ?? ""}" placeholder="${forCredits ? fmt(e.alloch_pct) + " estimated" : "Not deducted"}">
+        <p class="note">Share of soil carbon washed in from elsewhere, deducted as VM0033 §8.1.4.2.7 requires. VM0033 gives no default, so Tidewise estimates 50%. Type a published value or one from soil cores to replace it.</p>
         ${rateFields()}
         <details class="walk"><summary>How this is worked out</summary>
           <p class="note">Survival defaults to 26%, the average over about 30 years of planting at Mubarraz Island, Abu Dhabi. Carbon per tree follows biomass measured there in 2- to 35-year-old plantings, capped at the average for natural UAE stands. <a href="https://connectsci.au/mf/article/76/17/MF24060/263259/Thirty-five-years-of-mangrove-planting-leads-to" target="_blank" rel="noopener">Read the study</a>.</p>

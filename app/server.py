@@ -214,35 +214,74 @@ def add_to_credits(project_id, include_plots=False):
     return True
 
 
-def site_map_svg(proj, plots):
-    """The project's plot outlines from its site data, as a plain map with a scale bar and north arrow."""
-    rings = [(x["name"], x["polygon"], x.get("purpose")) for x in plots if x.get("polygon")]
-    W, H, pad = 800, 560, 40
-    if not rings:
-        return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}"><rect width="100%" height="100%" fill="#eef2f6"/><text x="40" y="60" font-family="sans-serif" font-size="18">No plots drawn yet</text></svg>'
+def _panel(rings, x, y, w, h, kx, title=None, numbered=False):
+    """One map panel: the rings fitted into the box at (x, y, w, h), with a scale bar. Plots too small to see at this
+    scale are drawn as numbered dots."""
     pts = [pt for _, r, _ in rings for pt in r]
-    lat0 = sum(p[1] for p in pts) / len(pts)
-    kx = 111_320 * math.cos(math.radians(lat0))     # metres per degree of longitude here
     xs, ys = [p[0] * kx for p in pts], [p[1] * 110_574 for p in pts]
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-    span = max(x1 - x0, y1 - y0, 50)
-    k = min((W - 2 * pad) / max(x1 - x0, 1e-9), (H - 2 * pad - 40) / max(y1 - y0, 1e-9), (W - 2 * pad) / span)
-    pt = lambda p: (pad + (p[0] * kx - x0) * k, H - pad - 40 - (p[1] * 110_574 - y0) * k)
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="sans-serif">',
-           '<rect width="100%" height="100%" fill="#dceafb"/>']
-    for name, r, purpose in rings:
-        d = " ".join(f"{x:.1f},{y:.1f}" for x, y in map(pt, r))
+    pad, top, foot = (60 if numbered else 18), (30 if title else 14), (56 if numbered else 34)
+    span = max(x1 - x0, y1 - y0, 60)
+    k = min((w - 2 * pad) / max(x1 - x0, span * 0.3), (h - top - foot) / max(y1 - y0, span * 0.3))
+    ox = x + pad + ((w - 2 * pad) - (x1 - x0) * k) / 2
+    oy = y + top + ((h - top - foot) - (y1 - y0) * k) / 2
+    P = lambda p: (ox + (p[0] * kx - x0) * k, oy + (y1 - p[1] * 110_574) * k)
+    out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#dceafb" stroke="#b8c7da"/>']
+    if title:
+        out.append(f'<text x="{x + 10}" y="{y + 18}" font-size="13" font-weight="600" fill="#13233a">{html.escape(title)}</text>')
+    for i, (name, r, purpose) in enumerate(rings, 1):
         fill = "#86288f" if purpose not in ("permit", "control") else "#75879d"
-        out.append(f'<polygon points="{d}" fill="{fill}" fill-opacity=".25" stroke="{fill}" stroke-width="2"/>')
-        cx = sum(pt(p)[0] for p in r) / len(r)
-        cy = sum(pt(p)[1] for p in r) / len(r)
-        out.append(f'<text x="{cx:.0f}" y="{cy:.0f}" font-size="13" text-anchor="middle" fill="#13233a">{html.escape(name)}</text>')
-    metres = 10 ** math.floor(math.log10(max(span / 4, 1)))
-    bar = metres * k
-    out += [f'<rect x="{pad}" y="{H - 34}" width="{bar:.1f}" height="6" fill="#13233a"/>',
-            f'<text x="{pad}" y="{H - 40}" font-size="12" fill="#13233a">{metres:,.0f} m</text>',
-            f'<text x="{W - pad}" y="{pad}" font-size="14" text-anchor="end" fill="#13233a">N ↑</text>',
-            f'<text x="{W - pad}" y="{H - 16}" font-size="11" text-anchor="end" fill="#50617a">{html.escape(proj["name"])}: plot outlines from Tidewise site data</text>', "</svg>"]
+        q = [P(p) for p in r]
+        cx, cy = sum(a for a, _ in q) / len(q), sum(b for _, b in q) / len(q)
+        size = max(max(a for a, _ in q) - min(a for a, _ in q), max(b for _, b in q) - min(b for _, b in q))
+        if size < 10:
+            out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="6" fill="{fill}" stroke="#fff" stroke-width="1.5"/>')
+        else:
+            d = " ".join(f"{a:.1f},{b:.1f}" for a, b in q)
+            out.append(f'<polygon points="{d}" fill="{fill}" fill-opacity=".28" stroke="{fill}" stroke-width="2"/>')
+        if title and not numbered:
+            continue      # the panel title names it
+        label = str(i) if numbered else name
+        anchor = "start" if cx < x + w * 0.3 else "end" if cx > x + w * 0.7 else "middle"
+        dx = 10 if anchor == "start" else -10 if anchor == "end" else 0
+        ly = cy - 10 if size < 10 or numbered else cy + 4
+        out.append(f'<text x="{cx + dx:.1f}" y="{ly:.1f}" font-size="13" text-anchor="{anchor}" fill="#13233a" '
+                   f'stroke="#dceafb" stroke-width="3" paint-order="stroke">{html.escape(label)}</text>')
+    m = 10 ** math.floor(math.log10(max(span / 4, 1)))
+    m = next(v for v in (5 * m, 2 * m, m) if v * k <= (w - 2 * pad) / 3)
+    out += [f'<rect x="{x + pad}" y="{y + h - 14}" width="{m * k:.1f}" height="5" fill="#13233a"/>',
+            f'<text x="{x + pad}" y="{y + h - 19}" font-size="11" fill="#13233a">{f"{m / 1000:g} km" if m >= 1000 else f"{m:g} m"}</text>']
+    out.append(f'<text x="{x + w - 12}" y="{y + h - 12}" font-size="13" text-anchor="end" fill="#13233a">N ↑</text>')
+    return out
+
+
+def site_map_svg(proj, plots):
+    """The project's plot outlines from its site data, with a scale bar and north arrow. When the plots lie far apart,
+    an overview with numbered markers comes first and each plot gets its own close-up panel, so every outline shows."""
+    rings = [(x["name"], x["polygon"], x.get("purpose")) for x in plots if x.get("polygon")]
+    W = 800
+    if not rings:
+        return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 200" width="{W}" height="200"><rect width="100%" height="100%" fill="#eef2f6"/><text x="40" y="60" font-family="sans-serif" font-size="18">No plots drawn yet</text></svg>'
+    pts = [pt for _, r, _ in rings for pt in r]
+    kx = 111_320 * math.cos(math.radians(sum(p[1] for p in pts) / len(pts)))
+    ext = lambda r: max(max(p[0] for p in r) * kx - min(p[0] for p in r) * kx, (max(p[1] for p in r) - min(p[1] for p in r)) * 110_574)
+    whole = ext(pts)
+    spread = len(rings) > 1 and min(ext(r) for _, r, _ in rings) < whole / 25
+    if not spread:
+        H = 560
+        body = _panel(rings, 0, 0, W, H - 24, kx)
+    else:
+        cols = 2 if len(rings) > 1 else 1
+        rows = -(-len(rings) // cols)
+        ph, oh = 300, 380
+        H = oh + rows * (ph + 12) + 24
+        body = _panel(rings, 0, 0, W, oh, kx, title="All plots", numbered=True)
+        pw = (W - 12 * (cols - 1)) / cols
+        for i, ring in enumerate(rings):
+            body += _panel([ring], (i % cols) * (pw + 12), oh + 12 + (i // cols) * (ph + 12), pw, ph, kx, title=f"{i + 1}. {ring[0]}")
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="sans-serif">',
+           f'<rect width="100%" height="100%" fill="#fff"/>', *body,
+           f'<text x="{W}" y="{H - 6}" font-size="11" text-anchor="end" fill="#50617a">{html.escape(proj["name"])}: plot outlines from Tidewise site data</text>', "</svg>"]
     return "\n".join(out)
 
 
@@ -260,13 +299,13 @@ def project_view(p, full=False):
     plots = store.children("plots", p["id"])
     events = credit_events(p["id"])
     views = [plot_view(x, with_overlay=False) for x in plots]
-    est_in = p.get("estimate_inputs") or {}
+    est_in = dict(p.get("estimate_inputs") or {}, for_credits=carbon.crediting(p))
     for x, v in zip(plots, views):
         v["tco2e"] = carbon.estimate([x], **est_in)["tco2e"]
     out = dict(p, plots=views, credit_events=events, estimate=carbon.estimate(plots, **est_in),
                area_ha=round(sum(geofiles.area_ha(x["polygon"]) for x in plots), 2),
                saplings=sum(x.get("sapling_count") or 0 for x in plots),
-               stage=current_stage(p, events), actuals=carbon.actuals(events), counted_plots=sum(map(bool, map(counts, plots))),
+               stage=current_stage(p, events), actuals=carbon.actuals(events), counted_plots=sum(1 for x in plots if carbon.counts(x, est_in["for_credits"])),
                type=p.get("type") or "mangrove", contacts=p.get("contacts") or [], docs=p.get("docs") or {},
                docs_ready=sum(1 for k, d in (p.get("docs") or {}).items() if k in documents.GENERATORS and (d or {}).get("status") in ("reviewed", "sent")),
                workflow_view=workflow.view(p, plots, events, workflow.missing_answers(p, plots),

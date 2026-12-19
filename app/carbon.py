@@ -177,9 +177,16 @@ QUESTIONS = [dict(id=i, section=s, title=t, fields=f) for i, s, t, f in Q]
 EXCLUDED_PURPOSES = ("permit", "control")   # permit plantings fail regulatory surplus; control plots are baseline evidence
 
 
-def counts(p):
-    """Whether a plot is in the carbon area: counted in the estimate and the strata."""
-    return p.get("in_carbon_area", True) and p.get("purpose") not in EXCLUDED_PURPOSES
+def counts(p, crediting=True):
+    """Whether a plot is in the carbon area: counted in the estimate and the strata. Plots planted under a permit
+    cannot earn credits, but they still store carbon, so they count when the project is not going for credits."""
+    out = ("control",) if not crediting else EXCLUDED_PURPOSES
+    return p.get("in_carbon_area", True) and p.get("purpose") not in out
+
+
+def crediting(project):
+    """Whether the project is going for carbon credits. Credit rules (deductions, excluded plots) apply only then."""
+    return (project.get("carbon") or {}).get("intent") == "yes"
 
 
 def suggest(plots):
@@ -392,6 +399,13 @@ METHOD_NOTE = ("Indicative only. Tree carbon comes from a local growth curve sca
                "plantings at Mubarraz Island, Abu Dhabi; it is not the CDM AR-Tool14 calculation VM0033 requires. At validation, "
                "tree carbon must be estimated with AR-Tool14 from permanent field plots (sample size by AR-Tool03), and soil "
                "carbon from the VM0033 default or field cores, per stratum.")
+ALLOCH_EST = 50.0
+ALLOCH_EST_NOTE = ("Tidewise estimate: 50% of soil carbon treated as washed in from elsewhere. VM0033 v2.1 §8.1.4.2.3 requires this "
+                   "deduction with the 1.46 t C/ha/yr default but publishes no share. Stable-isotope mixing models in arid "
+                   "Red Sea mangroves found mangrove leaves the largest source of sediment carbon, so deducting half leans "
+                   "conservative. Replace it with a published value for a similar site or with soil cores (Eq. 39-44) before validation.")
+ALLOCH_STORED_NOTE = ("This is the carbon the planting stores, not credits: nothing is deducted for carbon washed in from "
+                      "elsewhere, since that deduction is a VM0033 crediting rule. Add the project to Credits to see it with the deduction.")
 ALLOCH_NOTE = ("VM0033 v2.1 §8.1.4.2.3 requires a deduction for allochthonous carbon (washed in from elsewhere) whenever the "
                "1.46 t C/ha/yr default is used, and §8.2.4.2.2 makes it mandatory in the project scenario. The methodology gives "
                "no default share: it must come from published values for similar systems (e.g. Needelman et al. 2018), soil "
@@ -399,19 +413,21 @@ ALLOCH_NOTE = ("VM0033 v2.1 §8.1.4.2.3 requires a deduction for allochthonous c
                "carbon is overstated by that unknown share.")
 
 
-def estimate(plots, cover_pct=None, years=20, survival_pct=None, alloch_pct=None, **_other_inputs):
+def estimate(plots, cover_pct=None, years=20, survival_pct=None, alloch_pct=None, for_credits=True, **_other_inputs):
     """Indicative tCO2e from saplings planted: surviving trees x carbon per tree at that age, plus the VM0033 soil
     default once crown cover passes 15%, less the allochthonous share. A cover typed by the user sets the number of
     surviving trees instead. Before leakage, methane, uncertainty and buffer deductions. Plots carrying an
-    `assessment` also get a note comparing the modelled crown cover with the measured satellite green cover."""
-    use = [p for p in plots if counts(p)]
+    `assessment` also get a note comparing the modelled crown cover with the measured satellite green cover.
+    With for_credits False it is the carbon the planting stores: permit plots count and only a share the user
+    entered is deducted, since the allochthonous deduction is a crediting rule."""
+    use = [p for p in plots if counts(p, for_credits)]
     years = min(100, max(1, int(float(years or 20))))
     surv = SURVIVAL if survival_pct in (None, "") else min(100.0, max(0.0, float(survival_pct)))
     over = None if cover_pct in (None, "") else min(95.0, max(0.0, float(cover_pct)))
     alloch_set = alloch_pct not in (None, "")
     # VM0033 v2.1 §8.1.4.2.7, Eq. 38: Deduction_alloch = GHG_insitu x %C_alloch / 100. There is no default %C_alloch,
-    # so an unset share applies 0 and the result carries `alloch_note`.
-    alloch = min(100.0, max(0.0, float(alloch_pct))) if alloch_set else 0.0
+    # so an unset share applies the conservative Tidewise estimate and the result says so in `alloch_note`.
+    alloch = min(100.0, max(0.0, float(alloch_pct))) if alloch_set else ALLOCH_EST if for_credits else 0.0
     ha = planted = alive = biomass = soil = covered = 0.0
     assumed, notes = [], []
     for p in use:
@@ -454,7 +470,7 @@ def estimate(plots, cover_pct=None, years=20, survival_pct=None, alloch_pct=None
                 saplings_for_soil=(round(-math.log(0.85) * 1e4 / crown_m2(years) * ha / (surv / 100), -2) if surv else None),
                 biomass_tco2e=round(biomass, 1), soil_gross_tco2e=round(soil, 1), soil_tco2e=round(soil - deduction, 1),
                 alloch_pct=alloch, alloch_set=alloch_set, alloch_tco2e=round(deduction, 1),
-                alloch_note=None if alloch_set else ALLOCH_NOTE, method_note=METHOD_NOTE,
+                alloch_note=None if alloch_set else ALLOCH_EST_NOTE if for_credits else ALLOCH_STORED_NOTE, for_credits=for_credits, method_note=METHOD_NOTE,
                 tco2e=round(biomass + soil - deduction, 1) if ha else None)
 
 
@@ -521,8 +537,8 @@ def pd_markdown(project, plots, answers, est, price=None):
                else f"- {est['cover_pct']:g}% crown cover, entered by the proponent, implies about {est['alive']:,} trees."),
               f"- Tree carbon: {est['biomass_tco2e']:,.0f} tCO2e, from biomass measured in 2- to 35-year-old plantings at Mubarraz Island, Abu Dhabi.",
               f"- Soil carbon: {est['soil_tco2e']:,.0f} tCO2e, the VM0033 v2.1 default, counted only once crown cover passes 15%"
-              + (f", after deducting {est['alloch_pct']:g}% allochthonous carbon ({est['alloch_tco2e']:,.0f} tCO2e)." if est.get("alloch_set")
-                 else ". No allochthonous deduction yet: VM0033 requires one with this default and gives no default share."),
+              + f", after deducting {est['alloch_pct']:g}% allochthonous carbon ({est['alloch_tco2e']:,.0f} tCO2e)"
+              + ("." if est.get("alloch_set") else ", a conservative Tidewise estimate to be replaced with a published value or soil cores."),
               "- Before leakage, methane, uncertainty and buffer deductions. Mubarraz grew well beside dug channels, so poorer sites will store less.",
               f"- {est['method_note']}"]
     if missing:
