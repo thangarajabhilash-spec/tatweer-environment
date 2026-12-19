@@ -7,7 +7,7 @@ Everything needed to check Tidewise in one place: what works, how it works, what
 | | |
 |---|---|
 | **Live app** | **https://tidewise.kri-canvas.workers.dev**. The password is in our submission form. Nothing to install |
-| **Demo video** | **https://tidewise.kri-canvas.workers.dev/demo**, 2 min 20 s, plays in the browser, no password |
+| **Demo video** | **https://tidewise.kri-canvas.workers.dev/demo**, 2 min 15 s, plays in the browser, no password |
 
 Open the **Abu Dhabi** example project: its site checks are done and it is set up as a credit project, so every tab has real results. The [10-minute check](#check-it-in-10-minutes) below works on the live app; running it on your own machine is optional.
 
@@ -22,7 +22,7 @@ Open the **Abu Dhabi** example project: its site checks are done and it is set u
 
 ## See it working
 
-Screens from our Abu Dhabi project on 19 Dec 2026. The [demo video](https://tidewise.kri-canvas.workers.dev/demo) (2 min 20 s, captions on screen, background music) walks through the same screens end to end.
+Screens from our Abu Dhabi project on 19 Dec 2026. The [demo video](https://tidewise.kri-canvas.workers.dev/demo) (2 min 15 s, captions on screen, background music) walks through the same screens end to end.
 
 **Derisk:** each plot's flooding against nearby natural mangroves, its risk and the next step, then site data from walks.
 ![Derisk tab](docs/screenshots/derisk.jpg)
