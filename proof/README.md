@@ -9,10 +9,12 @@ Milestone 3 asks for "your working core, tested with at least 2 real people" ([s
 | # | Role | Connection to the team | Date | Who used the app | Recording | Notes | What we changed |
 |---|---|---|---|---|---|---|---|
 | 1 | Ecologist, three years in the Andaman Islands, including mangrove plot monitoring | **Close personal connection to the team lead** | 15 Dec 2026 | A team member, with the tester watching and asking questions | Held by the team | [Notes](tester-1.md): wants typed GPS points, species habitat notes and a place for local knowledge | Nothing yet |
-| 2 | Not recorded | **Colleague or contact of the team lead** | 15 Dec 2026 | The tester | Held by the team | Found some labels confusing, such as a bare "High" | Nothing yet |
+| 2 | Product designer | **Colleague or contact of the team lead** | 15 Dec 2026 | The tester | Held by the team | Found some labels confusing, such as a bare "High" | Nothing yet |
 | 3 | Social worker, four years in the Andaman Islands. No mangrove planting experience | None before this | 15 Dec 2026 | The tester | Held by the team | Two plots failed. Wants a beginner's guide to carbon credits | Cloudy sites: image selection and error message |
-| 4 | Five years in the development sector, about four on environmental work. Limited mangrove knowledge | None before this | 15 Dec 2026 | The tester | Held by the team | Read green on the map as "good spot". Liked the link from site to funding | Nothing yet |
+| 4 | Five years in the development sector, about four on environmental work. Has worked in the Andaman Islands. Limited mangrove knowledge | None before this | 15 Dec 2026 | The tester | Held by the team | Read green on the map as "good spot". Liked the link from site to funding | Nothing yet |
 | 5 | Assistant Manager, EY Climate Change and Sustainability Services (CCaSS), a practice that does carbon offset work. Has worked in the UAE; Middle East and UK clients. Not a mangrove specialist | None before this: contacted cold on LinkedIn | 18 Dec 2026 | The tester | Held by the team; consent given before recording | [Notes](tester-5.md): asked how big the mangrove share of carbon credits is, and about 100-year flood zone maps. Suggested UK Biodiversity Net Gain | **Changed direction, with Testers 3 and 4:** from a site check to derisk → documents → workflow ([why](tester-5.md#what-we-changed-because-of-this)) |
+
+**In short:** five people, including an Assistant Manager in EY Climate Change and Sustainability Services with experience in the GCC, three who have worked in the Andaman Islands (two of them for three and four years) and a product designer.
 
 **Read the full write-up: [user feedback and what we learned](feedback-and-learnings.md).**
 

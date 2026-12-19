@@ -92,7 +92,7 @@ A project opens on three tabs, in the order of the work: **Derisk, Workflow, Doc
 1. **Create a project** and choose its type (mangrove restoration today). Draw or upload plots (KML or GeoJSON).
 2. **Derisk.** For each plot, Tidewise measures how often it floods across up to 60 clear Sentinel-2 passes, compares that with natural mangroves nearby, and says whether it is too wet, too dry or in range. It checks ten years of Landsat history for cleared vegetation, scores the risks, proposes strata, and estimates carbon with the deductions VM0033 requires stated. Site walks, on a phone that works offline, record the project's own measurements over time.
 3. **Workflow.** The registry procedure as a board. Each step says what it needs, who it goes to, the fee and the source, and links to where it is done in Tidewise. Record a step when it happens; add your own stages, steps and roles.
-4. **Documents.** Each draft has its own screen laid out as a questionnaire: figures from the site check fill in, fields shared between documents carry across with a link to where they were first entered, and every gap and every piece of suggested wording can be edited. Tables take extra rows, and maps and photos attach from site data or upload. Preview, print or download.
+4. **Documents.** Each draft opens on its **Questions**, each asked once and shared across documents, with a **Document** view of the official template: figures from the site check fill in, fields shared between documents carry across with a link to where they were first entered, and every gap and every piece of suggested wording can be edited. Tables take extra rows, and maps and photos attach from site data or upload. Preview, print or download.
 5. **Project record.** Saved versions of every draft and the proof behind them (permits, rights agreements, consultation minutes, lab results, survey files) in one place for the auditor. Each record is dated, linked to the document it supports and fingerprinted with SHA-256; records can be withdrawn with a reason but never deleted. Proof attaches to the exact field or question it backs (a PD can need hundreds), and a field shared between documents keeps its proof in each.
 6. **Ready for CCP-labelled credits.** The ICVCM's Core Carbon Principles label is decided for the program and methodology; the project supplies the attributes. A CCP section of the questionnaire asks for up to three SDG goals, each with a measured indicator and value (area restored and removals fill in from the project's own data), and they become the PD's SDG table. The host country and its Article 6 authorising body are found from the plots' location (MOCCAE for the UAE), and the letter of authorisation request is addressed to them automatically.
 
@@ -112,7 +112,7 @@ A project opens on three tabs, in the order of the work: **Derisk, Workflow, Doc
 
 | Claim | How to test it | Evidence so far |
 |---|---|---|
-| **Faster to a first draft:** with the evidence already in the project record, a full first Project Description takes about half a day with Tidewise | Time developers drafting a PD with and without Tidewise | **Without Tidewise:** people who have run biomass projects told us the first draft alone takes over a week, because the data sits in spreadsheets, Word files and calls. On the public Verra Registry (pulled 19 Dec 2026), the 250 VCS projects that state their comment dates took a median of **501 days** from project start to the opening of public comment (middle half: 62 to 693 days); the 30 land-use projects took a median of **1,397 days**. That interval covers far more than drafting (finance, permits, waiting to plant), so it bounds the whole process, not the draft. **With Tidewise (our estimate, not yet timed with a user):** site check 1 to 5 minutes; the 37-question questionnaire is 1,262 words to read and 62 answers (51 choices, 9 numbers, 2 texts), about **25 minutes** with the documents at hand. That leaves 21 of 44 PD gaps, facts only the developer holds (organisation, permits, agreements, consultation outcomes), about 5 minutes each from the project record: roughly **2 to 3 hours** to a complete first draft. |
+| **Faster to a first draft:** the site data, shared fields and questionnaire fill much of the Project Description; what is left is the facts only the developer holds | Time developers drafting a PD with and without Tidewise | Not yet timed with a user. Of the PD's 44 gaps, the questionnaire and site data fill 23; the other 21 are facts such as the organisation, permits, agreements and consultation outcomes |
 | **Traceable:** every figure in a Tidewise draft points to where it came from (a satellite run, an answer, a site walk) or is marked [To complete] | Open any draft, pick any figure, find its source | Built and checkable in the app today. Not yet reviewed by an auditor |
 | **Consistent:** a field shared by several documents reads the same in all of them, and data changes flag stale wording | Change the project ID or a plot, reopen the other documents | Built and checkable today |
 | **Lowers the knowledge barrier:** someone with no carbon background can go from a new project to a full set of draft documents and name the next registry step | Give the task to people without carbon experience and time them | Not yet timed. Three of five testers named procedural knowledge, not money, as the barrier |
@@ -145,6 +145,18 @@ If auditors do not find connected drafts any easier to check, the core of the pi
 - **More registries and countries.** Stages, steps and roles are data, and users can change them. Gold Standard and the Global Carbon Council (Qatar) are mapped in our research.
 - **More places.** The satellite data covers most of the world's coasts, and the site check compares each plot with local mangroves, so a new region needs no new model. Accuracy still has to be checked in each region.
 - **More people on one project.** Documents are meant to be shared: a review mode where auditors, regulators and partners comment without editing, like Google Docs' suggestion mode, is designed ([collaboration](docs/collaboration.md)).
+
+### The market
+
+| Figure | Value | Source |
+|---|---|---|
+| Voluntary carbon market, 2024 | USD 535 million, of which forestry and land use USD 342.5 million | [Ecosystem Marketplace, State of the Voluntary Carbon Market 2025](https://www.ecosystemmarketplace.com/publications/2025-state-of-the-voluntary-carbon-market-sovcm/) |
+| Projects on the Verra registry | 5,417 | Verra Registry public search, pulled 19 Dec 2026 |
+| New Verra projects a year | About 400 (2020 to 2026 average, by submission date), about 180 of them land use | Same pull |
+| Developers with more than one Verra project | About 530, holding 2,354 projects (names matched roughly) | Same pull |
+| UAE mangrove target | 100 million mangroves planted by 2030 | [UAE pledge at COP26, in its updated NDC](https://www.thenationalnews.com/uae/environment/2021/11/09/cop26-uae-pledges-to-plant-100-million-mangroves-by-2030) |
+
+These size the work, not our revenue: every new project repeats the site check, the documents and the procedure. We start with developers who already run several projects, and with companies starting restoration projects.
 
 ## 7. Evidence and limits
 

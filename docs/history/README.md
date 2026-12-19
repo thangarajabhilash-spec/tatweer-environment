@@ -40,6 +40,10 @@ Every commit after the Milestone 3 submission (15 Dec 2026), with why it was mad
 | 19 Dec | [`e6c648b`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/e6c648b5162b8ac5820641b13f267f486ac72b03) | Tester 5: Assistant Manager, EY Climate Change and Sustainability Services |  |
 | 19 Dec | [`1aed5aa`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/1aed5aa1fd16ec7e3e999f848c1c05fe2fa5db48) | History: name tester 5's practice |  |
 | 19 Dec | [`767d695`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/767d6957376701918af9cd58929f416aa4ae0df6) | Project record for audit; more of the PD filled from data | An auditor needs the proof in one place, and the PD should ask only what data cannot answer |
+| 19 Dec | [`1305435`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/1305435813c3a91294d8ae3d5adef316c7ac7175) | CCP section in the questionnaire: SDG goals with measured indicators and values, host country and Article 6 authority found from the plots | A CCP label needs quantified SDG impacts and host-country authorisation; a separate reading step added work, not answers |
+| 19 Dec | [`56035f0`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/56035f0fc56eb364762071026b1be16164ecef3e) | Documents open as Questions: each field asked once, shared across documents | Fill-in-the-blanks repeated the same facts within and between documents |
+| 19 Dec | [`55be00c`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/55be00c9a254ee962aa4f40d3a9ce344f6e4c41c) | Proof attaches per question with a paperclip; the whole-document proof section is gone | A PD can rest on hundreds of proofs, so proof belongs on the question it supports |
+| 19 Dec | [`e284113`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/e284113ab37c8d2b5a3b37a9708480808d8ace45) | Demo video | Judges asked to see it working |
 
 Later commits are in the [full history](https://github.com/thangarajabhilash-spec/tatweer-environment/commits/main).
 

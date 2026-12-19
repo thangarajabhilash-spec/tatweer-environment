@@ -21,7 +21,7 @@ Screens from our Abu Dhabi project on 19 Dec 2026. The [demo video](demo/tidewis
 **Workflow:** every registry stage and step, with what it needs, who it goes to and where Tidewise does it.
 ![Workflow tab](docs/screenshots/workflow.jpg)
 
-**A document:** the Project Description on Verra's template. The strata and the sea-level projection come from the site check and IPCC data; orange fields are what a person must still fill; dotted text is suggested wording they can edit.
+**A document:** the Project Description on Verra's template. The strata and the sea-level projection come from the site check and IPCC data; orange fields are what a person must still fill, with a paperclip to attach proof to each; dotted text is suggested wording they can edit. This is the Document view; the same fields are also asked as Questions.
 ![Project Description screen](docs/screenshots/document-pd.jpg)
 
 ## Check it in 10 minutes
@@ -40,7 +40,7 @@ Open http://localhost:8790 (the first start can take up to 30 seconds while it l
 2. **Open map**, draw a small plot on a tidal flat near Mirfa or Jubail, set a planting date, and **run the site check**. It fetches real satellite images live and takes about 1 to 5 minutes, showing progress.
 3. **Derisk tab:** the flooding verdict against nearby natural mangroves, ten-year vegetation history, risks, and the carbon estimate with every deduction stated. Add a row of site data (for example salinity).
 4. **Workflow tab:** 12 stages and 34 steps to issued credits. Open a step: what it needs, who it goes to, the fee, the source, and a link to where Tidewise does it. Try **Change stages and steps**.
-5. **Documents tab:** answer the eligibility questionnaire, then open the **Project Description**. Flooding results, strata, the site map and the carbon figures are already in it, each with its source. Fill the project ID, then open the **Letter of Authorization**: the same ID appears there, with a link back to the PD. Click **Preview**, then **Save a version**. Scroll to **Project record** on the Documents tab: the version is there with its SHA-256 fingerprint. Add any PDF as proof and link it to a document.
+5. **Documents tab:** answer the eligibility questionnaire, then open the **Project Description**. Flooding results, strata, the site map and the carbon figures are already in it, each with its source. It opens on **Questions** (each asked once, shared across documents); switch to **Document** to see it on the template. Fill the project ID, then open the **Letter of authorisation request (Article 6)**: the same ID appears there, marked as coming from the PD, and the letter is addressed to the UAE's climate ministry because the plots are in the UAE. Click the paperclip beside any question to attach a proof file. Click **Preview**, then **Save a version**. Scroll to **Project record** on the Documents tab: the version and the proof are there with their SHA-256 fingerprints.
 6. **Field app** (`/field/`, works offline on a phone): walk a plot, record measurements; they appear on the plot and in the Monitoring Report.
 7. Switch to **العربية** for the Arabic interface.
 
