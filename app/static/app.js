@@ -618,12 +618,13 @@ async function viewPlot(pid, id) {
   const meta = [META.species[x.species || META.default_species].name, `${fmt(x.area_ha, 2)} ha`, x.planting_date ? `${planned ? "planned" : "planted"} ${fmtDate(x.planting_date)}` : "no planting date",
     x.sapling_count != null ? `${fmt(x.sapling_count, 0)} saplings (${fmt(Math.round(x.sapling_count / x.area_ha), 0)} per ha)` : null,
     x.sapling_age_months != null ? `saplings ${x.sapling_age_months} months old at planting` : null].filter(Boolean).join(", ");
+  const mins = x => { const n = Math.max(1, Math.round((x.typical_seconds || 180) / 60)); return `${n} minute${n === 1 ? "" : "s"}`; };
   const statusBlock = () => {
     if (!x.planting_date) return `<p class="hint" style="margin-top:12px">Add a planting date to run the assessment. Use Edit plot.</p>`;
     if (running) return `<div id="runbox">${runBox(x, x.progress ? { progress: x.progress } : null)}</div>`;
     if (x.assessment_status === "error" && x.assessment_cloudy) return `<div class="callout"><b>Too cloudy to judge from space.</b><br>${esc(x.assessment_error)} Running it again will not help. Measure flooding on site, or try a plot with clearer skies. Your plot is saved.</div>`;
     if (x.assessment_status === "error") return `<p class="err">The assessment did not finish: ${esc(x.assessment_error)} Your plot is saved.</p><div class="actions"><button id="run">Try again</button></div>`;
-    if (a) return `<div class="actions"><button class="ghost" id="rerun">Rerun assessment</button></div><p class="note">Fetches the satellite images again${x.assessed_at ? `; last run ${esc(x.assessed_at)}` : ""}. Takes about ${Math.max(1, Math.round((x.typical_seconds || 180) / 60))} minutes; if it fails, the earlier result is kept.${x.rerun_error ? ` The last rerun did not finish: ${esc(x.rerun_error)}` : ""}</p>`;
+    if (a) return `<div class="actions"><button class="ghost" id="rerun">Rerun assessment</button></div><p class="note">Fetches the satellite images again${x.assessed_at ? `; last run ${esc(x.assessed_at)}` : ""}. Takes about ${mins(x)}; if it fails, the earlier result is kept.${x.rerun_error ? ` The last rerun did not finish: ${esc(x.rerun_error)}` : ""}</p>`;
     if (!a) return `<div class="actions"><button id="run">Run assessment</button></div><p class="note">Takes about ${Math.max(1, Math.round((x.typical_seconds || 180) / 60))} minutes. You can keep working meanwhile.</p>`;
     return "";
   };

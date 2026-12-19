@@ -24,7 +24,7 @@ Open the **Abu Dhabi** example project: its site checks are done and it is set u
 
 Screens from our Abu Dhabi project on 19 Dec 2026. The [demo video](https://tidewise.kri-canvas.workers.dev/demo) (2 min 17 s, captions on screen, background music) walks through the same screens end to end.
 
-**Derisk:** each plot's flooding against nearby natural mangroves, its risk and the next step, then site data from walks.
+**Derisk:** each plot's flooding against nearby natural mangroves, its risk and the next step, a button on to the workflow once a site is checked, then site data from walks. Each plot page can rerun its assessment with fresh satellite images.
 ![Derisk tab](docs/screenshots/derisk.jpg)
 
 **Workflow:** every registry stage and step, with what it needs, who it goes to and where Tidewise does it.
