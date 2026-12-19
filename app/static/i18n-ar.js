@@ -8,6 +8,7 @@ Object.assign(AR, {
   "Credits": "الأرصدة",
   "Field app": "التطبيق الميداني",
   "Settings": "الإعدادات",
+  "Privacy": "الخصوصية",
   "Dark mode": "الوضع الداكن",
   "Light mode": "الوضع الفاتح",
   "العربية": "English",

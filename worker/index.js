@@ -14,7 +14,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default {
   async fetch(request, env) {
-    if (["/privacy", "/privacy.html"].includes(new URL(request.url).pathname)) return env.ASSETS.fetch(request);   // readable before signing in
+    if (["/privacy", "/privacy.html", "/favicon.svg", "/apple-touch-icon.png"].includes(new URL(request.url).pathname)) return env.ASSETS.fetch(request);   // readable before signing in
     const blocked = await requireSignIn(request, env);
     if (blocked) return blocked;
     const { pathname } = new URL(request.url);

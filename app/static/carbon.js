@@ -292,7 +292,7 @@ function recordsSection(p, docs) {
 }
 async function wireRecords(p, docs) {
   wireOther($("#rec-up"));
-  const name = k => k ? pick(docs.find(d => d.key === k) || { name: k }, "name") : t("The whole project");
+  const name = k => !k ? t("The whole project") : k === "eligibility" ? t("Eligibility questionnaire") : pick(docs.find(d => d.key === k) || { name: k }, "name");
   const draw = async () => {
     const rows = await api(`projects/${p.id}/records`);
     $("#rec-list").innerHTML = !rows.length ? `<p class="hint">${t("Nothing recorded yet. Save a version from any draft, or add a proof file above.")}</p>` : `
