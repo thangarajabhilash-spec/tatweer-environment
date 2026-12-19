@@ -18,7 +18,16 @@ The interface is in English and Arabic (right to left). Registry documents stay 
 
 Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 
-**Judges:** what works, how it works, what is new and which data is real is in [JUDGES.md](JUDGES.md).
+**For the judges.** What works, how it works, what is new and which data is real: [JUDGES.md](JUDGES.md).
+
+| Criterion | Where the proof is |
+|---|---|
+| Working MVP (30) | Live site (password in our submission form), [10-minute check](JUDGES.md#check-it-in-10-minutes), demo video |
+| Problem and fit (20) | [Why Al Dhafra](#why-al-dhafra), [the problem](#1-the-problem), [who it is for](#2-who-it-is-for) |
+| Evidence from real users (20) | [Five user tests](proof/README.md), [what we learned](proof/feedback-and-learnings.md), [what changed because of them](docs/history/README.md) |
+| Novelty (15) | [What is new, and where to see it](JUDGES.md#novelty-what-is-new-and-where-to-see-it) |
+| Feasibility and impact (15) | [Feasibility](#5-feasibility-and-deployment), [time to a first draft](#4-impact-and-testable-claims) |
+| Partnership bonus | None yet |
 
 **How we got here.** Tidewise began on 14 Dec as a mangrove site check, was tested with four people for Milestone 3, and became a connected carbon project tool on 19 Dec after testers told us the barrier was procedure, not the map. The earlier versions, and what changed each time, are kept in [docs/history](docs/history/README.md).
 
@@ -66,14 +75,13 @@ A carbon project on a failing site loses its credits, and the buffer pool pays f
 
 ## 2. Who it is for
 
-| User | Their situation | What Tidewise gives them |
-|---|---|---|
-| Companies and developers new to carbon projects, especially in the Gulf | Budget and intent, but no in-house knowledge of registry procedure | The procedure laid out step by step, and first drafts of every document |
-| Coastal developers who must plant mangroves as compensation | Must commit to a plot, often with no way to judge it | A site check before committing, and the stored carbon for reporting, even when no credits are sought |
-| NGOs and community groups running restoration | Do the work on the ground but rarely reach carbon finance | A path from site walks to the documents that funding needs |
-| Carbon consultants and auditors | Spend their time assembling and cross-checking documents | Drafts that already agree with each other and point to their evidence |
+| | Who | Their situation | What Tidewise gives them |
+|---|---|---|---|
+| **1** | **Carbon offset project developers**, including Gulf companies and NGOs new to carbon | Budget and intent, but the procedure, documents and evidence live across spreadsheets, Word files and calls. Once registered, the project faces a verification audit at every monitoring period, for decades | Everything needed to register and track a project in one place: site check, drafts on the registry's templates, the workflow to issued credits, ongoing site data from field walks, and a project record ready for each audit |
+| **2** | **Carbon project consultants** | Paid per project, and their turnaround is spent gathering data from clients and cross-checking documents | Faster first drafts from the client's own data, documents that agree with each other, and one view of where each client's registration stands |
+| **3** | *Later:* **environmental, health and safety (EHS) and restoration projects** that need no credits, such as compensation planting required by a permit | Must show a regulator or their own board that planting is done and surviving | The same site checks, site data, workflow and record. Tidewise already reports stored carbon for projects not seeking credits |
 
-These are intended users. One tester is from the fourth group: an Assistant Manager in EY's climate change and sustainability practice, which does carbon offset work for Middle East clients. Two others work with NGOs in the third. None has taken a project through validation, so the need is indicated, not confirmed.
+**Evidence for each:** an Assistant Manager in EY's climate change and sustainability practice, which does carbon offset work for Middle East clients, tested it as a consultant would (group 2), and described the Gulf developers they advise (group 1). Two testers who work with Andaman NGOs spoke for NGOs reaching carbon finance (group 1). None has taken a project through validation themselves, so the need is indicated, not confirmed. Group 3 is a direction, not yet tested.
 
 ## 3. The solution
 
@@ -83,6 +91,7 @@ A project opens on three tabs, in the order of the work: **Derisk, Workflow, Doc
 2. **Derisk.** For each plot, Tidewise measures how often it floods across up to 60 clear Sentinel-2 passes, compares that with natural mangroves nearby, and says whether it is too wet, too dry or in range. It checks ten years of Landsat history for cleared vegetation, scores the risks, proposes strata, and estimates carbon with the deductions VM0033 requires stated. Site walks, on a phone that works offline, record the project's own measurements over time.
 3. **Workflow.** The registry procedure as a board. Each step says what it needs, who it goes to, the fee and the source, and links to where it is done in Tidewise. Record a step when it happens; add your own stages, steps and roles.
 4. **Documents.** Each draft has its own screen laid out as a questionnaire: figures from the site check fill in, fields shared between documents carry across with a link to where they were first entered, and every gap and every piece of suggested wording can be edited. Tables take extra rows, and maps and photos attach from site data or upload. Preview, print or download.
+5. **Project record.** Saved versions of every draft and the proof behind them (permits, rights agreements, consultation minutes, lab results, survey files) in one place for the auditor. Each record is dated, linked to the document it supports and fingerprinted with SHA-256; records can be withdrawn with a reason but never deleted.
 
 **How the steps lean on each other**
 
@@ -94,11 +103,13 @@ A project opens on three tabs, in the order of the work: **Derisk, Workflow, Doc
 | One document | Another | The same project ID, proponent, dates and landholder everywhere, with a link back to the source document |
 | Changed data | Edited wording | Wording written against old numbers is flagged as out of date |
 | Workflow | Documents and people | Each step names the document it needs and who receives it |
+| Documents | Project record | A version is saved whenever a draft is marked reviewed, next to the proof files it rests on |
 
 ## 4. Impact and testable claims
 
 | Claim | How to test it | Evidence so far |
 |---|---|---|
+| **Faster to a first draft:** a first Project Description takes minutes of a person's time with Tidewise, against over a week by hand | Time a developer drafting a PD with and without Tidewise | **By hand:** people who have run biomass carbon projects told us a first draft takes over a week, because the data sits in spreadsheets, Word files and calls with the client (unpublished; Verra does not track this). **With Tidewise, measured on 19 Dec:** the site check takes 1 to 5 minutes; answering the 37-question questionnaire (62 fields) then leaves **21 of 44 gaps** in a 2,800-word PD on Verra's template, and 59 across all eight documents (about 4,900 words). The 21 are facts only the developer holds: organisation, permits, agreements, consultation outcomes. We have not yet timed a person answering the questionnaire |
 | **Traceable:** every figure in a Tidewise draft points to where it came from (a satellite run, an answer, a site walk) or is marked [To complete] | Open any draft, pick any figure, find its source | Built and checkable in the app today. Not yet reviewed by an auditor |
 | **Consistent:** a field shared by several documents reads the same in all of them, and data changes flag stale wording | Change the project ID or a plot, reopen the other documents | Built and checkable today |
 | **Lowers the knowledge barrier:** someone with no carbon background can go from a new project to a full set of draft documents and name the next registry step | Give the task to people without carbon experience and time them | Not yet timed. Three of five testers named procedural knowledge, not money, as the barrier |

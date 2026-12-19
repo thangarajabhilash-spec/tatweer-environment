@@ -15,6 +15,34 @@ Tidewise changed shape twice in six days, each time because of what people told 
 | 19 Dec | **The carbon model, after an adversarial review.** The deduction for carbon washed in from elsewhere, a ten-year Landsat history, Verra's natural risk score with an IPCC sea-level projection, strata, control plots, and flags for answers we used to collect but never check | A reviewer listed where the estimate would not survive an auditor. What we fixed and what remains a limit is in the [README](../../README.md#7-evidence-and-limits) |
 | 19 Dec | **The pitch:** each step borrows the auditability of the others, which we expect to speed validation, and the procedure is carried for people without a carbon consultant | Today's [README](../../README.md) |
 
+
+## Change log since Milestone 3
+
+Every commit after the Milestone 3 submission (15 Dec 2026), with why it was made. Click a commit to see exactly what changed.
+
+| Date | Commit | What changed | Why |
+|---|---|---|---|
+| 15 Dec | [`280753a`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/280753a1928dbdb1361a8c26c1d1ab713385ff59) | Update feedback-and-learnings.md |  |
+| 18 Dec | [`9ed4ea9`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/9ed4ea9b8bd6b0aa79feeede0b5a630413760cdb) | Log tester 5: sustainability consultant session (18 Dec) | Fifth user test |
+| 19 Dec | [`e2a2239`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/e2a223937600bb11062b16970ab56a28c75e9c1f) | Carbon project development: derisk, document, workflow; project types; Arabic | Testers 3, 4 and 5 put the barrier in procedure and paperwork |
+| 19 Dec | [`fefcfd6`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/fefcfd69a1571653ebfaf23f73cd189480c24d84) | Projects become Home; type-first New project; Derisk, Workflow, Documents | Our own walkthrough: the project, not the map, is the unit of work |
+| 19 Dec | [`21d5fec`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/21d5fec76727597b5fa5a0a487973cb98e502a25) | Breadcrumbs, type sub-screens, step recording on the board, people by role | Navigation between screens was hard to follow |
+| 19 Dec | [`e999124`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/e99912447d3db85289b6488b2a99813c778c39df) | Documents: suggested wording is editable, tables take your own rows | Anything in a draft that is not pure project data must be editable |
+| 19 Dec | [`323a8b7`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/323a8b71c61c81cb59eac6c0a09045c9544b5ee2) | Own stages, steps and roles; shared fields; images; site data; carbon review fixes | An adversarial review of the carbon model; requests for own stages, roles and site data |
+| 19 Dec | [`456b801`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/456b80194edc8e2f4b9c8a48b5170053548bef27) | Estimate washed-in carbon; stored carbon for non-credit projects; readable site map | The washed-in carbon deduction needed an estimate; non-credit projects need their stored carbon |
+| 19 Dec | [`7fe3df6`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/7fe3df6a3b4d075e11e8b74e6ece13886dd5a552) | Cite the allochthonous estimate (Chicago); site-data link lands below the breadcrumb | The estimate needs a citable source |
+| 19 Dec | [`9a77293`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/9a772939ea59ed5685b927cf06f639f9be3ef641) | Preview a document as it will print, from its own screen | Users wanted to see a document as it will print |
+| 19 Dec | [`57e3559`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/57e355976028bc193b2695e122b9f734e9800855) | Serve the app's files from the nearest Cloudflare location; keep parsed site checks in memory | The live site felt slow: files now come from the nearest location |
+| 19 Dec | [`47018bb`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/47018bb5da03a48f025503a13442eb95ec1b1795) | Pitch: connected derisk, documents and workflow; tester 5 consent and what their feedback changed | Tester 5's feedback written up; the pitch rewritten around connected steps |
+| 19 Dec | [`aa73c03`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/aa73c039e2bbe800e6798dda1984a82e3c1d90d6) | Keep the project's evolution visible: timeline and frozen earlier READMEs |  |
+| 19 Dec | [`1db1020`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/1db1020e56e2991050ca265d831f895aa916f0d6) | Add JUDGES.md: how to check it, data flow, technical notes, novelty, what is real |  |
+| 19 Dec | [`1b03a0c`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/1b03a0cc4dcfc84c9df8913ebeb9e11665f62045) | Why Al Dhafra; tester 5 contacted cold; live access for judges |  |
+| 19 Dec | [`e6c648b`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/e6c648b5162b8ac5820641b13f267f486ac72b03) | Tester 5: Assistant Manager, EY Climate Change and Sustainability Services |  |
+| 19 Dec | [`1aed5aa`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/1aed5aa1fd16ec7e3e999f848c1c05fe2fa5db48) | History: name tester 5's practice |  |
+| 19 Dec | [`767d695`](https://github.com/thangarajabhilash-spec/tatweer-environment/commit/767d6957376701918af9cd58929f416aa4ae0df6) | Project record for audit; more of the PD filled from data | An auditor needs the proof in one place, and the PD should ask only what data cannot answer |
+
+Later commits are in the [full history](https://github.com/thangarajabhilash-spec/tatweer-environment/commits/main).
+
 ## What stayed the same
 
 - **The site check is still the foundation.** The flooding method, the backcasts and their misses are unchanged; the check now feeds the documents instead of ending at a verdict.

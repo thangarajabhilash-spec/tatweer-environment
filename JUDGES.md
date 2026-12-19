@@ -27,7 +27,7 @@ Open http://localhost:8790, then:
 2. **Open map**, draw a small plot on a tidal flat near Mirfa or Jubail, set a planting date, and **run the site check**. It fetches real satellite images live and takes about 1 to 5 minutes, showing progress.
 3. **Derisk tab:** the flooding verdict against nearby natural mangroves, ten-year vegetation history, risks, and the carbon estimate with every deduction stated. Add a row of site data (for example salinity).
 4. **Workflow tab:** 12 stages and 34 steps to issued credits. Open a step: what it needs, who it goes to, the fee, the source, and a link to where Tidewise does it. Try **Change stages and steps**.
-5. **Documents tab:** answer the eligibility questionnaire, then open the **Project Description**. Flooding results, strata, the site map and the carbon figures are already in it, each with its source. Fill the project ID, then open the **Letter of Authorization**: the same ID appears there, with a link back to the PD. Click **Preview**.
+5. **Documents tab:** answer the eligibility questionnaire, then open the **Project Description**. Flooding results, strata, the site map and the carbon figures are already in it, each with its source. Fill the project ID, then open the **Letter of Authorization**: the same ID appears there, with a link back to the PD. Click **Preview**, then **Save a version**. Scroll to **Project record** on the Documents tab: the version is there with its SHA-256 fingerprint. Add any PDF as proof and link it to a document.
 6. **Field app** (`/field/`, works offline on a phone): walk a plot, record measurements; they appear on the plot and in the Monitoring Report.
 7. Switch to **العربية** for the Arabic interface.
 
@@ -79,6 +79,7 @@ Every arrow into the documents keeps its source: a figure from the site check na
 | Risks | `app/risks.py` | Turns the check and plot facts into risk statuses and a screening score |
 | Carbon | `app/carbon.py` | The VM0033 questionnaire, red flags, the estimate (trees, soil, washed-in carbon deduction), Verra's natural risk score, strata and control plots |
 | Documents | `app/documents.py` | Builds each draft on its Verra template. In the app, each value is a token: a gap to fill, a value from data, a value inherited from another document, editable suggested wording, an added table row or an image slot |
+| Project record | `add_record` in `app/server.py`, `recordsSection` in `app/static/carbon.js` | Saved draft versions and proof files with date, linked document and SHA-256; withdrawn with a reason, never deleted |
 | Workflow | `app/workflow.py` | The registry procedure as stages and steps, merged with the project's own stages, steps and order |
 | Field app | `app/static/field/` | Offline web app for site walks; keeps walks on the phone until you submit them with a connection |
 | Server and storage | `app/server.py`, `app/store.py` | Python standard-library HTTP server; SQLite holding JSON documents |
@@ -101,7 +102,7 @@ No framework, no build step: Python with NumPy, SciPy, Rasterio and Pillow; plai
 | Satellite images (Sentinel-2, Landsat, WorldCover) | **Live.** Fetched from Microsoft Planetary Computer for each check |
 | Tides and sea-level projection | **Live.** Open-Meteo and IPCC AR6 data, fetched on demand |
 | Flooding verdicts, risks, strata, vegetation history | **Live**, computed from that data for whatever plot is drawn |
-| Document drafts, workflow board, field app, site data | **Live**, built from the project's own data as you use it |
+| Document drafts, project record, workflow board, field app, site data | **Live**, built from the project's own data as you use it |
 | Plot outlines in our test projects (Jubail Island, Mirfa lagoon, Sundarbans) | **Sample.** We estimated them from published descriptions; real boundaries were not available |
 | Past planting outcomes used in backcasts | **Reported** by planters or the press, not measured by us ([details](proof/README.md#early-backcasts)) |
 | Carbon estimate | **Modelled.** Tree carbon from a growth curve fitted to Mubarraz Island plantings, soil from VM0033's default, washed-in carbon at a stated 50% estimate. Indicative, not verified |
