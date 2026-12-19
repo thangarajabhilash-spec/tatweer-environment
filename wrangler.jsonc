@@ -4,6 +4,9 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  // The app's own files come from Cloudflare's nearest location, not the container. The Worker runs first so
+  // they stay behind the sign-in.
+  "assets": { "directory": "./app/static", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "single-page-application" },
   "containers": [
     {
       "class_name": "Tidewise",

@@ -76,14 +76,21 @@ def write_cache(f, text):
     tmp.replace(f)
 
 
+_PARSED: dict = {}      # assessment key -> (file mtime, parsed result), so pages do not re-read and re-parse them
+
+
 def load_assessment(plot):
     if plot.get("assessment_status") != "done":
         return None
     f = cached(plot["assessment_key"])
     if not f:
         return None
-    a = json.loads(f.read_text())
-    return dict(a, green_before_pct=green_before(a))
+    mtime = f.stat().st_mtime
+    hit = _PARSED.get(plot["assessment_key"])
+    if not hit or hit[0] != mtime:
+        a = json.loads(f.read_text())
+        hit = _PARSED[plot["assessment_key"]] = (mtime, dict(a, green_before_pct=green_before(a)))
+    return dict(hit[1])     # a fresh top-level copy each time; callers only replace keys
 
 
 def green_before(a):

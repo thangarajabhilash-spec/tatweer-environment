@@ -16,6 +16,10 @@ export default {
   async fetch(request, env) {
     const blocked = await requireSignIn(request, env);
     if (blocked) return blocked;
+    const { pathname } = new URL(request.url);
+    if ((request.method === "GET" || request.method === "HEAD") && !pathname.startsWith("/api/")) {
+      return env.ASSETS.fetch(request); // served at the edge: no trip to the container
+    }
     // One instance: the app assumes it is the only writer.
     const id = env.TIDEWISE.idFromName("main");
     return env.TIDEWISE.get(id, { locationHint: "weur" }).fetch(request);
