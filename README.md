@@ -22,7 +22,7 @@ Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 
 | Criterion | Where the proof is |
 |---|---|
-| Working MVP (30) | Live site (password in our submission form), [10-minute check](JUDGES.md#check-it-in-10-minutes), demo video |
+| Working MVP (30) | Live site (password in our submission form), [10-minute check](JUDGES.md#check-it-in-10-minutes), [demo video](demo/tidewise-demo.mp4) |
 | Problem and fit (20) | [Why Al Dhafra](#why-al-dhafra), [the problem](#1-the-problem), [who it is for](#2-who-it-is-for) |
 | Evidence from real users (20) | [Five user tests](proof/README.md), [what we learned](proof/feedback-and-learnings.md), [what changed because of them](docs/history/README.md) |
 | Novelty (15) | [What is new, and where to see it](JUDGES.md#novelty-what-is-new-and-where-to-see-it) |
@@ -37,7 +37,7 @@ Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 | Tested with real people | Five people, 15 to 18 Dec. Four used the app themselves; three had no prior connection to us. Their feedback changed what Tidewise is ([what we learned](proof/feedback-and-learnings.md)) |
 | Accuracy of the site check against past plantings | Early signs only. Of eight real past plantings, five could be run and three got a result. **We estimated every outline, so we need real plot data to test this properly** ([details](proof/README.md#early-backcasts)) |
 | Faster validation | Not tested. It needs a project taken through a real validation |
-| Demo video | Being recorded for this version |
+| Demo video | [1 min 47 s, no sound, captions on screen](demo/tidewise-demo.mp4), recorded from this version on 19 Dec |
 
 ## 1. The problem
 

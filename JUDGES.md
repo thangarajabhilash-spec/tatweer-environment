@@ -4,7 +4,7 @@ Everything needed to check Tidewise in one place: what works, how it works, what
 
 | Criterion | Where to look |
 |---|---|
-| Working MVP (30) | [Check it in 10 minutes](#check-it-in-10-minutes), [how it works](#how-it-works), the demo video |
+| Working MVP (30) | [Check it in 10 minutes](#check-it-in-10-minutes), [how it works](#how-it-works), [the demo video](demo/tidewise-demo.mp4) |
 | Problem and fit (20) | [README §1 to §2](README.md#1-the-problem): mangrove planting failures at Mubarraz Island, Al Dhafra, and the knowledge barrier in carbon project procedure |
 | Evidence from real users (20) | [Five user tests and what each changed](proof/README.md), [what we learned](proof/feedback-and-learnings.md), [how the product changed because of them](docs/history/README.md) |
 | Novelty (15) | [What is new, and where to see it](#novelty-what-is-new-and-where-to-see-it) |
@@ -13,7 +13,7 @@ Everything needed to check Tidewise in one place: what works, how it works, what
 
 ## See it working
 
-Screens from our Abu Dhabi project on 19 Dec 2026. The demo video walks through the same screens end to end.
+Screens from our Abu Dhabi project on 19 Dec 2026. The [demo video](demo/tidewise-demo.mp4) (1 min 47 s, no sound) walks through the same screens end to end.
 
 **Derisk:** each plot's flooding against nearby natural mangroves, its risk and the next step, then site data from walks.
 ![Derisk tab](docs/screenshots/derisk.jpg)
