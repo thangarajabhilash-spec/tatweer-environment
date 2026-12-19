@@ -149,14 +149,16 @@ function areaHa(latlngs) {
 
 /* ---------- Router ---------- */
 const routes = [
-  [/^#\/home$/, () => viewOverview()], [/^#\/sites$/, viewSites], [/^#\/projects$/, viewProjects], [/^#\/projects\/(\w+)$/, viewProject],
+  [/^#\/(?:home|projects)$/, () => viewOverview()], [/^#\/new$/, () => viewNew()], [/^#\/sites$/, viewSites], [/^#\/credits\/(\w+)\/docs\/(\w+)$/, (a, b) => viewDoc(a, b)], [/^#\/projects\/(\w+)$/, viewProject],
   [/^#\/projects\/(\w+)\/plots\/(\w+)$/, viewPlot], [/^#\/credits$/, viewCredits], [/^#\/credits\/(\w+)(?:\/(\w+))?$/, viewCreditsProject],
   [/^#\/settings(?:\/(\w+))?$/, viewSettings],
 ];
 async function route() {
   clearInterval(POLL); draw = null; JOBS.hooks.clear();
   const h = location.hash || "#/home";
-  $$(".side a[data-nav]").forEach(a => a.classList.toggle("on", h.startsWith("#/" + a.dataset.nav)));
+  // Home holds every project, so a project's own screens light it up; Credits is the totals page only
+  const on = n => n === "home" ? /^#\/(home|projects|new|credits\/)/.test(h) : n === "credits" ? h === "#/credits" : h.startsWith("#/" + n);
+  $$(".side a[data-nav]").forEach(a => a.classList.toggle("on", on(a.dataset.nav)));
   if (!META) [META, SETTINGS] = await Promise.all([api("meta"), api("settings")]);
   for (const [re, fn] of routes) {
     const m = h.match(re);
@@ -311,7 +313,7 @@ function projectForm(p, onSaved, opts = {}) {
     } catch (err) { $("#np-err", d).textContent = err.message; }
   };
 }
-const newProject = () => projectForm(null, p => location.hash = `#/projects/${p.id}`);
+const newProject = () => { location.hash = "#/new"; };   // type first, then the rest of the form
 
 /* ---------- Projects list ---------- */
 async function viewProjects() {
@@ -777,16 +779,16 @@ async function viewCredits() {
 }
 
 async function viewCreditsProject(id, tab = "derisk") {
-  tab = { estimate: "derisk", eligibility: "document", progress: "workflow" }[tab] || tab;   // older links
+  tab = { estimate: "derisk", eligibility: "documents", progress: "workflow", document: "documents" }[tab] || tab;   // older links
   const p = await api("projects/" + id), c = p.carbon || {};
   const registered = c.already_registered === true;
   const again = () => repaint(() => viewCreditsProject(id, tab));
   const patch = body => api("projects/" + p.id, { method: "PATCH", body });
   // Derisk, then Document, then Workflow: the order a project moves in
-  const tabs = [["derisk", "1 Derisk"], ["document", "2 Document"], ["workflow", "3 Workflow"], ["people", "People"]];
-  const body = { derisk: deriskTab, document: documentTab, workflow: workflowTab, people: peopleTab }[tab] || deriskTab;
+  const tabs = [["derisk", "1 Derisk"], ["workflow", "2 Workflow"], ["documents", "3 Documents"], ["people", "People"]];
+  const body = { derisk: deriskTab, workflow: workflowTab, documents: documentsTab, people: peopleTab }[tab] || deriskTab;
   const view = body(p, { registered, again, patch });
-  page(`<div class="crumb"><a href="#/credits">Credits</a></div><div class="titlebar"><h1>${esc(p.name)}</h1><div class="actions"><button class="ghost" id="p-edit">Edit project</button><a class="btn ghost" href="#/projects/${p.id}">Open map</a>${p.plots.length ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export report</a>` : ""}</div></div>
+  page(`<div class="crumb"><a href="#/home">Projects</a></div><div class="titlebar"><h1>${esc(p.name)}</h1><div class="actions"><button class="ghost" id="p-edit">Edit project</button><a class="btn ghost" href="#/projects/${p.id}">Open map</a>${p.plots.length ? `<a class="btn ghost" href="/api/projects/${p.id}/report" target="_blank" rel="noopener">Export report</a>` : ""}</div></div>
     ${c.intent !== "yes" ? `<div class="banner info">This project is not in Credits, so it is left out of the totals. <button class="link" id="p-add">Add to Credits</button></div>` : ""}
     <nav class="tabs" aria-label="Project credits">${tabs.map(([k, n]) => `<a href="#/credits/${p.id}/${k}" class="${k === tab ? "on" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
     ${view.html}`);
@@ -884,7 +886,7 @@ function eligibilityTab(p, { registered, again, patch }) {
         return `<div class="q"><h3>${esc(q.title)}</h3>${q.fields.length ? `<div class="qf">${q.fields.map(f => fieldInput(q, f, val(q.id, f.key), saved(q.id, f.key) == null && sug(q.id, f.key) != null)).join("")}</div>`
           : `<p>${esc(p.prefill[q.id] || "Filled in once a plot has been assessed.")}</p>`}</div>`; }).join("")}</div></section>`).join("")}
     <div class="dock"><span>${left ? `${left} of ${fields.length} answers missing. The draft lists them.` : "Every question is answered."}</span>
-      <a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Boundaries (KML)</a><a class="btn ghost" href="/api/projects/${p.id}/docs/pd.md" download>Download PDD draft</a><button id="pdd">Preview PDD draft</button></div>`;
+      <a class="btn ghost" href="/api/projects/${p.id}/boundary.kml">Boundaries (KML)</a><a class="btn ghost" href="/api/projects/${p.id}/docs/pd.md" download>Download PDD draft</a><a class="btn" href="#/credits/${p.id}/docs/pd">Open the PD</a></div>`;
   else html += `<p class="lede">If it is, we only need the registry and methodology. If not, a short set of choices builds your PDD draft.</p>`;
   const wire = () => {
     $$("[data-ar]").forEach(b => b.onclick = async () => { await patch({ carbon: { already_registered: b.dataset.ar === "yes" } }); again(); });
@@ -898,7 +900,6 @@ function eligibilityTab(p, { registered, again, patch }) {
       ans[q] = { fields: { ...(ans[q]?.fields || {}), [i.dataset.f]: i.type === "number" && i.value !== "" ? +i.value : i.value }, updated: today() };
       await patch({ answers: ans }); await again(); document.getElementById(focus)?.focus({ preventScroll: true });
     });
-    $("#pdd")?.addEventListener("click", () => openDoc(p, "pd", { patch, again }));   // the full PD, on the official template
   };
   return { html, wire };
 }
@@ -951,7 +952,7 @@ function progressTab(p, { again }) {
   return { html, wire };
 }
 function mdToHtml(md) {
-  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/_(.+?)_/g, "<i>$1</i>");
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*([^*\s][^*]*?)\*/g, "<i>$1</i>").replace(/\b_(.+?)_\b/g, "<i>$1</i>");
   const out = []; let table = null, list = false;
   for (const line of md.split("\n")) {
     if (line.startsWith("|")) {

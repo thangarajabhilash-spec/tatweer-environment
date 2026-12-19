@@ -3,7 +3,9 @@ names (docs/research/document-templates.md). Anything the tool cannot know is ma
 reads as settled when it is not. Drafts are in English: Verra and Gold Standard take submissions in English only."""
 from __future__ import annotations
 
+import contextvars
 import datetime as dt
+import re
 
 import carbon
 import species
@@ -16,8 +18,26 @@ N2O_DEFAULT = 0.000487           # t N2O/ha/yr, VM0033 v2.1, non-seagrass wetlan
 MIN_BUFFER = 12                  # %, AFOLU Non-Permanence Risk Tool v4.2 minimum overall rating
 
 
+# One render at a time per request: which document, its saved field values, and how gaps are written.
+_STATE = contextvars.ContextVar("doc_state", default=None)
+
+
 def TC(what):
-    return f"[To complete: {what}]"
+    """A gap the proponent fills in on the document's screen. Each gets a stable key from its wording (plus a count
+    when the same wording repeats), so a value typed once stays in place when the draft is regenerated."""
+    st = _STATE.get()
+    if st is None:
+        return f"[To complete: {what}]"
+    base = re.sub(r"[^a-z0-9]+", "-", what.lower()).strip("-")[:48] or "field"
+    st["seen"][base] = st["seen"].get(base, 0) + 1
+    key = base if st["seen"][base] == 1 else f"{base}-{st['seen'][base]}"
+    st["total"] += 1
+    val = (st["inputs"].get(key) or "").replace("\n", " ").replace("|", "/").strip()
+    if not val:
+        st["open"] += 1
+    if st["mode"] == "ui":      # tokens the document screen turns into fields
+        return f"⟦f:{key}:{val}⟧" if val else f"⟦g:{key}:{what}⟧"
+    return val or f"[To complete: {what}]"
 
 
 def _ctx(project, plots, est):
@@ -422,7 +442,14 @@ def loa(project, plots, est, price=None):
 GENERATORS = dict(pd=pd, nprt=nprt, consult=consult, listing=listing, rfp=rfp, rights=rights, mr=mr, loa=loa)
 
 
-def build(key, project, plots, est, price=None):
+def build(key, project, plots, est, price=None, mode="export"):
+    """The draft as Markdown. mode="ui" marks each gap as a token for the document screen. Returns (text, total, open)."""
     if key not in GENERATORS:
         raise ValueError("No draft for that document.")
-    return GENERATORS[key](project, plots, est, price)
+    st = dict(mode=mode, inputs=((project.get("doc_inputs") or {}).get(key) or {}), seen={}, total=0, open=0)
+    tok = _STATE.set(st)
+    try:
+        text = GENERATORS[key](project, plots, est, price)
+    finally:
+        _STATE.reset(tok)
+    return text, st["total"], st["open"]

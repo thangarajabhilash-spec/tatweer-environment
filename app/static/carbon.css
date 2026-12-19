@@ -93,3 +93,22 @@ dialog.doc form { display: flex; flex-direction: column; width: 100%; height: 10
   .person { grid-template-columns: 1fr; gap: 6px; } .kv div { grid-template-columns: 1fr; gap: 2px; }
 }
 .doc-body mark.tc { background: var(--watch-soft); color: var(--watch); border-radius: 3px; padding: 0 3px; }
+
+/* New project */
+.type.on { border-color: var(--accent); background: var(--accent-soft); border-style: solid; }
+.newform, .typedetail { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--edge); max-width: 760px; scroll-margin-top: 20px; }
+.typedetail { max-width: none; } .typedetail > h2 { font-size: 22px; margin-bottom: 6px; }
+.newform h2 { font-size: 22px; }
+
+/* Documents list and document screens */
+.doclink { font-weight: 500; font-size: 16px; text-decoration: none; } .doclink:hover { text-decoration: underline; }
+.docs li { grid-template-columns: 1fr auto auto; }
+.doc-intro { max-width: 78ch; margin: 6px 0 22px; color: var(--muted); }
+.doc-intro table { margin: 14px 0; color: var(--ink); }
+.docsec { min-width: 0; } .docsec > :first-child { margin-top: 0; }
+.docsec h3 { margin: 22px 0 8px; } .docsec h3:first-child { margin-top: 0; }
+.docsec p, .docsec li { max-width: 78ch; } .docsec table { margin: 8px 0 14px; }
+input.gap { width: auto; max-width: 100%; display: inline-block; padding: 3px 8px; font-size: 14px; border-color: var(--watch); background: var(--watch-soft); border-style: dashed; }
+input.gap::placeholder { color: var(--watch); }
+input.gap.filled { background: var(--field); border-color: var(--edge); border-style: solid; }
+td input.gap { width: 100%; }

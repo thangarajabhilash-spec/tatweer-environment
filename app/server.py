@@ -416,8 +416,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return S(404, {"error": "Project not found."})
             if len(p) == 2:
                 if m == "PATCH":
-                    b = {k: v for k, v in self._body().items() if k in ("name", "region", "notes", "carbon", "answers", "estimate_inputs", "contacts", "workflow", "docs")}
-                    for k in ("workflow", "docs"):      # merged by key; null removes an entry
+                    b = {k: v for k, v in self._body().items() if k in ("name", "region", "notes", "carbon", "answers", "estimate_inputs", "contacts", "workflow", "docs", "doc_inputs")}
+                    for k in ("workflow", "docs", "doc_inputs"):      # merged by key; null removes an entry
                         if k in b:
                             cur = dict(store.get("projects", proj["id"]).get(k) or {})
                             for kk, vv in (b[k] or {}).items():
@@ -425,6 +425,8 @@ class Handler(SimpleHTTPRequestHandler):
                                     cur.pop(kk, None)
                                 elif k == "workflow" and (kk not in workflow.STEPS or vv.get("status") not in ("todo", "doing", "done", "na")):
                                     raise ValueError("Unknown step or status.")
+                                elif k == "doc_inputs":     # field values of one document; an empty value clears a field
+                                    cur[kk] = {f: str(v)[:2000] for f, v in {**(cur.get(kk) or {}), **vv}.items() if v not in (None, "")}
                                 else:
                                     cur[kk] = {**(cur.get(kk) or {}), **vv}
                             b[k] = cur
@@ -478,11 +480,22 @@ class Handler(SimpleHTTPRequestHandler):
                 est = carbon.estimate(plots, **(proj.get("estimate_inputs") or {}))
                 md = carbon.pd_markdown(proj, plots, proj.get("answers") or {}, est, price_usd())
                 return S(200, md, "text/markdown; charset=utf-8", re.sub(r"\W+", "-", proj["name"]).strip("-") + "-PD-draft.md")
-            if p[2] == "docs" and len(p) == 4 and p[3].endswith(".md"):
+            if p[2] == "docs":
                 plots = [dict(x, assessment=load_assessment(x)) for x in store.children("plots", proj["id"])]
                 est = carbon.estimate(plots, **(proj.get("estimate_inputs") or {}))
-                md = documents.build(p[3][:-3], proj, plots, est, price_usd())
-                return S(200, md, "text/markdown; charset=utf-8", re.sub(r"\W+", "-", proj["name"]).strip("-") + f"-{p[3][:-3]}-draft.md")
+                if len(p) == 3:     # every draft, with how many fields are still open
+                    out = []
+                    for k in documents.GENERATORS:
+                        _, total, left = documents.build(k, proj, plots, est, price_usd())
+                        out.append(dict(key=k, total=total, open=left, status=((proj.get("docs") or {}).get(k) or {}).get("status") or "none"))
+                    return S(200, out)
+                name, ext = p[3].rsplit(".", 1) if "." in p[3] else (p[3], "")
+                if ext == "json":
+                    md, total, left = documents.build(name, proj, plots, est, price_usd(), mode="ui")
+                    return S(200, dict(md=md, total=total, open=left))
+                if ext == "md":
+                    md, _, _ = documents.build(name, proj, plots, est, price_usd())
+                    return S(200, md, "text/markdown; charset=utf-8", re.sub(r"\W+", "-", proj["name"]).strip("-") + f"-{name}-draft.md")
             if p[2] == "credits":
                 if m == "POST":
                     b = self._body()

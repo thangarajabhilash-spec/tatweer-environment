@@ -2,6 +2,7 @@
 
 | File | What it answers |
 |---|---|
+| [collaboration.md](collaboration.md) | How will internal and external parties review shared documents? (planned) |
 | [research/uae-project-types.md](research/uae-project-types.md) | Which carbon project types are common in the UAE, and what each one asks? |
 | [research/project-lifecycle.md](research/project-lifecycle.md) | What are the stages from feasibility to retired credits, and who acts at each? |
 | [research/document-templates.md](research/document-templates.md) | What do the official templates contain, and which real projects ground the drafts? |

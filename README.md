@@ -10,6 +10,8 @@ We are going to simplify developing carbon offset and restoration projects world
 
 Mangrove restoration is ready today, because blue carbon is our strength and Abu Dhabi's priority. Nine other project types common to UAE developers are in development and shown greyed out: grid solar and wind, renewable energy certificates (I-REC), energy efficiency and district cooling, landfill gas, clean cooking, carbon capture and mineralisation, enhanced rock weathering, biochar and sustainable aviation fuel. Each already lists its methodologies, real projects, intake questions and deal-breakers ([research](docs/research/uae-project-types.md)).
 
+Each project opens on three tabs in that order of work, **Derisk, Workflow, Documents**, and every document has its own screen laid out like the eligibility questionnaire, where each gap is a field to fill in and review. Documents are meant to be shared: a review mode where auditors, regulators and partners comment and suggest without editing directly, like Google Docs' suggestion mode, is planned ([collaboration](docs/collaboration.md)).
+
 The interface is available in English and Arabic (right to left). Registry documents stay in English, because Verra and Gold Standard take submissions only in English.
 
 Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
