@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import contextvars
 import datetime as dt
+import json
 import re
+from urllib.parse import quote
 
 import carbon
 import species
@@ -40,6 +42,58 @@ def TC(what):
     return val or f"[To complete: {what}]"
 
 
+def _q(x):
+    """Quote text for a token, so it survives the Markdown pass (no |, *, _ or : left)."""
+    return quote(str(x), safe="").replace("_", "%5F")
+
+
+def _clean(x):
+    return str(x).replace("\n", " ").replace("|", "/").strip()
+
+
+def _key(base):
+    st = _STATE.get()
+    base = re.sub(r"[^a-z0-9]+", "-", base.lower()).strip("-")[:48] or "text"
+    st["seen"]["e:" + base] = st["seen"].get("e:" + base, 0) + 1
+    n = st["seen"]["e:" + base]
+    return base if n == 1 else f"{base}-{n}"
+
+
+def _saved(key):
+    try:
+        v = json.loads((_STATE.get() or {}).get("inputs", {}).get("e-" + key) or "null")
+        return v if isinstance(v, dict) and "t" in v else None
+    except ValueError:
+        return None
+
+
+def E(key, text):
+    """Wording the tool suggests rather than knows: the proponent can rewrite it on the document's screen. The edit is
+    kept with the wording it replaced, so if the project data later changes that wording the screen says so.
+    Text that already holds a field to complete is left as it is (its fields are editable)."""
+    st = _STATE.get()
+    text = str(text)
+    if st is None or "⟦" in text:
+        return text
+    k = _key(key)
+    v = _saved(k)
+    shown = _clean(v["t"]) if v else text
+    if st["mode"] != "ui":
+        return shown
+    state = "d" if not v else "s" if v.get("b") != text else "u"
+    return f"⟦e:{k}:{state}:{_q(shown)}:{_q(text)}⟧"
+
+
+def V(key, text):
+    """The current wording of an editable piece, as plain text, for reuse elsewhere in the same document."""
+    st = _STATE.get()
+    if st is None:
+        return text
+    base = re.sub(r"[^a-z0-9]+", "-", key.lower()).strip("-")[:48] or "text"
+    v = _saved(base)
+    return _clean(v["t"]) if v else text
+
+
 def _ctx(project, plots, est):
     """Everything the drafts share, worked out once."""
     f = carbon.merged(project.get("answers") or {}, plots)
@@ -58,9 +112,22 @@ def _ctx(project, plots, est):
                 today=dt.date.today().isoformat(), area=sum(area_ha(p["polygon"]) for p in use))
 
 
-def _table(head, rows):
+def _table(head, rows, add=None):
+    """A Markdown table. With add, the proponent can add their own rows on the document's screen."""
     out = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+    st = _STATE.get()
+    if add and st is not None:
+        try:
+            extra = [r for r in json.loads(st["inputs"].get("rows-" + add) or "[]") if any(str(c).strip() for c in r)]
+        except ValueError:
+            extra = []
+        n = len(head)
+        for i, r in enumerate(extra):
+            cells = [(list(r) + [""] * n)[:n][j] for j in range(n)]
+            out.append("| " + " | ".join(f"⟦x:{add}:{i}:{j}:{_q(_clean(c))}⟧" if st["mode"] == "ui" else _clean(c) or "–" for j, c in enumerate(cells)) + " |")
+        if st["mode"] == "ui":
+            out += ["", f"⟦add:{add}:{n}⟧"]
     return out
 
 
@@ -109,21 +176,21 @@ def pd(project, plots, est, price=None):
         ["Project title", project["name"]],
         ["Project ID", TC("assigned by Verra at pipeline listing")],
         ["Crediting period", f"{c['start'] or TC('start date')} to {_add_years(c['start'], c['years']) if c['start'] else TC('end date')} ({c['years']} years)"],
-        ["Original date of issue", c["today"]], ["Most recent date of issue", c["today"]], ["Version", "0.1 (draft)"],
-        ["VCS Standard version", "4.7 (v5.0A template, for projects starting before 1 Jul 2027)"],
+        ["Original date of issue", c["today"]], ["Most recent date of issue", c["today"]], ["Version", E("version", "0.1 (draft)")],
+        ["VCS Standard version", E("vcs-version", "4.7 (v5.0A template, for projects starting before 1 Jul 2027)")],
         ["Prepared by", c["proponent"] or TC("proponent organisation")]])
     L += ["", "## 1 Project details", "", "### 1.1 Summary description of the project", ""]
-    L += [f"The project restores mangroves on {c['area']:.2f} ha of tidal land in {project.get('region') or 'the UAE'}, in {len(use)} "
+    L += [E("summary", f"The project restores mangroves on {c['area']:.2f} ha of tidal land in {project.get('region') or 'the UAE'}, in {len(use)} "
           f"plot{'s' if len(use) != 1 else ''}, planting {_species_text(c['kinds'])}. "
           + (f"About {est['planted']:,} saplings are planned or planted. " if est.get("planted") else "")
           + (f"The ex-ante estimate is about {est['tco2e']:,.0f} tCO2e over {est['years']} years before buffer and uncertainty deductions, "
              f"{est['biomass_tco2e']:,.0f} t in tree biomass and {est['soil_tco2e']:,.0f} t in soil. " if est.get("tco2e") else "")
-          + "Before planting, each plot's tidal flooding was compared with nearby natural mangroves using Sentinel-2 imagery, to show the site can support mangroves."]
-    L += ["", "### 1.2 Audit history", ""] + _table(["Audit type", "Period", "Program", "VVB", "Years"], [["None yet", "–", "–", "–", "–"]])
+          + "Before planting, each plot's tidal flooding was compared with nearby natural mangroves using Sentinel-2 imagery, to show the site can support mangroves.")]
+    L += ["", "### 1.2 Audit history", ""] + _table(["Audit type", "Period", "Program", "VVB", "Years"], [[E("audit", "None yet"), "–", "–", "–", "–"]], add="audits")
     L += ["", "### 1.3 Sectoral scope and project classification", ""]
-    L += _table(["Item", "Value"], [["Sectoral scope", "14: Agriculture, Forestry and Other Land Use (AFOLU)"],
-                                    ["AFOLU project category", "Wetlands Restoration and Conservation (WRC)"],
-                                    ["Project activity type", "Restoring Wetland Ecosystems (RWE), with planting of native mangroves. "
+    L += _table(["Item", "Value"], [["Sectoral scope", E("scope", "14: Agriculture, Forestry and Other Land Use (AFOLU)")],
+                                    ["AFOLU project category", E("category", "Wetlands Restoration and Conservation (WRC)")],
+                                    ["Project activity type", E("activity", "Restoring Wetland Ecosystems (RWE), with planting of native mangroves.") + " "
                                      + TC("confirm with the VVB whether the ARR + RWE combination applies")]])
     L += ["", "### 1.4 Project eligibility", ""]
     if c["flags"]:
@@ -142,8 +209,8 @@ def pd(project, plots, est, price=None):
     L += ["", "### 1.9 Project crediting period", "", f"{c['years']} years, from {c['start'] or TC('start')}. VCS allows 20 to 100 years for WRC projects; "
           "project longevity must be at least the crediting period" + (f" and is {c['longevity']} years." if g(20, "longevity") else ". " + TC("project longevity")) + " Change the period on the Derisk tab."]
     avg = (est["tco2e"] or 0) / max(est.get("years") or 1, 1)
-    L += ["", "### 1.10 Project scale", "", f"Average about {avg:,.0f} tCO2e a year, below 300,000 tCO2e a year: a project, not a large project."]
-    L += ["", "### 1.11 Project design", "", f"A single project made of {len(use)} discrete parcel{'s' if len(use) != 1 else ''} (not a grouped project)."]
+    L += ["", "### 1.10 Project scale", "", E("scale", f"Average about {avg:,.0f} tCO2e a year, below 300,000 tCO2e a year: a project, not a large project.")]
+    L += ["", "### 1.11 Project design", "", E("design", f"A single project made of {len(use)} discrete parcel{'s' if len(use) != 1 else ''} (not a grouped project).")]
     L += ["", "### 1.12 Conditions prior to project initiation", ""]
     for p in use:
         a = p.get("assessment") or {}
@@ -157,76 +224,77 @@ def pd(project, plots, est, price=None):
           f"Planting phases: {g(12, 'phases') or TC('number of phases')}. Earthworks: {g(13, 'works') or TC('none, channels, berm removal or sediment')}."]
     L += ["", "### 1.14 Project location", ""] + _table(["Plot", "Area (ha)", "Centroid (lat, lon)", "Planting date"],
         [[p["name"], f"{area_ha(p['polygon']):.2f}", "{:.5f}, {:.5f}".format(*reversed(centroid(p["polygon"]))), p.get("planting_date") or "–"] for p in use])
-    L += ["", "The boundary is in the geolocation (KML) file exported from Tidewise."]
+    L += ["", E("boundary", "The boundary is in the geolocation (KML) file exported from Tidewise.")]
     L += ["", "### 1.15 Compliance with laws and other regulatory frameworks", "",
-          "Relevant UAE law includes Federal Law No. 24 of 1999 on the protection and development of the environment, and in Abu Dhabi the permits of the Environment Agency – Abu Dhabi (EAD). "
+          E("laws", "Relevant UAE law includes Federal Law No. 24 of 1999 on the protection and development of the environment, and in Abu Dhabi the permits of the Environment Agency – Abu Dhabi (EAD).") + " "
           f"Is the planting required by law, permit or contract? {g(15, 'required') or TC('answer in the eligibility questions')}. " + TC("list permits held, with reference numbers")]
     L += ["", "### 1.16 Double counting and participation with other GHG programs", "",
           f"Already claimed under another program: {g(28, 'claim') or TC('yes or no')}."]
     L += ["", "### 1.17 Double claiming, other forms of credit, and Scope 3 emissions", "",
-          f"Article 6 authorisation: {g(28, 'art6') or TC('not needed, applied for or granted')}. The project does not seek other environmental credits for the same reductions. "
+          f"Article 6 authorisation: {g(28, 'art6') or TC('not needed, applied for or granted')}. " + E("other-credits", "The project does not seek other environmental credits for the same reductions.") + " "
           + TC("confirm no sponsorship or CSR claim on the same trees")]
-    L += ["", "### 1.18 Sustainable development contributions", "", f"Main goal: {g(27, 'sdg') or TC('main SDG')}. Mangroves also give fish nursery habitat and protect the shore. "
+    L += ["", "### 1.18 Sustainable development contributions", "", f"Main goal: {g(27, 'sdg') or TC('main SDG')}. " + E("co-benefits", "Mangroves also give fish nursery habitat and protect the shore.") + " "
           + TC("measurable indicators, e.g. jobs, nursery area")]
-    L += ["", "### 1.19 Additional information", "", f"Leakage management: the use displaced is {g(10, 'use') or TC('current use of the area')}. Commercially sensitive information: none identified."]
+    L += ["", "### 1.19 Additional information", "", f"Leakage management: the use displaced is {g(10, 'use') or TC('current use of the area')}. " + E("sensitive", "Commercially sensitive information: none identified.")]
     L += ["", "## 2 Safeguards and stakeholder engagement", "", "### 2.1 Stakeholder engagement and consultation", "",
-          f"Status: {g(25, 'consult') or TC('consultation status')}. The stakeholder engagement plan drafted by Tidewise lists who is affected and how they are consulted. "
+          f"Status: {g(25, 'consult') or TC('consultation status')}. " + E("sep", "The stakeholder engagement plan drafted by Tidewise lists who is affected and how they are consulted.") + " "
           + TC("dates, process, outcome and how input changed the design"), "",
-          "Public comments: received during the 30-day comment period after listing. " + TC("comments and actions taken")]
+          E("public-comments", "Public comments: received during the 30-day comment period after listing.") + " " + TC("comments and actions taken")]
     L += ["", "### 2.2 Risks to stakeholders and the environment", ""] + _table(["Risk identified", "Mitigation"], [
-        [g(24, "threat") or "Storms, oil spills, dredging", TC("mitigation")], ["Loss of access for fishers or recreation", TC("mitigation agreed in consultation")]])
+        [E("risk-1", g(24, "threat") or "Storms, oil spills, dredging"), TC("mitigation")], [E("risk-2", "Loss of access for fishers or recreation"), TC("mitigation agreed in consultation")]], add="risks")
     L += ["", "### 2.3 Respect for human rights and equity", "", TC("labour conditions, equal pay, no forced or child labour, benefit sharing")]
     L += ["", "### 2.4 Ecosystem health", "", f"Species planted are native to the Gulf: {_species_text(c['kinds'])}. "
           f"Overlap with protected or sensitive habitat: {g(26, 'habitat') or TC('protected areas, seagrass, bird feeding flats')}. "
-          "Planting on bare intertidal flats converts one habitat to another; birds that feed on open flats must be considered."]
+          + E("flats", "Planting on bare intertidal flats converts one habitat to another; birds that feed on open flats must be considered.")]
     L += ["", "## 3 Application of methodology", "", "### 3.1 Methodology details", ""] + _table(["Type", "Reference ID", "Title", "Version"], [
         ["Methodology", "VM0033", "Methodology for Tidal Wetland and Seagrass Restoration", "2.1"],
-        ["Tool", "AR-Tool14", "Estimation of carbon stocks and change in carbon stocks of trees and shrubs", TC("version")],
-        ["Tool", "AR-Tool04", "Significance of GHG emissions (de minimis below 5%)", TC("version")],
-        ["Module", "VMD0052", "Demonstrating additionality of tidal wetland restoration (activity method)", TC("version")],
-        ["Module", "VMD0019", "Methods to project future conditions (sea-level rise)", TC("version")]])
+        [E("t1", "Tool"), E("t1-id", "AR-Tool14"), E("t1-title", "Estimation of carbon stocks and change in carbon stocks of trees and shrubs"), TC("version")],
+        [E("t2", "Tool"), E("t2-id", "AR-Tool04"), E("t2-title", "Significance of GHG emissions (de minimis below 5%)"), TC("version")],
+        [E("t3", "Module"), E("t3-id", "VMD0052"), E("t3-title", "Demonstrating additionality of tidal wetland restoration (activity method)"), TC("version")],
+        [E("t4", "Module"), E("t4-id", "VMD0019"), E("t4-title", "Methods to project future conditions (sea-level rise)"), TC("version")]], add="tools")
     L += ["", "### 3.2 Applicability and eligibility of methodology", ""] + _table(["Applicability condition", "Justification"], [
-        ["Restores tidal wetland by (re)introducing native plants or hydrological change", f"Planting {_species_text(c['kinds'])}; earthworks: {g(13, 'works') or '–'}"],
+        ["Restores tidal wetland by (re)introducing native plants or hydrological change", E("app-1", f"Planting {_species_text(c['kinds'])}; earthworks: {g(13, 'works') or '–'}")],
         ["No land use that could be displaced, or it is excluded or continues", f"Current use: {g(10, 'use') or TC('use')}"],
         ["No clearing of native ecosystems within 10 years before the start", g(7, "cleared") == "No" and "None cleared" or TC("evidence")],
         ["No lowering of water tables, burning of organic soil or nitrogen fertiliser", g(11, "practice") or TC("confirm")]])
     L += ["", "### 3.3 Project boundary", "", "**Carbon pools**", ""] + _table(["Pool", "Included", "Justification"], [
-        ["Above-ground tree biomass", "Yes", "Main pool of planted mangroves"], ["Below-ground biomass", "Yes", "Mangrove roots are a large share of biomass"],
-        ["Soil", "Yes", "VM0033 default accumulation used ex ante"], ["Above-ground non-tree biomass", "No", "Bare flat; conservative"],
-        ["Litter and dead wood", "No", "Optional for WRC; conservative"], ["Wood products", "No", "No harvest"]])
+        [n, E(f"pool-{n}", inc), E(f"pool-{n}-why", why)] for n, inc, why in [
+            ("Above-ground tree biomass", "Yes", "Main pool of planted mangroves"), ("Below-ground biomass", "Yes", "Mangrove roots are a large share of biomass"),
+            ("Soil", "Yes", "VM0033 default accumulation used ex ante"), ("Above-ground non-tree biomass", "No", "Bare flat; conservative"),
+            ("Litter and dead wood", "No", "Optional for WRC; conservative"), ("Wood products", "No", "No harvest")]])
     L += ["", "**GHG sources**", ""] + _table(["Scenario", "Source", "Gas", "Included", "Justification"], [
-        ["Baseline", "Microbial", "CH4, N2O", "No", "Conservatively excluded (VM0033 Table 2)"],
+        ["Baseline", "Microbial", "CH4, N2O", E("src-b", "No"), E("src-b-why", "Conservatively excluded (VM0033 Table 2)")],
         ["Project", "Microbial", "CH4", "Yes", f"Default {CH4_DEFAULT} t CH4/ha/yr for salinity ≥ 20 ppt. " + TC("measure salinity on site")],
-        ["Project", "Microbial", "N2O", "Yes", f"Default {N2O_DEFAULT} t N2O/ha/yr for salinity > 18 ppt"],
+        ["Project", "Microbial", "N2O", "Yes", E("src-n2o", f"Default {N2O_DEFAULT} t N2O/ha/yr for salinity > 18 ppt")],
         ["Project", "Fossil fuel", "CO2", "Yes" if g(13, "works") not in (None, "None") else "No",
-         "Machinery moves soil" if g(13, "works") not in (None, "None") else "Planting without soil movement"]])
-    L += ["", "**Stratification.** Strata follow tidal flooding measured by Tidewise from Sentinel-2. " + TC("ground-truth strata and add salinity strata"), ""]
+         E("src-fuel", "Machinery moves soil" if g(13, "works") not in (None, "None") else "Planting without soil movement")]], add="sources")
+    L += ["", "**Stratification.** " + E("strata", "Strata follow tidal flooding measured by Tidewise from Sentinel-2.") + " " + TC("ground-truth strata and add salinity strata"), ""]
     L += _table(["Stratum (plot)", "Area (ha)", "Flooding"], [[p["name"], f"{area_ha(p['polygon']):.2f}", _flood(p.get("assessment"))] for p in use])
-    L += ["", "**Sea-level rise.** " + {"Open land": "Open land behind the site leaves room to move inland.", "Road or seawall": "A road or seawall behind the site blocks inland migration.",
-                                         "Buildings": "Buildings behind the site leave no room to move."}.get(g(23, "landward"), TC("what is behind the site"))
+    L += ["", "**Sea-level rise.** " + E("slr", {"Open land": "Open land behind the site leaves room to move inland.", "Road or seawall": "A road or seawall behind the site blocks inland migration.",
+                                         "Buildings": "Buildings behind the site leave no room to move."}.get(g(23, "landward"), TC("what is behind the site")))
           + f" Sediment accretion data: {g(23, 'accretion') or TC('measured or published')}. " + TC("regional relative sea-level rise to t = 100 (VMD0019)")]
-    L += ["", "### 3.4 Baseline scenario", "", f"Without the project the area stays {('bare tidal flat' if (g(8, 'origin') or '').startswith('Naturally') else 'unvegetated or degraded tidal land')}. "
+    L += ["", "### 3.4 Baseline scenario", "", E("baseline", f"Without the project the area stays {('bare tidal flat' if (g(8, 'origin') or '').startswith('Naturally') else 'unvegetated or degraded tidal land')}.") + " "
           + (c["pre"].get(17) or TC("evidence on natural recruitment")) + " Mangroves cannot establish without planting "
           + ("or earthworks " if g(13, "works") not in (None, "None") else "") + "because " + TC("the barrier to natural regeneration, e.g. no propagule supply")]
     L += ["", "### 3.5 Additionality", "", "**Regulatory surplus.** " + (f"Required by law, permit or contract: {g(15, 'required')}." if g(15, "required") else TC("is the planting required by law?"))
-          + " The UAE is a high-income country, so any mandate counts against surplus.", "",
+          + " " + E("surplus", "The UAE is a high-income country, so any mandate counts against surplus."), "",
           "**Activity method (VMD0052).** " + TC("confirm the activity is on the positive list"), "",
           f"**Without carbon revenue:** {g(30, 'without') or TC('would it happen anyway?')}. Share of cost carbon revenue must cover: "
           f"{str(g(16, 'share')) + '%' if g(16, 'share') is not None else TC('%')}. Main barrier: {g(16, 'barrier') or TC('barrier')}.", "",
-          f"**Common practice:** {g(31, 'common') or TC('similar planting without carbon finance nearby?')}. Abu Dhabi has planted mangroves for decades with public funding; expect the VVB to ask how this project differs."]
-    L += ["", "### 3.6 Methodology deviations", "", "None."]
+          f"**Common practice:** {g(31, 'common') or TC('similar planting without carbon finance nearby?')}. " + E("common", "Abu Dhabi has planted mangroves for decades with public funding; expect the VVB to ask how this project differs.")]
+    L += ["", "### 3.6 Methodology deviations", "", E("deviations", "None.")]
     L += ["", "## 4 Quantification of estimated reductions and removals", "", "### 4.1 Baseline emissions", "",
-          "Baseline carbon stock change on the bare flat is taken as zero, which is conservative where no vegetation grows. " + TC("confirm with baseline soil cores")]
+          E("baseline-zero", "Baseline carbon stock change on the bare flat is taken as zero, which is conservative where no vegetation grows.") + " " + TC("confirm with baseline soil cores")]
     ch4 = CH4_DEFAULT * GWP_CH4 * c["area"]
     n2o = N2O_DEFAULT * GWP_N2O * c["area"]
     L += ["", "### 4.2 Project emissions", "", f"Methane: {CH4_DEFAULT} × {GWP_CH4} × {c['area']:.2f} ha = {ch4:.2f} tCO2e a year. "
           f"Nitrous oxide: {N2O_DEFAULT} × {GWP_N2O} × {c['area']:.2f} ha = {n2o:.2f} tCO2e a year. GWPs are IPCC AR5; " + TC("confirm the GWP set required")]
-    L += ["", "### 4.3 Leakage emissions", "", "None, where the applicability conditions on displaced land use are met (VM0033 §8.4)."]
-    L += ["", "### 4.4 Other relevant quantification", "", f"Buffer: {MIN_BUFFER}% assumed, the minimum overall rating of the AFOLU Non-Permanence Risk Tool v4.2. "
-          "The Non-Permanence Risk Report sets the real figure. For comparison, Vanga Blue Forest (Kenya) holds back 20% for risk and 5% for leakage. " + TC("Long-Term Average for removals")]
+    L += ["", "### 4.3 Leakage emissions", "", E("leakage", "None, where the applicability conditions on displaced land use are met (VM0033 §8.4).")]
+    L += ["", "### 4.4 Other relevant quantification", "", E("buffer", f"Buffer: {MIN_BUFFER}% assumed, the minimum overall rating of the AFOLU Non-Permanence Risk Tool v4.2. "
+          "The Non-Permanence Risk Report sets the real figure. For comparison, Vanga Blue Forest (Kenya) holds back 20% for risk and 5% for leakage.") + " " + TC("Long-Term Average for removals")]
     L += ["", "### 4.5 Estimated reductions and removals", "",
-          "Removals by year: tree biomass from Mubarraz Island growth data (Abu Dhabi), soil at the VM0033 default once crown cover passes 15%. "
-          "These are Tidewise's indicative figures, not AR-Tool14 results.", ""]
+          E("removals", "Removals by year: tree biomass from Mubarraz Island growth data (Abu Dhabi), soil at the VM0033 default once crown cover passes 15%. "
+          "These are Tidewise's indicative figures, not AR-Tool14 results."), ""]
     rows, prev, tot = [], 0.0, [0.0] * 4
     start_year = int(c["start"][:4]) if c["start"] else None
     for y, cum in yearly:
@@ -245,19 +313,20 @@ def pd(project, plots, est, price=None):
     if price:
         L += ["", f"At USD {price:g} a tonne this is about USD {tot[3] * price:,.0f} before project, audit and registry costs."]
     L += ["", "## 5 Monitoring", "", "### 5.1 Data and parameters", ""] + _table(["Parameter", "Value applied", "Source"], [
-        ["Soil carbon accumulation", "1.46 t C/ha/yr × 44/12 at ≥ 50% crown cover, linear 15–50%", "VM0033 v2.1 default"],
-        ["Sapling survival", f"{est.get('survival_pct', carbon.SURVIVAL):g}%", "Mubarraz Island, about 30 years of planting (Erftemeijer et al.)"],
-        ["Tree carbon by age", "9 t C/ha at 2 years to 209 t C/ha at 35 years", "Mubarraz Island biomass study (Marine & Freshwater Research 76(17))"],
-        ["CH4 emission factor", f"{CH4_DEFAULT} t CH4/ha/yr", "VM0033 v2.1, salinity ≥ 20 ppt"],
-        ["N2O emission factor", f"{N2O_DEFAULT} t N2O/ha/yr", "VM0033 v2.1, salinity > 18 ppt"],
-        ["Tidal flooding by plot", "Share of clear passes under water", "Sentinel-2, measured by Tidewise"]])
+        ["Soil carbon accumulation", "1.46 t C/ha/yr × 44/12 at ≥ 50% crown cover, linear 15–50%", E("p-soil", "VM0033 v2.1 default")],
+        ["Sapling survival", f"{est.get('survival_pct', carbon.SURVIVAL):g}%", E("p-surv", "Mubarraz Island, about 30 years of planting (Erftemeijer et al.)")],
+        ["Tree carbon by age", "9 t C/ha at 2 years to 209 t C/ha at 35 years", E("p-tree", "Mubarraz Island biomass study (Marine & Freshwater Research 76(17))")],
+        ["CH4 emission factor", f"{CH4_DEFAULT} t CH4/ha/yr", E("p-ch4", "VM0033 v2.1, salinity ≥ 20 ppt")],
+        ["N2O emission factor", f"{N2O_DEFAULT} t N2O/ha/yr", E("p-n2o", "VM0033 v2.1, salinity > 18 ppt")],
+        ["Tidal flooding by plot", "Share of clear passes under water", "Sentinel-2, measured by Tidewise"]], add="parameters")
     L += ["", "### 5.2 Monitoring plan", ""] + _table(["Parameter", "Method", "Frequency"], [
-        ["Stratum area", "Satellite imagery and boundary survey", "Each monitoring event"],
-        ["Crown cover", "Satellite green cover, checked by field plots", "Yearly"],
-        ["Tree biomass", "Permanent plots, allometric equations (AR-Tool14)", "Each verification"],
-        ["Soil %C and bulk density", "Soil cores", "Each verification"],
-        ["Salinity", "Porewater measurement (VM0033 §9.3.8)", "Each verification"],
-        ["Survival and threats", "Site walks with the Tidewise field app", "Quarterly in the first 3 years"]])
+        [E(f"m-{a}", a), E(f"m-{a}-how", b), E(f"m-{a}-when", w)] for a, b, w in [
+            ("Stratum area", "Satellite imagery and boundary survey", "Each monitoring event"),
+            ("Crown cover", "Satellite green cover, checked by field plots", "Yearly"),
+            ("Tree biomass", "Permanent plots, allometric equations (AR-Tool14)", "Each verification"),
+            ("Soil %C and bulk density", "Soil cores", "Each verification"),
+            ("Salinity", "Porewater measurement (VM0033 §9.3.8)", "Each verification"),
+            ("Survival and threats", "Site walks with the Tidewise field app", "Quarterly in the first 3 years")]], add="monitoring")
     L += ["", f"Field measurements available now: {g(19, 'field') or TC('soil cores, biomass plots')}." , "",
           "## Appendix: still to complete", ""] + [f"- {x}" for x in _missing(c)] + [""]
     if not vvb:
@@ -295,29 +364,29 @@ def nprt(project, plots, est, price=None):
     s = nprt_score(c)
     g = c["g"]
     L = [f"# {project['name']}: non-permanence risk pre-assessment", "",
-         "Structure: VCS AFOLU Non-Permanence Risk Tool v4.2. The official score is produced in the AFOLU Non-Permanence Risk Assessment "
-         "Calculation Tool on the Verra Project Hub; this draft gathers the evidence for each factor so the score can be entered quickly.", "",
+         "Structure: VCS AFOLU Non-Permanence Risk Tool v4.2. " + E("intro", "The official score is produced in the AFOLU Non-Permanence Risk Assessment "
+         "Calculation Tool on the Verra Project Hub; this draft gathers the evidence for each factor so the score can be entered quickly."), "",
          f"_Generated {c['today']}. Indicative only._", ""]
     if s["fails"]:
         L += ["**Would fail as things stand:**", ""] + [f"- {x}" for x in s["fails"]] + [""]
     L += ["## 1 Internal risk", ""] + _table(["Factor", "Evidence from the project", "Score"], [
-        ["Project management", f"Proponent: {c['proponent'] or TC('organisation')}. Mubarraz Island planting since the 1990s shows survival can be low (about 26%).", TC("Table 1")],
+        ["Project management", E("mgmt", f"Proponent: {c['proponent'] or TC('organisation')}. Mubarraz Island planting since the 1990s shows survival can be low (about 26%)."), TC("Table 1")],
         ["Financial viability", f"Carbon revenue must cover {g(16, 'share') if g(16, 'share') is not None else TC('share')}% of cost. " + TC("months of funding secured"), TC("Table 2")],
-        ["Opportunity cost", f"Use displaced: {g(10, 'use') or TC('use')}. Coastal land in the UAE has high development value.", TC("Table 3")],
+        ["Opportunity cost", E("opp", f"Use displaced: {g(10, 'use') or TC('use')}. Coastal land in the UAE has high development value."), TC("Table 3")],
         ["Project longevity", f"{s['longevity']} years" + (" (fails: under 30)" if s["longevity"] < 30 else ""), TC("Table 4")]])
     L += ["", "## 2 External risk", ""] + _table(["Factor", "Evidence from the project", "Score"], [
         ["Land tenure and resource access", f"{s['tenure'] or TC('tenure')}; carbon rights in writing: {s['rights'] or TC('status')}", TC("Table 6")],
         ["Stakeholder engagement", f"Consultation: {s['consult'] or TC('status')}", TC("Table 7")],
         ["Political risk", "UAE World Bank governance score: " + TC("latest average of the six indicators") + ". A −2 mitigation applies if the NDC covers this activity.", TC("Table 8")]])
-    L += ["", "## 3 Natural risk", "", "Historic natural risks to assess: extreme weather (storms, heat), geological, and for tidal wetlands wrack deposition from storm surge. "
+    L += ["", "## 3 Natural risk", "", E("natural", "Historic natural risks to assess: extreme weather (storms, heat), geological, and for tidal wetlands wrack deposition from storm surge.") + " "
           f"Biggest threat named: {g(24, 'threat') or TC('threat')}.", "", "**Sea-level rise** (Tables 13 and 14):", ""]
     L += _table(["Item", "Value"], [
         ["What is behind the site", g(23, "landward") or TC("open land, road or seawall, buildings")],
         ["Adaptation score (Table 14)", f"{s['adapt'][0]}: {s['adapt'][1]}" if s["adapt"] else TC("adaptation measures")],
         ["Significance × impact (Table 13)", TC("expected carbon-stock loss band under projected sea-level rise")]])
-    L += ["", "## 4 Overall rating", "", f"Sum of internal, external and natural risk, rounded up, with a minimum of {MIN_BUFFER}%. "
-          "The project fails if the total is over 60, internal over 35, external over 20 or natural over 35.", "",
-          f"Until scored, Tidewise assumes {MIN_BUFFER}% in the PD draft.", ""]
+    L += ["", "## 4 Overall rating", "", E("overall", f"Sum of internal, external and natural risk, rounded up, with a minimum of {MIN_BUFFER}%. "
+          "The project fails if the total is over 60, internal over 35, external over 20 or natural over 35."), "",
+          E("assumed", f"Until scored, Tidewise assumes {MIN_BUFFER}% in the PD draft."), ""]
     return "\n".join(L)
 
 
@@ -337,17 +406,18 @@ def consult(project, plots, est, price=None):
     L = [f"# {project['name']}: stakeholder engagement plan", "",
          "Structure: VCS PD §2.1 (stakeholder identification, consultation, FPIC, grievance, public comments), with the Gold Standard Stakeholder Consultation Report v3.0 sections for invitations and minutes.",
          "", f"_Generated {c['today']}. Under VCS v5 consultation must happen before the project start date._", "",
-         "## 1 Stakeholder identification", ""] + _table(["Stakeholder", "Why they are affected", "How to consult"], groups)
-    L += ["", "## 2 Information to share", "", f"- Non-technical summary: mangrove restoration on {c['area']:.2f} ha in {project.get('region') or 'the UAE'}, planting {_species_text(c['kinds'])}.",
-          "- Expected impacts: change of an open tidal flat to mangrove; access during planting; long-term fish nursery and shore protection.",
-          "- Contact details for questions and complaints.", "- Material in Arabic and English.", "",
-          "## 3 Invitations", "", "Invite at least 30 days before the meeting (Gold Standard requirement). Record how each group was invited.", ""]
-    L += _table(["Stakeholder", "Invited on", "Method", "Evidence"], [[x[0], TC("date"), x[2], TC("letter, email or notice")] for x in groups])
-    L += ["", "## 4 Consultation record", ""] + _table(["Date", "Process", "Outcome", "Stakeholder input", "Change made"], [[TC("date"), TC("meeting"), TC("summary"), TC("comments"), TC("design change")]])
-    L += ["", "## 5 Free, prior and informed consent", "", "Applies where indigenous peoples or customary rights holders are affected. " + TC("state whether it applies and how consent was obtained"),
-          "", "## 6 Grievance redress", "", "- Ways to complain: phone, email, in person, anonymous.", "- Acknowledge within 7 days, answer within 30 days.",
-          "- Log every grievance and its outcome; the VVB reviews the log.", "- " + TC("named contact for grievances"), "",
-          "## 7 Public comments", "", "The 30-day public comment period starts when the project is listed under validation. Every comment and the response go here.", ""]
+         "## 1 Stakeholder identification", ""] + _table(["Stakeholder", "Why they are affected", "How to consult"],
+                                                        [[E(f"s-{x[0]}", x[0]), E(f"s-{x[0]}-why", x[1]), E(f"s-{x[0]}-how", x[2])] for x in groups], add="stakeholders")
+    L += ["", "## 2 Information to share", "", "- " + E("info-summary", f"Non-technical summary: mangrove restoration on {c['area']:.2f} ha in {project.get('region') or 'the UAE'}, planting {_species_text(c['kinds'])}."),
+          "- " + E("info-impacts", "Expected impacts: change of an open tidal flat to mangrove; access during planting; long-term fish nursery and shore protection."),
+          "- " + E("info-contact", "Contact details for questions and complaints."), "- " + E("info-lang", "Material in Arabic and English."), "",
+          "## 3 Invitations", "", E("invite", "Invite at least 30 days before the meeting (Gold Standard requirement). Record how each group was invited."), ""]
+    L += _table(["Stakeholder", "Invited on", "Method", "Evidence"], [[V(f"s-{x[0]}", x[0]), TC("date"), V(f"s-{x[0]}-how", x[2]), TC("letter, email or notice")] for x in groups], add="invitations")
+    L += ["", "## 4 Consultation record", ""] + _table(["Date", "Process", "Outcome", "Stakeholder input", "Change made"], [[TC("date"), TC("meeting"), TC("summary"), TC("comments"), TC("design change")]], add="record")
+    L += ["", "## 5 Free, prior and informed consent", "", E("fpic", "Applies where indigenous peoples or customary rights holders are affected.") + " " + TC("state whether it applies and how consent was obtained"),
+          "", "## 6 Grievance redress", "", "- " + E("g-ways", "Ways to complain: phone, email, in person, anonymous."), "- " + E("g-times", "Acknowledge within 7 days, answer within 30 days."),
+          "- " + E("g-log", "Log every grievance and its outcome; the VVB reviews the log."), "- " + TC("named contact for grievances"), "",
+          "## 7 Public comments", "", E("comments", "The 30-day public comment period starts when the project is listed under validation. Every comment and the response go here."), ""]
     return "\n".join(L)
 
 
@@ -357,8 +427,8 @@ def listing(project, plots, est, price=None):
     pd_ok = (st.get("pd") or {}).get("status") in ("reviewed", "sent")
     vvb = c["who"]("vvb")
     L = [f"# {project['name']}: pipeline listing request", "", "Based on the Verra Registration and Issuance Process (listing, §3.1).", "", f"_Generated {c['today']}._", "",
-         "## Choose the listing status", "", "- **Under development:** no auditor yet. Draft PD with at least the cover page and §§1.1–1.6, 1.8–1.12, 1.14–1.18, 3.1 and 3.2. Indicative information is enough.",
-         "- **Under validation:** full PD, geolocation file and proof a VVB is contracted. Starts the 30-day public comment period.", "",
+         "## Choose the listing status", "", "- **Under development:** " + E("dev", "no auditor yet. Draft PD with at least the cover page and §§1.1–1.6, 1.8–1.12, 1.14–1.18, 3.1 and 3.2. Indicative information is enough."),
+         "- **Under validation:** " + E("val", "full PD, geolocation file and proof a VVB is contracted. Starts the 30-day public comment period."), "",
          f"Suggested: **{'under validation' if vvb and pd_ok else 'under development'}**" + ("" if vvb else " (no VVB added under People yet)") + ".", "",
          "## Checklist", ""]
     L += _table(["Item", "Status"], [
@@ -367,27 +437,27 @@ def listing(project, plots, est, price=None):
         ["Geolocation file (KML)", "Ready to export from Tidewise" if plots else "Draw plots first"],
         ["Listing Representation (deed)", TC("sign on Project Hub")],
         ["Proof of VVB contracting (under validation only)", f"{vvb[0].get('org') or vvb[0].get('name')} added" if vvb else "Not yet"],
-        ["Pipeline listing fee", "USD 1,500, paid before Verra processes the request"]])
+        ["Pipeline listing fee", E("fee", "USD 1,500, paid before Verra processes the request")]], add="checklist")
     L += ["", "## Project information for the listing", ""] + _table(["Field", "Value"], [
-        ["Project name", project["name"]], ["Proponent", c["proponent"] or TC("organisation")], ["Country", "United Arab Emirates"],
-        ["Methodology", "VM0033 v2.1"], ["Sectoral scope", "14 (AFOLU), WRC"], ["Area", f"{c['area']:.2f} ha"],
+        ["Project name", project["name"]], ["Proponent", c["proponent"] or TC("organisation")], ["Country", E("country", "United Arab Emirates")],
+        ["Methodology", E("meth", "VM0033 v2.1")], ["Sectoral scope", E("scope", "14 (AFOLU), WRC")], ["Area", f"{c['area']:.2f} ha"],
         ["Start date", c["start"] or TC("date")], ["Estimated annual removals", f"{(est['tco2e'] or 0) / max(est.get('years') or 1, 1):,.0f} tCO2e (indicative)"]])
-    L += ["", "Verra may raise issues; answer within 90 days or the request is made inactive. Under VCS v5.0 the listing deadline is 1 year after the crediting period starts.", ""]
+    L += ["", E("issues", "Verra may raise issues; answer within 90 days or the request is made inactive. Under VCS v5.0 the listing deadline is 1 year after the crediting period starts."), ""]
     return "\n".join(L)
 
 
 def rfp(project, plots, est, price=None):
     c = _ctx(project, plots, est)
     L = [f"# Request for proposal: validation of {project['name']}", "", f"_{c['today']}_", "",
-         "To: VVBs accredited by Verra for sectoral scope 14 (AFOLU), e.g. Aster Global, SCS Global Services, Earthood, EPIC Sustainability, RINA, Preferred by Nature.", "",
+         "To: " + E("to", "VVBs accredited by Verra for sectoral scope 14 (AFOLU), e.g. Aster Global, SCS Global Services, Earthood, EPIC Sustainability, RINA, Preferred by Nature."), "",
          "## The project", "", f"- Mangrove restoration, {c['area']:.2f} ha in {len(c['use'])} plots, {project.get('region') or 'UAE'}.",
-         f"- Species: {_species_text(c['kinds'])}.", "- Methodology: VM0033 v2.1; VCS Standard v4.7 (PD on template v5.0A).",
+         f"- Species: {_species_text(c['kinds'])}.", "- " + E("meth", "Methodology: VM0033 v2.1; VCS Standard v4.7 (PD on template v5.0A)."),
          f"- Start date: {c['start'] or TC('date')}. Crediting period: {c['years']} years.",
          f"- Indicative removals: about {(est['tco2e'] or 0):,.0f} tCO2e over {est.get('years')} years.", "",
-         "## Scope of work", "", "1. Validation of the Project Description against VCS v4.7 and VM0033 v2.1, including the site visit.",
-         "2. Validation of the non-permanence risk assessment.", "3. Optional: price for the first verification, done with validation or separately.", "",
-         "## Please include", "", "- Confirmation of scope 14 accreditation and no conflict of interest.", "- Team, with mangrove or wetland experience and Arabic speakers if available.",
-         "- Fixed price, travel to the site, and payment schedule.", "- Earliest start, site-visit window and time to the draft report.", "",
+         "## Scope of work", "", "1. " + E("w1", "Validation of the Project Description against VCS v4.7 and VM0033 v2.1, including the site visit."),
+         "2. " + E("w2", "Validation of the non-permanence risk assessment."), "3. " + E("w3", "Optional: price for the first verification, done with validation or separately."), "",
+         "## Please include", "", "- " + E("i1", "Confirmation of scope 14 accreditation and no conflict of interest."), "- " + E("i2", "Team, with mangrove or wetland experience and Arabic speakers if available."),
+         "- " + E("i3", "Fixed price, travel to the site, and payment schedule."), "- " + E("i4", "Earliest start, site-visit window and time to the draft report."), "",
          f"Reply by {TC('date, about 3 weeks out')} to {c['proponent'] or TC('proponent')}.", ""]
     return "\n".join(L)
 
@@ -396,12 +466,12 @@ def rights(project, plots, est, price=None):
     c = _ctx(project, plots, est)
     L = [f"# Request for right of use and carbon rights: {project['name']}", "", f"_{c['today']}_", "",
          f"To: {TC('landholder or land authority')}", "",
-         f"{c['proponent'] or TC('Proponent')} plans to restore mangroves on the area below and to register it as a carbon project under the Verra Verified Carbon Standard.", "",
-         "We request:", "", "1. The right to use the area for mangrove planting and monitoring for the project's life "
-         f"({c['longevity']} years), including access for audits.", "2. Written confirmation that the rights to the greenhouse gas removals belong to the proponent, or how they are shared.",
-         "3. Confirmation that the area is not committed to development, dredging or another carbon or offset claim.", "", "## Area", ""]
+         E("intro", f"{c['proponent'] or TC('Proponent')} plans to restore mangroves on the area below and to register it as a carbon project under the Verra Verified Carbon Standard."), "",
+         E("ask", "We request:"), "", "1. " + E("r1", "The right to use the area for mangrove planting and monitoring for the project's life "
+         f"({c['longevity']} years), including access for audits."), "2. " + E("r2", "Written confirmation that the rights to the greenhouse gas removals belong to the proponent, or how they are shared."),
+         "3. " + E("r3", "Confirmation that the area is not committed to development, dredging or another carbon or offset claim."), "", "## Area", ""]
     L += _table(["Plot", "Area (ha)", "Centroid (lat, lon)"], [[p["name"], f"{area_ha(p['polygon']):.2f}", "{:.5f}, {:.5f}".format(*reversed(centroid(p["polygon"])))] for p in c["use"]])
-    L += ["", "A KML boundary file is attached.", "", "Verra requires evidence of the right to operate and of the right to the reductions and removals at validation and registration (VCS Standard).", ""]
+    L += ["", E("kml", "A KML boundary file is attached."), "", E("why", "Verra requires evidence of the right to operate and of the right to the reductions and removals at validation and registration (VCS Standard)."), ""]
     return "\n".join(L)
 
 
@@ -415,10 +485,11 @@ def mr(project, plots, est, price=None):
             f"{(p.get('assessment') or {}).get('green_before_pct'):.0f}%" if (p.get('assessment') or {}).get('green_before_pct') is not None else "–",
             f"{(p.get('assessment') or {}).get('green_cover_pct'):.0f}%" if (p.get('assessment') or {}).get('green_cover_pct') is not None else "–",
             (p.get('assessment') or {}).get('green_cover_date') or "–"] for p in c["use"]])
-    L += ["", "Green cover is from Sentinel-2 and is a screening measure, not crown cover. " + TC("crown cover from field plots"), "",
+    L += ["", E("green", "Green cover is from Sentinel-2 and is a screening measure, not crown cover.") + " " + TC("crown cover from field plots"), "",
           "### 3.2 Deviations", "", TC("none, or describe"), "", "## 4 Data and parameters", "", "### 4.2 Monitored", ""]
-    L += _table(["Parameter", "Value", "Method"], [["Stratum area", f"{c['area']:.2f} ha", "Boundary file"], ["Survival", TC("%"), "Field count"],
-                                                     ["Tree biomass", TC("t C/ha"), "Permanent plots, AR-Tool14"], ["Soil %C, bulk density", TC("values"), "Soil cores"], ["Salinity", TC("ppt"), "Porewater"]])
+    L += _table(["Parameter", "Value", "Method"], [["Stratum area", f"{c['area']:.2f} ha", E("mm-area", "Boundary file")], ["Survival", TC("%"), E("mm-surv", "Field count")],
+                                                     ["Tree biomass", TC("t C/ha"), E("mm-tree", "Permanent plots, AR-Tool14")], ["Soil %C, bulk density", TC("values"), E("mm-soil", "Soil cores")],
+                                                     ["Salinity", TC("ppt"), E("mm-sal", "Porewater")]], add="monitored")
     L += ["", "## 5 Quantification", "", TC("baseline, project, leakage and net removals for the period, by calendar year"), ""]
     return "\n".join(L)
 
@@ -426,16 +497,16 @@ def mr(project, plots, est, price=None):
 def loa(project, plots, est, price=None):
     c = _ctx(project, plots, est)
     L = [f"# Request for a letter of authorisation under Article 6: {project['name']}", "", f"_{c['today']}_", "",
-         "To: Ministry of Climate Change and Environment (MOCCAE), United Arab Emirates", "",
-         "Elements follow the Verra Article 6 Letter of Authorization template. The UAE's procedure for issuing these letters is not published, so please confirm the process.", "",
+         "To: " + E("to", "Ministry of Climate Change and Environment (MOCCAE), United Arab Emirates"), "",
+         E("intro", "Elements follow the Verra Article 6 Letter of Authorization template. The UAE's procedure for issuing these letters is not published, so please confirm the process."), "",
          "## Mitigation activity", ""] + _table(["Item", "Value"], [
-        ["Activity", f"Mangrove restoration, {c['area']:.2f} ha"], ["Program and methodology", "Verra VCS, VM0033 v2.1"],
+        ["Activity", E("activity", f"Mangrove restoration, {c['area']:.2f} ha")], ["Program and methodology", E("program", "Verra VCS, VM0033 v2.1")],
         ["Registry project ID", TC("Verra ID")], ["Proponent", c["proponent"] or TC("organisation")],
         ["Vintages requested", TC("years")], ["Quantity requested", f"up to {(est['tco2e'] or 0):,.0f} tCO2e (indicative)"],
         ["Authorised use", TC("NDC use by another country, CORSIA, or other international mitigation purposes")],
-        ["Corresponding adjustment", "Requested for the authorised units"]])
-    L += ["", "The UAE host Party form under Article 6.4 lists mangrove restoration and blue carbon among activities the UAE would consider approving.",
-          "", "Credits sold for voluntary claims only do not need this letter.", ""]
+        ["Corresponding adjustment", E("ca", "Requested for the authorised units")]], add="loa")
+    L += ["", E("host", "The UAE host Party form under Article 6.4 lists mangrove restoration and blue carbon among activities the UAE would consider approving."),
+          "", E("voluntary", "Credits sold for voluntary claims only do not need this letter."), ""]
     return "\n".join(L)
 
 

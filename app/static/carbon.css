@@ -131,3 +131,12 @@ table.people select { padding: 4px 8px; font-size: 14px; max-width: 260px; }
 .addgrid label { margin-top: 0; } .addbtn button { margin: 0; }
 .step-intro.after { margin-top: 36px; }
 @media (max-width: 900px) { .addgrid { grid-template-columns: 1fr 1fr; } }
+
+/* Suggested wording you can change in place, and rows you add */
+.ed { border-bottom: 1px dashed var(--edge); cursor: text; border-radius: 2px; }
+.ed:focus { outline: 2px solid var(--accent); outline-offset: 2px; background: var(--field); border-bottom-color: transparent; }
+.ed.mine { border-bottom: 2px solid var(--accent); }
+.ed-sample { border-bottom: 1px dashed var(--edge); color: var(--ink); }
+.gap-sample { background: var(--watch-soft); color: var(--watch); padding: 0 4px; border-radius: 3px; }
+.stale { display: block; margin-top: 4px; font-size: 13px; color: var(--watch); }
+.addrowp { margin: -4px 0 14px; }

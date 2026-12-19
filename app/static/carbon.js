@@ -69,7 +69,9 @@ Object.assign(AR, {
   "Eligibility questionnaire": "استبيان الأهلية", "Feeds every draft below": "يغذي كل المسودات أدناه", "answers missing": "إجابات ناقصة", "All answered": "تمت الإجابة عن الكل",
   "fields to complete": "حقول للاستكمال", "Every field filled": "كل الحقول مكتملة",
   "Answer once. The project description and every other draft are filled in from these answers and from your plots.": "أجب مرة واحدة. يُملأ وصف المشروع وكل مسودة أخرى من هذه الإجابات ومن قطعك.",
-  "Organisation": "الجهة", "Your team": "فريقك", "Outside your team": "خارج فريقك", "Add someone to your team": "أضف شخصاً إلى فريقك", "Add someone outside your team": "أضف شخصاً من خارج فريقك",
+  "Organisation": "الجهة", "Editable text": "نص قابل للتعديل", "Your row": "صفك", "Add a row": "أضف صفاً", "Underlined text": "النص المسطّر", "Highlighted fields": "الحقول المظللة",
+  "is suggested wording: click it to change it.": "صياغة مقترحة: انقر عليه لتغييره.", "need your input. Values from your project data are fixed; change them in the project.": "تحتاج إلى إدخالك. القيم المأخوذة من بيانات مشروعك ثابتة؛ غيّرها في المشروع.",
+  "Your project data changed this text since you edited it. Use the new text": "تغيّرت بيانات مشروعك منذ أن عدّلت هذا النص. استخدم النص الجديد", "Your team": "فريقك", "Outside your team": "خارج فريقك", "Add someone to your team": "أضف شخصاً إلى فريقك", "Add someone outside your team": "أضف شخصاً من خارج فريقك",
   "Everyone on the project side. They sign the documents and hold the registry account.": "كل من في جانب المشروع. يوقّعون الوثائق ويديرون حساب السجل.",
   "Auditors, the registry, regulators, landholders and buyers. A role can have several people. The workflow and documents show who each item goes to, with their email ready.": "المدققون والسجل والجهات التنظيمية وأصحاب الأرض والمشترون. يمكن أن يضم الدور عدة أشخاص. يعرض مسار العمل والوثائق لمن يذهب كل بند، مع بريده الإلكتروني.",
   "No one added yet.": "لم يُضف أحد بعد.", "No one yet for": "لا أحد بعد لدور", "Add": "إضافة", "Role changed.": "تم تغيير الدور.", "Role of": "دور",
@@ -199,12 +201,17 @@ async function viewDoc(id, key) {
   const st = (p.docs || {})[key]?.status || "draft", to = roleOf(d.to), people = (p.contacts || []).filter(c => c.role === d.to);
   // Markdown in sections: the part before the first "## " is the introduction
   const parts = md.split(/\n(?=## )/), intro = parts.shift().split("\n").filter(l => !l.startsWith("# ")).join("\n");
+  const dq = x => { try { return decodeURIComponent(x); } catch { return x; } };
   const fields = html => html
+    .replace(/⟦e:([\w-]+):([dus]):([^:⟧]*):([^:⟧]*)⟧/g, (_, k, st, v, d) => `<span class="ed ${st === "d" ? "" : "mine"}" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-label="${t("Editable text")}" data-ed="${k}" data-raw="${esc(dq(v))}" data-def="${esc(dq(d))}">${mdInline(dq(v))}</span>${st === "s" ? `<button type="button" class="link stale" data-reset="${k}">${t("Your project data changed this text since you edited it. Use the new text")}</button>` : ""}`)
+    .replace(/⟦x:([\w-]+):(\d+):(\d+):([^:⟧]*)⟧/g, (_, k, i, j, v) => `<input class="gap filled" data-rows="${k}" data-i="${i}" data-j="${j}" value="${esc(dq(v))}" aria-label="${t("Your row")}">`)
+    .replace(/<p>⟦add:([\w-]+):(\d+)⟧<\/p>/g, (_, k, n) => `<p class="addrowp"><button type="button" class="ghost small" data-addrow="${k}" data-n="${n}">${t("Add a row")}</button></p>`)
     .replace(/⟦g:([\w-]+):(.*?)⟧/g, (_, k, w) => `<input class="gap" id="g-${k}" data-gap="${k}" placeholder="${w}" aria-label="${w}" size="${Math.min(Math.max(w.length, 12), 60)}">`)
     .replace(/⟦f:([\w-]+):(.*?)⟧/g, (_, k, v) => `<input class="gap filled" id="g-${k}" data-gap="${k}" value="${v}" size="${Math.min(Math.max(v.length, 12), 60)}">`);
   const mailto = c => `mailto:${encodeURIComponent(c.email || "")}?subject=${encodeURIComponent(`${p.name}: ${d.name}`)}&body=${encodeURIComponent(`Dear ${c.name || ""},\n\nPlease find attached the ${d.name} for ${p.name}, for your review.\n\nKind regards`)}`;
   page(`${crumb}<p class="eyebrow">${esc(d.template)}${d.template_url ? ` · <a href="${d.template_url}" target="_blank" rel="noopener">${t("Official template")}</a>` : ""}</p>
     <div class="titlebar"><h1>${esc(pick(d, "name"))}</h1><span class="chip ${st === "reviewed" || st === "sent" ? "ok" : "watch"}">${t(DOC_STATE[st])}</span></div>
+    <p class="hint doc-legend"><span class="ed-sample">${t("Underlined text")}</span> ${t("is suggested wording: click it to change it.")} <span class="gap-sample">${t("Highlighted fields")}</span> ${t("need your input. Values from your project data are fixed; change them in the project.")}</p>
     <div class="doc-intro" lang="en" dir="ltr">${fields(mdToHtml(intro))}</div>
     ${LANG === "ar" ? `<p class="note">${t("Registry documents are written in English, as registries require.")}</p>` : ""}
     ${parts.map(sec => { const [h, ...rest] = sec.split("\n"); return `<section class="qs"><div class="qs-head"><h2 lang="en" dir="ltr">${esc(h.replace(/^## /, ""))}</h2></div>
@@ -214,6 +221,37 @@ async function viewDoc(id, key) {
       <a class="btn ghost" href="/api/projects/${p.id}/docs/${key}.md" download>${t("Download (Markdown)")}</a>
       <button class="ghost" id="d-print">${t("Print or save as PDF")}</button>
       <button id="d-rev" ${st === "reviewed" || st === "sent" ? "disabled" : ""}>${st === "reviewed" || st === "sent" ? t("Reviewed") : t("Mark as reviewed")}</button></div>`);
+  // Suggested wording: edit in place; an edit equal to the suggestion clears it
+  $$("[data-ed]").forEach(el => {
+    el.addEventListener("focus", () => { el.textContent = el.dataset.raw; });
+    el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); el.blur(); } });
+    el.addEventListener("blur", async () => {
+      const v = el.textContent.replace(/\s+/g, " ").trim(), def = el.dataset.def;
+      if (v === el.dataset.raw) { el.innerHTML = mdInline(v); return; }
+      try {
+        await patch({ doc_inputs: { [key]: { ["e-" + el.dataset.ed]: !v || v === def ? "" : JSON.stringify({ t: v, b: def }) } } });
+        el.dataset.raw = v || def; el.innerHTML = mdInline(el.dataset.raw); el.classList.toggle("mine", !!v && v !== def);
+        el.nextElementSibling?.matches("[data-reset]") && el.nextElementSibling.remove();
+      } catch (e) { toast(e.message); }
+    });
+  });
+  $$("[data-reset]").forEach(b => b.onclick = async () => { await patch({ doc_inputs: { [key]: { ["e-" + b.dataset.reset]: "" } } }); again(); });
+  // Your own rows in a table: saved together; a row left empty is dropped
+  const saveRows = async k => {
+    const rows = {};
+    $$(`[data-rows="${k}"]`).forEach(i => { (rows[i.dataset.i] ||= [])[+i.dataset.j] = i.value.trim(); });
+    const list = Object.keys(rows).sort((a, b) => a - b).map(i => rows[i]).filter(r => r.some(Boolean));
+    try { await patch({ doc_inputs: { [key]: { ["rows-" + k]: list.length ? JSON.stringify(list) : "" } } }); } catch (e) { toast(e.message); }
+  };
+  const wireRow = i => i.addEventListener("change", () => saveRows(i.dataset.rows));
+  $$("[data-rows]").forEach(wireRow);
+  $$("[data-addrow]").forEach(b => b.onclick = () => {
+    const k = b.dataset.addrow, n = +b.dataset.n, table = b.closest("p").previousElementSibling?.querySelector("table") || b.closest("p").previousElementSibling;
+    const tb = table?.tBodies?.[0]; if (!tb) return;
+    const i = Math.max(-1, ...$$(`[data-rows="${k}"]`).map(x => +x.dataset.i)) + 1, tr = document.createElement("tr");
+    tr.innerHTML = Array.from({ length: n }, (_, j) => `<td><input class="gap" data-rows="${k}" data-i="${i}" data-j="${j}" aria-label="${t("Your row")}"></td>`).join("");
+    tb.append(tr); $$("input", tr).forEach(wireRow); $("input", tr).focus();
+  });
   let left = open;
   $$("[data-gap]").forEach(i => i.onchange = async () => {
     const was = i.classList.contains("filled"), now = i.value.trim() !== "";

@@ -426,7 +426,7 @@ class Handler(SimpleHTTPRequestHandler):
                                 elif k == "workflow" and (kk not in workflow.STEPS or vv.get("status") not in ("todo", "doing", "done", "na")):
                                     raise ValueError("Unknown step or status.")
                                 elif k == "doc_inputs":     # field values of one document; an empty value clears a field
-                                    cur[kk] = {f: str(v)[:2000] for f, v in {**(cur.get(kk) or {}), **vv}.items() if v not in (None, "")}
+                                    cur[kk] = {f: str(v)[:20000] for f, v in {**(cur.get(kk) or {}), **vv}.items() if v not in (None, "")}
                                 else:
                                     cur[kk] = {**(cur.get(kk) or {}), **vv}
                             b[k] = cur

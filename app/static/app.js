@@ -951,8 +951,10 @@ function progressTab(p, { again }) {
   };
   return { html, wire };
 }
+/** Bold and italics in one line of Markdown, escaped. */
+const mdInline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*([^*\s][^*]*?)\*/g, "<i>$1</i>").replace(/\b_(.+?)_\b/g, "<i>$1</i>");
 function mdToHtml(md) {
-  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*([^*\s][^*]*?)\*/g, "<i>$1</i>").replace(/\b_(.+?)_\b/g, "<i>$1</i>");
+  const inline = mdInline;
   const out = []; let table = null, list = false;
   for (const line of md.split("\n")) {
     if (line.startsWith("|")) {
