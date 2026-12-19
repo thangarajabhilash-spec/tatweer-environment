@@ -833,7 +833,7 @@ function estimateTab(p, { again, patch }) {
           <tr><td>Crown cover at year ${e.years}</td><td class="num">${fmt(e.cover_pct, 1)}%</td></tr>
           <tr><td>Carbon in trees</td><td class="num">${tonnes(e.biomass_tco2e)} tCO2e</td></tr>
           <tr><td>Carbon in soil${e.alloch_pct ? `, after ${fmt(e.alloch_pct)}% washed-in carbon${e.alloch_set ? "" : " (estimated)"}` : ""}</td><td class="num">${tonnes(e.soil_tco2e)} tCO2e</td></tr></tbody></table>
-        ${!e.alloch_set && e.soil_gross_tco2e > 0 ? `<p class="note">${esc(e.alloch_note || "")}</p>` : ""}
+        ${!e.alloch_set && e.soil_gross_tco2e > 0 ? `<p class="note">${esc(e.alloch_note || "")}</p>${e.alloch_source ? `<p class="note cite">${mdInline(e.alloch_source)}</p>` : ""}` : ""}
         ${!forCredits ? `<p class="note">Not going for credits, so this is the carbon the planting stores, for reporting such as CSR or permit conditions. Plots planted under a permit count here.</p>` : ""}
         ${e.method_note ? `<p class="note">${esc(e.method_note)}</p>` : ""}
         ${e.soil_tco2e === 0 ? `<p class="callout">Soil carbon counts only above 15% crown cover. This area would need about ${fmt(e.saplings_for_soil)} saplings to reach that by year ${e.years}.</p>` : ""}

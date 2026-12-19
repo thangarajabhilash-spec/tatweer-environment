@@ -402,8 +402,13 @@ METHOD_NOTE = ("Indicative only. Tree carbon comes from a local growth curve sca
 ALLOCH_EST = 50.0
 ALLOCH_EST_NOTE = ("Tidewise estimate: 50% of soil carbon treated as washed in from elsewhere. VM0033 v2.1 §8.1.4.2.3 requires this "
                    "deduction with the 1.46 t C/ha/yr default but publishes no share. Stable-isotope mixing models in arid "
-                   "Red Sea mangroves found mangrove leaves the largest source of sediment carbon, so deducting half leans "
-                   "conservative. Replace it with a published value for a similar site or with soil cores (Eq. 39-44) before validation.")
+                   "Red Sea mangroves found mangrove leaves the largest source of sediment carbon (Garcias-Bonet et al. 2019), "
+                   "so deducting half leans conservative. Replace it with a published value for a similar site or with soil "
+                   "cores (Eq. 39-44) before validation.")
+ALLOCH_SOURCE = ("Garcias-Bonet, Neus, Antonio Delgado-Huertas, Paloma Carrillo-de-Albornoz, Andrea Anton, Hanan Almahasheer, "
+                 "Núria Marbà, Iris E. Hendriks, Dorte Krause-Jensen, and Carlos M. Duarte. 2019. \u201cCarbon and Nitrogen "
+                 "Concentrations, Stocks, and Isotopic Compositions in Red Sea Seagrass and Mangrove Sediments.\u201d "
+                 "*Frontiers in Marine Science* 6: 267. https://doi.org/10.3389/fmars.2019.00267.")
 ALLOCH_STORED_NOTE = ("This is the carbon the planting stores, not credits: nothing is deducted for carbon washed in from "
                       "elsewhere, since that deduction is a VM0033 crediting rule. Add the project to Credits to see it with the deduction.")
 ALLOCH_NOTE = ("VM0033 v2.1 §8.1.4.2.3 requires a deduction for allochthonous carbon (washed in from elsewhere) whenever the "
@@ -470,7 +475,8 @@ def estimate(plots, cover_pct=None, years=20, survival_pct=None, alloch_pct=None
                 saplings_for_soil=(round(-math.log(0.85) * 1e4 / crown_m2(years) * ha / (surv / 100), -2) if surv else None),
                 biomass_tco2e=round(biomass, 1), soil_gross_tco2e=round(soil, 1), soil_tco2e=round(soil - deduction, 1),
                 alloch_pct=alloch, alloch_set=alloch_set, alloch_tco2e=round(deduction, 1),
-                alloch_note=None if alloch_set else ALLOCH_EST_NOTE if for_credits else ALLOCH_STORED_NOTE, for_credits=for_credits, method_note=METHOD_NOTE,
+                alloch_note=None if alloch_set else ALLOCH_EST_NOTE if for_credits else ALLOCH_STORED_NOTE, for_credits=for_credits,
+                alloch_source=ALLOCH_SOURCE if for_credits and not alloch_set else None, method_note=METHOD_NOTE,
                 tco2e=round(biomass + soil - deduction, 1) if ha else None)
 
 
@@ -538,7 +544,7 @@ def pd_markdown(project, plots, answers, est, price=None):
               f"- Tree carbon: {est['biomass_tco2e']:,.0f} tCO2e, from biomass measured in 2- to 35-year-old plantings at Mubarraz Island, Abu Dhabi.",
               f"- Soil carbon: {est['soil_tco2e']:,.0f} tCO2e, the VM0033 v2.1 default, counted only once crown cover passes 15%"
               + f", after deducting {est['alloch_pct']:g}% allochthonous carbon ({est['alloch_tco2e']:,.0f} tCO2e)"
-              + ("." if est.get("alloch_set") else ", a conservative Tidewise estimate to be replaced with a published value or soil cores."),
+              + ("." if est.get("alloch_set") else ", a conservative Tidewise estimate to be replaced with a published value or soil cores. Source: " + ALLOCH_SOURCE),
               "- Before leakage, methane, uncertainty and buffer deductions. Mubarraz grew well beside dug channels, so poorer sites will store less.",
               f"- {est['method_note']}"]
     if missing:

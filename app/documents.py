@@ -344,7 +344,7 @@ def pd(project, plots, est, price=None):
     L += ["", "### 4.2 Project emissions", "", f"Methane: {CH4_DEFAULT} × {GWP_CH4} × {c['area']:.2f} ha = {ch4:.2f} tCO2e a year. "
           f"Nitrous oxide: {N2O_DEFAULT} × {GWP_N2O} × {c['area']:.2f} ha = {n2o:.2f} tCO2e a year. GWPs are IPCC AR5; " + TC("confirm the GWP set required")]
     L += ["", "**Allochthonous carbon (VM0033 v2.1 §8.1.4.2.7).** " + (f"{est['alloch_pct']:g}% of soil carbon deducted as carbon washed in from elsewhere: {est.get('alloch_tco2e') or 0:,.0f} tCO2e." if est.get("alloch_set")
-          else f"{est.get('alloch_tco2e') or 0:,.0f} tCO2e deducted. " + (est.get("alloch_note") or "") + " " + TC("allochthonous carbon share, with its source (published value or field cores)"))]
+          else f"{est.get('alloch_tco2e') or 0:,.0f} tCO2e deducted. " + (est.get("alloch_note") or "") + (f" Source: {est['alloch_source']}" if est.get("alloch_source") else "") + " " + TC("allochthonous carbon share, with its source (published value or field cores)"))]
     L += ["", "**Tree carbon method.** " + (est.get("method_note") or "")]
     L += ["", "### 4.3 Leakage emissions", "", E("leakage", "None, where the applicability conditions on displaced land use are met (VM0033 §8.4).")]
     L += ["", "### 4.4 Other relevant quantification", "", E("buffer", f"Buffer: {MIN_BUFFER}% assumed, the minimum overall rating of the AFOLU Non-Permanence Risk Tool v4.2. "

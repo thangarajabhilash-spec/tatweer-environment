@@ -160,7 +160,7 @@ function deriskTab(p, ctx) {
       : `<p class="hint">${t("No plots yet.")} <a href="#/projects/${p.id}">${t("Draw one on the map")}</a></p>`}
     ${siteData(p)}
     <h2 class="after">${t("Indicative carbon estimate")}</h2>${est.html}`;
-  return { html, wire: () => { est.wire(); wireSiteData(p, ctx); if (location.hash.endsWith("#site-data")) $("#site-data")?.scrollIntoView(); } };
+  return { html, wire: () => { est.wire(); wireSiteData(p, ctx); if (location.hash.endsWith("#site-data")) requestAnimationFrame(() => $("#site-data")?.scrollIntoView({ block: "start" })); } };
 }
 
 /* ---------- Site data: measurements from site walks, with fields the project names itself ---------- */

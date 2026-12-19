@@ -171,3 +171,7 @@ ol.roles li > div { display: grid; gap: 2px; } ol.roles input { font-size: 14px;
 .addgrid.two { grid-template-columns: 1fr 1fr auto; }
 .newfield { display: contents; }
 dl.kv.tight > div { padding: 4px 0; }
+
+/* Anchored sections land below the sticky breadcrumb */
+#site-data { scroll-margin-top: 56px; }
+.note.cite { font-size: 12px; overflow-wrap: anywhere; }
