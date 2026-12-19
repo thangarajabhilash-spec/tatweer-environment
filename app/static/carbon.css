@@ -175,3 +175,10 @@ dl.kv.tight > div { padding: 4px 0; }
 /* Anchored sections land below the sticky breadcrumb */
 #site-data { scroll-margin-top: 56px; }
 .note.cite { font-size: 12px; overflow-wrap: anywhere; }
+
+/* Document preview */
+dialog.preview { flex-direction: column; background: var(--raised); }
+dialog.preview .pv-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+dialog.preview .pv-bar .hint { flex: 1; margin: 0; font-size: 13px; }
+dialog.preview .pv-bar button { margin: 0; }
+dialog.preview iframe { flex: 1; width: 100%; border: 0; background: #fff; }
