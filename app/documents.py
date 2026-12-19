@@ -288,7 +288,12 @@ def pd(project, plots, est, price=None):
           E("public-comments", "Public comments: received during the 30-day comment period after listing.") + " " + TC("comments and actions taken")]
     L += ["", "### 2.2 Risks to stakeholders and the environment", ""] + _table(["Risk identified", "Mitigation"], [
         [E("risk-1", g(24, "threat") or "Storms, oil spills, dredging"), TC("mitigation")], [E("risk-2", "Loss of access for fishers or recreation"), TC("mitigation agreed in consultation")]], add="risks")
-    L += ["", "### 2.3 Respect for human rights and equity", "", TC("labour conditions, equal pay, no forced or child labour, benefit sharing")]
+    L += ["", "### 2.3 Respect for human rights and equity", ""] + _table(["Topic", "Risk", "How it is handled"], [
+        ["Labour and working conditions", TC("risk"), TC("contracts, equal pay, no forced or child labour, safety on tidal flats")],
+        ["Human rights and consent", TC("risk"), TC("consent process for anyone whose use of the shore changes")],
+        ["Cultural heritage", E("heritage", "Coastal and island sites in Al Dhafra can hold archaeological remains."), TC("heritage survey or authority clearance before planting")],
+        ["Benefit sharing", TC("risk"), TC("who receives credit revenue, jobs or nursery work, and how it is agreed")],
+        ["Grievances", E("grievance-risk", "Complaints with no route to the proponent."), TC("grievance mechanism: contact, response time, record kept")]], add="rights")
     L += ["", "### 2.4 Ecosystem health", "", f"Species planted are native to the Gulf: {_species_text(c['kinds'])}. "
           f"Overlap with protected or sensitive habitat: {g(26, 'habitat') or TC('protected areas, seagrass, bird feeding flats')}. "
           + E("flats", "Planting on bare intertidal flats converts one habitat to another; birds that feed on open flats must be considered.")]
