@@ -804,6 +804,9 @@ class Handler(SimpleHTTPRequestHandler):
         return S(404, {"error": "not found"})
 
 
+DEMO_CREDIT_PROJECT = "58def2f75b"     # Abu Dhabi: Jubail Island, and Mirfa lagoon in Al Dhafra
+
+
 def add_real_sites():
     """Add the real past plantings once. After that they are ordinary projects: edits and deletions stick.
     A newer result shipped with the app still replaces the old one, unless the plot's date or outline was changed."""
@@ -812,6 +815,12 @@ def add_real_sites():
         doc, old = json.loads(r["doc"]), store.get(r["tbl"], r["id"])
         if old is None:
             if new:
+                # On a fresh install the Abu Dhabi example is set up as a credit project, so its estimate and
+                # documents show real figures straight away. Existing data is never changed.
+                if r["tbl"] == "projects" and doc["id"] == DEMO_CREDIT_PROJECT:
+                    doc["carbon"] = {**(doc.get("carbon") or {}), "intent": "yes"}
+                if r["tbl"] == "plots" and r["parent"] == DEMO_CREDIT_PROJECT:
+                    doc["in_carbon_area"] = True
                 store.put(r["tbl"], doc, r["parent"])
         elif r["tbl"] == "plots" and species.key(old) == species.DEFAULT and old.get("assessment_key") != doc["assessment_key"] and all(old.get(k) == doc[k] for k in ("planting_date", "polygon")):
             store.update("plots", r["id"], assessment_key=doc["assessment_key"], site_info=doc["site_info"], assessment_status="done")

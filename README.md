@@ -194,7 +194,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python app/server.py
 ```
 
-Open http://localhost:8790, create a project, draw a plot on a tidal flat, add a planting date and run the assessment. Data is kept in `data/app.db`.
+Open http://localhost:8790 (the first start can take up to 30 seconds). The Abu Dhabi example project is ready, with its site checks done. Or create a project, draw a plot on a tidal flat, add a planting date and run the assessment. Data is kept in `data/app.db`.
 
 | Folder | What is in it |
 |---|---|

@@ -21,7 +21,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python app/server.py
 ```
 
-Open http://localhost:8790, then:
+Open http://localhost:8790 (the first start can take up to 30 seconds while it loads the example projects). The **Abu Dhabi** example is ready to explore: its site checks are done and it is set up as a credit project. Then:
 
 1. **New project** → Mangrove restoration → name it, region Abu Dhabi.
 2. **Open map**, draw a small plot on a tidal flat near Mirfa or Jubail, set a planting date, and **run the site check**. It fetches real satellite images live and takes about 1 to 5 minutes, showing progress.
