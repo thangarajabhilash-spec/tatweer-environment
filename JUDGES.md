@@ -11,6 +11,19 @@ Everything needed to check Tidewise in one place: what works, how it works, what
 | Feasibility and impact (15) | [README §5 to §6](README.md#5-feasibility-and-deployment): free data, one small app, who runs it, who benefits |
 | Partnership bonus | **None yet.** We have no agreement with an Al Dhafra entity, and claim no bonus |
 
+## See it working
+
+Screens from our Abu Dhabi project on 19 Dec 2026. The demo video walks through the same screens end to end.
+
+**Derisk:** each plot's flooding against nearby natural mangroves, its risk and the next step, then site data from walks.
+![Derisk tab](docs/screenshots/derisk.jpg)
+
+**Workflow:** every registry stage and step, with what it needs, who it goes to and where Tidewise does it.
+![Workflow tab](docs/screenshots/workflow.jpg)
+
+**A document:** the Project Description on Verra's template. The strata and the sea-level projection come from the site check and IPCC data; orange fields are what a person must still fill; dotted text is suggested wording they can edit.
+![Project Description screen](docs/screenshots/document-pd.jpg)
+
 ## Check it in 10 minutes
 
 You need Python 3 and an internet connection. No account or key.
