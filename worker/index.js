@@ -12,9 +12,28 @@ const INSTANCE = { vcpu: 1, memoryMib: 1024, diskMb: 4000 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// The demo video, with byte ranges: Safari and iPhones only play video served in parts.
+async function video(request, env) {
+  const res = await env.ASSETS.fetch(new Request(new URL(request.url).toString()));
+  if (!res.ok) return res;
+  const buf = await res.arrayBuffer(), size = buf.byteLength;
+  const base = { "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=3600" };
+  const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range") || "");
+  if (!m || (m[1] === "" && m[2] === "")) {
+    return new Response(request.method === "HEAD" ? null : buf, { headers: { ...base, "Content-Length": String(size) } });
+  }
+  let start = m[1] === "" ? Math.max(0, size - Number(m[2])) : Number(m[1]);
+  let end = m[1] !== "" && m[2] !== "" ? Math.min(Number(m[2]), size - 1) : size - 1;
+  if (start >= size || start > end) return new Response(null, { status: 416, headers: { ...base, "Content-Range": `bytes */${size}` } });
+  return new Response(request.method === "HEAD" ? null : buf.slice(start, end + 1), {
+    status: 206, headers: { ...base, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) } });
+}
+
 export default {
   async fetch(request, env) {
-    if (["/privacy", "/privacy.html", "/favicon.svg", "/apple-touch-icon.png", "/demo", "/demo.html", "/tidewise-demo.mp4", "/demo-poster.jpg"].includes(new URL(request.url).pathname)) return env.ASSETS.fetch(request);   // readable before signing in
+    const open = new URL(request.url).pathname;
+    if (open === "/tidewise-demo.mp4") return video(request, env);
+    if (["/privacy", "/privacy.html", "/favicon.svg", "/apple-touch-icon.png", "/demo", "/demo.html", "/demo-poster.jpg"].includes(open)) return env.ASSETS.fetch(request);   // readable before signing in
     const blocked = await requireSignIn(request, env);
     if (blocked) return blocked;
     const { pathname } = new URL(request.url);
