@@ -37,7 +37,7 @@ Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 | Tested with real people | Five people, 15 to 18 Dec. Four used the app themselves; three had no prior connection to us. Their feedback changed what Tidewise is ([what we learned](proof/feedback-and-learnings.md)) |
 | Accuracy of the site check against past plantings | Early signs only. Of eight real past plantings, five could be run and three got a result. **We estimated every outline, so we need real plot data to test this properly** ([details](proof/README.md#early-backcasts)) |
 | Faster validation | Not tested. It needs a project taken through a real validation |
-| Demo video | [1 min 47 s, no sound, captions on screen](demo/tidewise-demo.mp4), recorded from this version on 19 Dec |
+| Demo video | [2 min, no sound, captions on screen](demo/tidewise-demo.mp4), recorded from this version on 19 Dec |
 
 ## 1. The problem
 
@@ -61,7 +61,9 @@ The Project Description, the risk report, the monitoring reports and the evidenc
 
 The project rests on the site. Mangroves are often planted where the tide is wrong for them, and the mistake only shows once the saplings die.
 
-At Mubarraz Island in Al Dhafra, more than **500,000** grey mangrove seedlings were planted over about 30 years. About **26%** survived; the best results came from channels dug to give the right tidal flooding ([Erftemeijer et al., 2020](https://doi.org/10.1071/MF19289)). A later trial there moved 300 mangroves into a new tidal channel: after a year 31% were alive, and **more survived in the shallow plots than in the deeper ones** ([Erftemeijer et al., 2021](https://doi.org/10.1071/MF20381)).
+At Mubarraz Island in Al Dhafra, more than **500,000** grey mangrove seedlings were planted over about 30 years. About **26%** survived; the best results came from channels dug to give the right tidal flooding ([Erftemeijer et al., 2020](https://doi.org/10.1071/MF19289)). A later trial there moved 300 mangroves into a new tidal channel: after a year 31% were alive, and **trees flooded about six hours a day survived half as well as those flooded about three: 19% against 41%** ([Erftemeijer et al., 2021](https://doi.org/10.1071/MF20381)).
+
+**What Tidewise would have shown.** Mirfa lagoon, also in Al Dhafra, was drone-seeded by the Environment Agency – Abu Dhabi in 2020, with "up to 48%" success reported. Run with only the images from before the seeding, Tidewise puts the plot about 4 cm below mean sea level and under water about 57% of the time, past the 33 to 56% measured at natural Abu Dhabi mangroves, and flags it at the wet edge with "survey the height, consider raising the bed". We estimated the outline and the survival figure is self-reported, so this is one example, not a validation ([backcasts](proof/README.md#early-backcasts)). It is in the example project, and in the demo video.
 
 | Place | What was planted | What happened | Was flooding or ground level a cause? |
 |---|---|---|---|

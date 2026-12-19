@@ -13,7 +13,7 @@ Everything needed to check Tidewise in one place: what works, how it works, what
 
 ## See it working
 
-Screens from our Abu Dhabi project on 19 Dec 2026. The [demo video](demo/tidewise-demo.mp4) (1 min 47 s, no sound) walks through the same screens end to end.
+Screens from our Abu Dhabi project on 19 Dec 2026. The [demo video](demo/tidewise-demo.mp4) (2 min, no sound) walks through the same screens end to end.
 
 **Derisk:** each plot's flooding against nearby natural mangroves, its risk and the next step, then site data from walks.
 ![Derisk tab](docs/screenshots/derisk.jpg)
