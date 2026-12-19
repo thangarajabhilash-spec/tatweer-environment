@@ -108,6 +108,7 @@ async function plotPage(id) {
   if (!p && !open) return location.hash = "";
   const now = new Date();
   const w = open || { id: newId(), plot_id: id, plot_name: p.name, state: "draft", walked_at: now.toISOString(), date: localDate(now), walker: localStorage.walker || "", answers: {}, water: null, counted: null, alive: null, location: null, photos: [] };
+  w.values ||= {}; w.new_fields ||= [];
   if (w.state === "failed") w.state = "draft";
   let stored = !!open, writing = Promise.resolve();
   const keep = () => {
@@ -123,6 +124,8 @@ async function plotPage(id) {
     <section class="card"><fieldset><legend><h3>Water on the plot now</h3><span>Helps us check the satellite result.</span></legend>${BUNDLE.water.map(o => choice("water", o, w.water)).join("")}</fieldset></section>
     ${checks.map(c => `<section class="card"><fieldset><legend><h3>${esc(c.title)}</h3><span>${esc(c.ask)}</span></legend>${c.options.map(o => choice(c.key, o, w.answers[c.key])).join("")}<button class="text" data-clear="${c.key}" ${w.answers[c.key] ? "" : "hidden"}>Clear answer</button></fieldset></section>`).join("")}
     <section class="card"><h3>Sapling count</h3><p class="muted">Optional. Count a sample, then how many of those are alive.</p><div class="two"><div><label class="lab" for="counted">Counted</label><input type="number" inputmode="numeric" min="1" step="1" id="counted" value="${w.counted ?? ""}"></div><div><label class="lab" for="alive">Alive</label><input type="number" inputmode="numeric" min="0" step="1" id="alive" value="${w.alive ?? ""}"></div></div></section>
+    <section class="card"><h3>Measurements</h3><p class="muted">Optional. Fields your project tracks over time. Add one if it is missing.</p><div id="meas"></div>
+      <button class="ghost" id="addm">Add a field</button></section>
     <section class="card"><h3>Photos</h3><p class="muted">Optional, up to 3.</p><label class="file" id="addp">Add photo<input type="file" accept="image/*" capture="environment" id="photo"></label><div class="photos ph-no-capture" id="photos"></div></section>
     <section class="card"><label class="lab" for="walker">Your name</label><input type="text" id="walker" autocomplete="name" value="${esc(w.walker)}"></section>
     <p id="err" class="err" role="alert"></p>${open ? `<button class="text" id="drop">Delete this walk</button>` : ""}
@@ -137,7 +140,21 @@ async function plotPage(id) {
   };
   const pics = () => { $("#photos").innerHTML = w.photos.map((s, i) => `<figure><img src="${s}" alt="Photo ${i + 1}"><button class="text" data-x="${i}">Remove</button></figure>`).join(""); $("#addp").hidden = w.photos.length >= 3;
     $$("[data-x]").forEach(b => b.onclick = () => { w.photos.splice(+b.dataset.x, 1); soft(); pics(); }); };
-  draw(); pics();
+  const fields = () => [...(p?.log_fields || []), ...w.new_fields];
+  const meas = () => {
+    $("#meas").innerHTML = fields().map((f, i) => `<div><label class="lab" for="m${i}">${esc(f.name)}${f.unit ? ` (${esc(f.unit)})` : ""}</label><input type="text" inputmode="decimal" id="m${i}" data-m="${esc(f.name)}" value="${esc(w.values[f.name] ?? "")}"></div>`).join("")
+      || `<p class="muted">No fields yet.</p>`;
+    $$("[data-m]").forEach(i => i.oninput = () => { if (i.value.trim()) w.values[i.dataset.m] = i.value.trim(); else delete w.values[i.dataset.m]; soft(); });
+  };
+  $("#addm").onclick = () => {
+    const box = document.createElement("div"); box.className = "two";
+    box.innerHTML = `<div><label class="lab" for="nm">Field name</label><input type="text" id="nm"></div><div><label class="lab" for="nu">Unit</label><input type="text" id="nu" placeholder="e.g. ppt"></div><button class="ghost" id="nmok">Add</button>`;
+    $("#addm").replaceWith(box); $("#nm").focus();
+    $("#nmok").onclick = () => { const name = $("#nm").value.trim(); if (!name) return;
+      if (!fields().some(f => f.name.toLowerCase() === name.toLowerCase())) w.new_fields.push({ name, unit: $("#nu").value.trim() });
+      soft(); box.outerHTML = `<button class="ghost" id="addm">Add a field</button>`; plotPage(id); };
+  };
+  draw(); pics(); meas();
   $$("#main input[type=radio]").forEach(i => i.onchange = () => { if (i.name === "water") w.water = i.value; else { w.answers[i.name] = i.value; $(`[data-clear="${i.name}"]`).hidden = false; } soft(); });
   $$("[data-clear]").forEach(b => b.onclick = () => { delete w.answers[b.dataset.clear]; $$(`[name="${b.dataset.clear}"]`).forEach(i => i.checked = false); b.hidden = true; soft(); });
   for (const k of ["counted", "alive"]) $("#" + k).oninput = e => { w[k] = e.target.value === "" ? null : +e.target.value; soft(); };

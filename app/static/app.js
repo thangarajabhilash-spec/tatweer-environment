@@ -100,7 +100,7 @@ const WHY_NONE = {
   tide_misfit: () => "The tide does not explain when this plot floods either. This happens in lagoons that fill late.",
   canopy: () => "The plot was already green before planting. Leaves hide the water, so its flooding cannot be read from space.",
 };
-const PURPOSE = { permit: "Required by a permit or law", voluntary: "Voluntary", csr: "CSR or community planting", carbon: "For carbon credits" };
+const PURPOSE = { permit: "Required by a permit or law", voluntary: "Voluntary", csr: "CSR or community planting", carbon: "For carbon credits", control: "Control plot (not planted, for the baseline)" };
 const LEVEL_COLOR = { low: "#4fd07f", moderate: "#ff9d42", high: "#ff4f6d" };
 
 /* ---------- Light and dark ---------- */
@@ -150,7 +150,7 @@ function areaHa(latlngs) {
 /* ---------- Router ---------- */
 const routes = [
   [/^#\/(?:home|projects)$/, () => viewOverview()], [/^#\/new(?:\/(\w+))?$/, t => viewNew(t)], [/^#\/sites$/, viewSites], [/^#\/credits\/(\w+)\/docs\/(\w+)$/, (a, b) => viewDoc(a, b)], [/^#\/projects\/(\w+)$/, viewProject],
-  [/^#\/projects\/(\w+)\/plots\/(\w+)$/, viewPlot], [/^#\/credits$/, viewCredits], [/^#\/credits\/(\w+)(?:\/(\w+))?$/, viewCreditsProject],
+  [/^#\/projects\/(\w+)\/plots\/(\w+)$/, viewPlot], [/^#\/credits$/, viewCredits], [/^#\/credits\/(\w+)(?:\/(\w+))?(?:#[\w-]+)?$/, viewCreditsProject],
   [/^#\/settings(?:\/(\w+))?$/, viewSettings],
 ];
 async function route() {
@@ -553,11 +553,24 @@ function riskRow(k) {
     <div class="why">${esc([k.reason, k.species_note].filter(Boolean).join(" "))}</div>
     ${k.source === "checklist" ? `<div class="seg" role="group" aria-label="${esc(k.name)}">${["ok", "watch", "high"].map(s => `<button data-ck="${k.key}" data-st="${s}" class="${k.status === s ? "on" : ""}">${STATUS[s]}</button>`).join("")}</div>` : ""}</div>`;
 }
+/** Ten years of Landsat before planting: was native vegetation cleared? VM0033 asks for this evidence. */
+function historyBox(x) {
+  const h = x.assessment?.history;
+  if (!x.assessment) return "";
+  if (!h || h.verdict === "unavailable") return `<section><h2>Ten-year history</h2><p class="hint">Not run for this check. Run the site check again to add ten years of Landsat history, which VM0033 asks for as evidence that no native vegetation was cleared.</p></section>`;
+  const say = { no_clearing: ["ok", "No vegetation cleared"], vegetation_lost: ["high", `Vegetation lost in ${h.lost_year}`], not_enough_data: ["watch", "Not enough clear images"] }[h.verdict] || ["watch", h.verdict];
+  const ys = (h.years || []).filter(y => y.scenes);
+  return `<section><h2>Ten-year history</h2><p>${chip(say[0], say[1])} <span class="hint">Landsat, ${h.start?.slice(0, 4)}–${h.end?.slice(0, 4)}, ${h.scenes_used} images</span></p>
+    ${ys.length ? `<table><thead><tr><th>Year</th><th class="num">Images</th><th class="num">Vegetated share</th></tr></thead><tbody>${ys.map(y => `<tr><td>${y.year}</td><td class="num">${y.scenes}</td><td class="num">${fmt(y.veg_pct)}%</td></tr>`).join("")}</tbody></table>` : ""}
+    <p class="note">A share of the plot greener than NDVI ${h.veg_ndvi ?? 0.3} in its best image each year. A screening check, not proof: confirm with older imagery or records.</p></section>`;
+}
 function fieldWalks(x) {
   const vs = x.field_visits || [];
-  if (!vs.length) return "";
-  return `<section><h2>Field walks</h2>${vs.map(v => `<div class="visit"><p><b>${fmtDate(v.date)}</b>${v.walker ? `, ${esc(v.walker)}` : ""}</p>
+  if (!vs.length) return `<section><h2>Field walks and site data</h2><p class="hint">Nothing recorded yet. <a href="#/credits/${x.project_id}/derisk#site-data">Add site data</a> or use the <a href="/field/#plot=${x.id}" target="_blank" rel="noopener">field app</a> on site.</p></section>`;
+  return `<section><h2>Field walks and site data</h2><p class="hint"><a href="#/credits/${x.project_id}/derisk#site-data">Add site data</a></p>${vs.map(v => `<div class="visit"><p><b>${fmtDate(v.date)}</b>${v.walker ? `, ${esc(v.walker)}` : ""}</p>
     <p class="hint">${[`${Object.keys(v.answers).length} checks answered`, v.water_label ? `water on the plot: ${v.water_label.toLowerCase()}` : "", v.alive_pct != null ? `${v.alive} of ${v.counted} saplings alive (${v.alive_pct}%)` : ""].filter(Boolean).join("; ")}.${v.location ? ` Recorded at ${v.location.lat.toFixed(5)}, ${v.location.lon.toFixed(5)}.` : ""}</p>
+    ${Object.keys(v.values || {}).length ? `<dl class="kv tight">${Object.entries(v.values).map(([k, x]) => `<div><dt>${esc(k)}</dt><dd>${esc(x)}</dd></div>`).join("")}</dl>` : ""}
+    ${v.note ? `<p>${esc(v.note)}</p>` : ""}
     ${v.photos.length ? `<div class="shots">${v.photos.map((s, i) => `<img src="${esc(s)}" alt="Field photo ${i + 1}, ${fmtDate(v.date)}">`).join("")}</div>` : ""}</div>`).join("")}</section>`;
 }
 function siteWalk(r, open, id) {
@@ -656,6 +669,7 @@ async function viewPlot(pid, id) {
     ` : `<section><h2>${running ? "While the satellite check runs" : "From the site"}</h2>
       <p class="hint">Answer what you know from walking the site. These count toward the screening score.</p>${siteWalk(r, true, x.id)}</section>`}
     ${siteOutcome(x.site_info)}
+    ${historyBox(x)}
     ${fieldWalks(x)}`;
   $("#x-edit").onclick = () => plotForm(p, { x });
   $("#showmove")?.addEventListener("click", () => { map.setView(moveMarker.getLatLng(), 16); moveMarker.openTooltip(); });
@@ -799,11 +813,11 @@ async function viewCreditsProject(id, tab = "derisk") {
 
 function estimateTab(p, { again, patch }) {
   const e = p.estimate, inp = p.estimate_inputs || {};
-  const counts = x => x.in_carbon_area !== false && x.purpose !== "permit", use = p.plots.filter(counts);
+  const counts = x => x.in_carbon_area !== false && !["permit", "control"].includes(x.purpose), use = p.plots.filter(counts);
   const plots = `<h2>Plots that count</h2>
         <table><thead><tr><th>Count</th><th>Plot</th><th class="num">Area</th><th>Saplings</th><th class="num">Per hectare</th></tr></thead><tbody>
-          ${p.plots.map(x => { const inn = counts(x), law = x.purpose === "permit"; return `<tr class="${inn ? "" : "left-out"}"><td><input type="checkbox" data-inc="${x.id}" ${inn ? "checked" : ""} ${law ? "disabled" : ""} aria-label="Count ${esc(x.name)}"></td>
-            <td><a href="#/projects/${p.id}/plots/${x.id}">${esc(x.name)}</a>${law ? `<span class="sub">Required by a permit or law</span>` : ""}</td><td class="num">${fmt(x.area_ha, 2)} ha</td>
+          ${p.plots.map(x => { const inn = counts(x), law = ["permit", "control"].includes(x.purpose); return `<tr class="${inn ? "" : "left-out"}"><td><input type="checkbox" data-inc="${x.id}" ${inn ? "checked" : ""} ${law ? "disabled" : ""} aria-label="Count ${esc(x.name)}"></td>
+            <td><a href="#/projects/${p.id}/plots/${x.id}">${esc(x.name)}</a>${law ? `<span class="sub">${PURPOSE[x.purpose]}</span>` : ""}</td><td class="num">${fmt(x.area_ha, 2)} ha</td>
             <td><input class="short" type="number" min="0" step="1" data-sap="${x.id}" aria-label="Saplings in ${esc(x.name)}" value="${x.sapling_count ?? ""}" placeholder="${fmt(x.area_ha * 2500)} assumed"></td>
             <td class="num">${x.sapling_count != null ? fmt(x.sapling_count / x.area_ha) : "2,500 assumed"}</td></tr>`; }).join("")}</tbody></table>`;
   const html = !p.plots.length ? `<p class="lede">This project has no plots yet. Draw one to get an estimate.</p><a class="btn" href="#/projects/${p.id}">Open map</a>`
@@ -817,7 +831,9 @@ function estimateTab(p, { again, patch }) {
           <tr><td>Expected to survive, at ${fmt(e.survival_pct)}%</td><td class="num">${fmt(e.alive)}</td></tr>
           <tr><td>Crown cover at year ${e.years}</td><td class="num">${fmt(e.cover_pct, 1)}%</td></tr>
           <tr><td>Carbon in trees</td><td class="num">${tonnes(e.biomass_tco2e)} tCO2e</td></tr>
-          <tr><td>Carbon in soil</td><td class="num">${tonnes(e.soil_tco2e)} tCO2e</td></tr></tbody></table>
+          <tr><td>Carbon in soil${e.alloch_set ? `, after ${fmt(e.alloch_pct)}% washed-in carbon` : ""}</td><td class="num">${tonnes(e.soil_tco2e)} tCO2e</td></tr></tbody></table>
+        ${!e.alloch_set && e.soil_tco2e > 0 ? `<p class="callout">${esc(e.alloch_note || "No allochthonous share entered, so soil carbon is not reduced for carbon washed in from elsewhere. VM0033 requires this deduction.")}</p>` : ""}
+        ${e.method_note ? `<p class="note">${esc(e.method_note)}</p>` : ""}
         ${e.soil_tco2e === 0 ? `<p class="callout">Soil carbon counts only above 15% crown cover. This area would need about ${fmt(e.saplings_for_soil)} saplings to reach that by year ${e.years}.</p>` : ""}
         ${plots}
       </div>
@@ -826,6 +842,8 @@ function estimateTab(p, { again, patch }) {
         <p class="note">${e.cover_default ? "Worked out from saplings, survival and crown growth. Type a number to override." : `Your number, used instead of the sapling count. <button class="link" id="e-reset">Use the estimate</button>`}</p>
         <div class="row"><div><label for="e-surv">Survival (%)</label><input id="e-surv" type="number" min="0" max="100" value="${inp.survival_pct ?? ""}" placeholder="${fmt(e.survival_pct)}" ${e.cover_default ? "" : "disabled"}></div>
           <div><label for="e-years">Years</label><select id="e-years">${[...new Set([10, 20, 30, 40, 60, 100, e.years])].sort((a, b) => a - b).map(y => `<option ${y === e.years ? "selected" : ""}>${y}</option>`).join("")}</select></div></div>
+        <label for="e-alloch">Allochthonous carbon share (%)</label><input id="e-alloch" type="number" min="0" max="100" step="1" value="${inp.alloch_pct ?? ""}" placeholder="Not set">
+        <p class="note">Share of soil carbon washed in from elsewhere, deducted as VM0033 §8.1.4.2.7 requires. There is no default: use a published value or field cores.</p>
         ${rateFields()}
         <details class="walk"><summary>How this is worked out</summary>
           <p class="note">Survival defaults to 26%, the average over about 30 years of planting at Mubarraz Island, Abu Dhabi. Carbon per tree follows biomass measured there in 2- to 35-year-old plantings, capped at the average for natural UAE stands. <a href="https://connectsci.au/mf/article/76/17/MF24060/263259/Thirty-five-years-of-mangrove-planting-leads-to" target="_blank" rel="noopener">Read the study</a>.</p>
@@ -842,8 +860,8 @@ function estimateTab(p, { again, patch }) {
     });
     if (!use.length) return;
     const val = s => $(s).value === "" ? null : +$(s).value;
-    const save = async (over = {}) => { await patch({ estimate_inputs: { cover_pct: val("#e-cover"), survival_pct: val("#e-surv"), years: +$("#e-years").value, ...over } }); again(); };
-    ["#e-cover", "#e-surv", "#e-years"].forEach(s => $(s).onchange = () => save());
+    const save = async (over = {}) => { await patch({ estimate_inputs: { cover_pct: val("#e-cover"), survival_pct: val("#e-surv"), years: +$("#e-years").value, alloch_pct: val("#e-alloch"), ...over } }); again(); };
+    ["#e-cover", "#e-surv", "#e-years", "#e-alloch"].forEach(s => $(s).onchange = () => save());
     $("#e-reset")?.addEventListener("click", () => save({ cover_pct: null }));
     wireRate(again);
   };
@@ -852,8 +870,9 @@ function estimateTab(p, { again, patch }) {
 
 function fieldInput(q, f, v, suggested) {
   const id = `q${q.id}-${f.key}`, at = `id="${id}" data-q="${q.id}" data-f="${f.key}"`;
-  const input = f.type === "select" ? `<select ${at}><option value="">Choose one</option>${f.options.map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`
-    : f.type === "number" ? `<input ${at} type="number" min="${f.min}" ${f.max != null ? `max="${f.max}"` : ""} value="${v ?? ""}">`
+  const own = f.type === "select" && v && !f.options.includes(v) ? [v] : [];
+  const input = f.type === "select" ? `<select ${at} data-other><option value="">Choose one</option>${[...f.options, ...own].map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}<option value="__other">Other (type your own)</option></select>`
+    : f.type === "number" ? `<input ${at} type="number" min="${f.min}" ${f.max != null ? `max="${f.max}"` : ""} step="${f.step ?? "any"}" value="${v ?? ""}">`
     : `<input ${at} value="${esc(v ?? "")}">`;
   return `<div><label for="${id}">${esc(f.label)}${f.unit ? ` (${f.unit})` : ""}${suggested ? ` <span class="tag">From your plots</span>` : ""}</label>${input}</div>`;
 }
@@ -895,6 +914,7 @@ function eligibilityTab(p, { registered, again, patch }) {
       await patch({ carbon: { registry: $("#c-reg").value, methodology: $("#c-meth").value, registry_project_id: $("#c-pid").value } });
       toast("Registration saved."); again();
     });
+    wireOther();
     $$("[data-q]").forEach(i => i.onchange = async () => {
       const q = i.dataset.q, focus = i.id;
       ans[q] = { fields: { ...(ans[q]?.fields || {}), [i.dataset.f]: i.type === "number" && i.value !== "" ? +i.value : i.value }, updated: today() };
@@ -966,6 +986,8 @@ function mdToHtml(md) {
     } else if (table) { out.push("</table>"); table = null; }
     if (line.startsWith("- ")) { if (!list) { out.push("<ul>"); list = true; } out.push(`<li>${inline(line.slice(2))}</li>`); continue; }
     if (list) { out.push("</ul>"); list = false; }
+    const img = line.match(/^!\[(.*?)\]\((\S+?)\)$/);
+    if (img) { out.push(`<figure><img src="${esc(img[2])}" alt="${esc(img[1])}" style="max-width:100%"><figcaption>${inline(img[1])}</figcaption></figure>`); continue; }
     const h = line.match(/^(#{1,3}) (.*)/);
     if (h) out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`);
     else if (line.trim()) out.push(`<p>${inline(line)}</p>`);

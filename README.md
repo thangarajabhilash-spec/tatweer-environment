@@ -123,7 +123,13 @@ The satellite data covers most of the world's coasts, and the comparison uses lo
 - Natural stands sometimes span a very wide flooding range, which makes the comparison weak.
 - Flooding is one cause of failure. Salt, soil, waves, barnacles and grazing need a site visit.
 - The risk score is a screening aid, not a survival probability. Its weights are our own draft.
-- Carbon figures are rough estimates before deductions. They are not a promise of credits.
+- Carbon figures are rough estimates before leakage, methane, uncertainty and buffer deductions. They are not a promise of credits.
+- Tree carbon comes from a local growth curve scaled from Mubarraz Island plantings, not the CDM AR-Tool14 calculation VM0033 requires. AR-Tool14 needs permanent field plots, so it has to be done at validation.
+- Soil carbon uses VM0033's default rate, which requires deducting carbon washed in from elsewhere (allochthonous). VM0033 gives no default share for this. Until the user enters one from soil cores or published values, nothing is deducted and the estimate says so. Crown cover, which switches the soil default on, is modelled. Where a plot has been assessed, the estimate shows the measured satellite green cover next to it.
+- The flooding analysis looks back 2 years. A separate 10-year Landsat check of green vegetation before planting backs up the "no native vegetation cleared" answer. It cannot see seagrass, algal mats or saltmarsh, and assessments run before this check was added do not have it.
+- Natural risk follows the structure of Verra's Non-Permanence Risk Tool v4.2. Hazard scores, the climate factor and the sea-level significance still come from the user and Verra's own calculator. The regional sea-level projection (IPCC AR6, SSP5-8.5) can be fetched free, but the terrain model needed to map area lost at year 100 is not built in.
+- Strata are proposed per plot, by flooding band × cover before planting. A plot that spans several bands is not split, and the strata must be checked on the ground.
+- Control plots for the VM0033 v3.0 draft are compared on green cover and flooding only. v3.0 is not final.
 - Document drafts are starting points for a carbon consultant and an auditor, not submissions. Fees and rules were checked on 19 Dec 2026 and change; each workflow step links its source.
 - The Arabic translation was written with AI help and needs review by a native speaker.
 
@@ -163,4 +169,4 @@ Open http://localhost:8790, create a project, draw a plot on a tidal flat, add a
 
 **Tools used.** Python, NumPy, SciPy, Rasterio, Pillow, Microsoft Planetary Computer, Cloudflare Workers and Containers, and Claude Code for coding and research help.
 
-**Data credits.** Contains modified Copernicus Sentinel data. Mangrove locations from ESA WorldCover 2021 (CC BY 4.0). Tides from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0; its free service is for non-commercial use, so a paying product would need a paid plan; see [before we charge customers](docs/before-paying-customers.md)).
+**Data credits.** Contains modified Copernicus Sentinel data. Mangrove locations from ESA WorldCover 2021 (CC BY 4.0). Landsat imagery courtesy of the U.S. Geological Survey. Sea-level projections from IPCC AR6 (Fox-Kemper et al. 2021; Garner et al. 2021), via NASA's Sea Level Projection Tool. Tides from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0; its free service is for non-commercial use, so a paying product would need a paid plan; see [before we charge customers](docs/before-paying-customers.md)).

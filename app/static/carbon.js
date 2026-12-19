@@ -69,7 +69,8 @@ Object.assign(AR, {
   "Eligibility questionnaire": "استبيان الأهلية", "Feeds every draft below": "يغذي كل المسودات أدناه", "answers missing": "إجابات ناقصة", "All answered": "تمت الإجابة عن الكل",
   "fields to complete": "حقول للاستكمال", "Every field filled": "كل الحقول مكتملة",
   "Answer once. The project description and every other draft are filled in from these answers and from your plots.": "أجب مرة واحدة. يُملأ وصف المشروع وكل مسودة أخرى من هذه الإجابات ومن قطعك.",
-  "Organisation": "الجهة", "Editable text": "نص قابل للتعديل", "Your row": "صفك", "Add a row": "أضف صفاً", "Underlined text": "النص المسطّر", "Highlighted fields": "الحقول المظللة",
+  "Organisation": "الجهة",
+  "Add a field": "أضف حقلاً", "Add a role": "أضف دوراً", "Add a stage": "أضف مرحلة", "Add site data": "أضف بيانات الموقع", "Add site data from walks": "أضف بيانات الموقع من الجولات", "Add stage": "إضافة مرحلة", "Add step": "إضافة خطوة", "Add their contact under People": "أضف جهة الاتصال في صفحة الأشخاص", "Change stages and steps": "تعديل المراحل والخطوات", "Check the plot outlines on the map": "راجع حدود القطع على الخريطة", "Choose it in the eligibility questionnaire": "اخترها في استبيان الأهلية", "Date collected": "تاريخ الجمع", "Delete stage": "حذف المرحلة", "Do it in Tidewise": "نفّذها في Tidewise", "Done changing": "انتهيت من التعديل", "Down": "لأسفل", "Download the boundary file (KML)": "نزّل ملف الحدود (KML)", "Draw a plot first.": "ارسم قطعة أولاً.", "Draw and check plots on the map": "ارسم القطع وافحصها على الخريطة", "Draw new planting on the map": "ارسم الزراعة الجديدة على الخريطة", "Draw plots to make a map from your site data.": "ارسم القطع لإنشاء خريطة من بيانات موقعك.", "Edit": "تعديل", "Every stage a project passes through, from first idea to retired credits. Open a card to see what it needs, the documents, fees, who acts, and where to do it in Tidewise.": "كل مرحلة يمر بها المشروع، من الفكرة الأولى إلى إلغاء الأرصدة. افتح بطاقة لترى ما تحتاجه والوثائق والرسوم ومن يتولاها وأين تنفذها في Tidewise.", "Field added.": "تمت إضافة الحقل.", "Field name": "اسم الحقل", "From your site data": "من بيانات موقعك", "Give the people in this role another role first.": "أعطِ الأشخاص في هذا الدور دوراً آخر أولاً.", "Image added.": "تمت إضافة الصورة.", "Move down": "انقل لأسفل", "Move left": "انقل لليسار", "Move right": "انقل لليمين", "Move up": "انقل لأعلى", "Move stages and steps into the order you work in, and add your own. Standard steps can be marked Not needed but not deleted, so the registry path stays complete.": "رتّب المراحل والخطوات حسب طريقة عملك، وأضف ما يخصك. يمكن وسم الخطوات القياسية بأنها غير مطلوبة لكن لا يمكن حذفها، كي يبقى مسار التسجيل كاملاً.", "Move the standard steps out first.": "انقل الخطوات القياسية خارجها أولاً.", "Name the grievance contact in the stakeholder plan": "حدد مسؤول الشكاوى في خطة أصحاب المصلحة", "New step": "خطوة جديدة", "New step in": "خطوة جديدة في", "No one": "لا أحد", "Note": "ملاحظة", "Nothing recorded yet.": "لم يُسجَّل شيء بعد.", "Ongoing measurements from site walks, tied to each plot. Name your own fields, such as survival count, salinity or crab burrows. The field app asks for the same fields on site, and the Monitoring Report lists them.": "قياسات مستمرة من جولات الموقع، مرتبطة بكل قطعة. سمِّ حقولك بنفسك، مثل عدد الشتلات الحية أو الملوحة أو جحور السرطانات. يطلب التطبيق الميداني الحقول نفسها في الموقع، ويدرجها تقرير الرصد.", "Open the eligibility questionnaire": "افتح استبيان الأهلية", "Open the field app for site walks": "افتح التطبيق الميداني لجولات الموقع", "Other (type your own)": "أخرى (اكتبها بنفسك)", "Put the roles in the order you deal with them, and add your own, such as a nursery supplier or a drone survey firm. Your own roles can be chosen for people and for your own workflow steps.": "رتّب الأدوار حسب ترتيب تعاملك معها، وأضف أدوارك الخاصة مثل مورّد المشاتل أو شركة المسح بالطائرات المسيّرة. يمكن اختيار أدوارك للأشخاص ولخطوات مسار العمل الخاصة بك.", "Record each meeting in the stakeholder plan": "سجّل كل اجتماع في خطة أصحاب المصلحة", "Role added.": "تمت إضافة الدور.", "Role name": "اسم الدور", "Roles": "الأدوار", "Save site data": "احفظ بيانات الموقع", "Save step": "احفظ الخطوة", "See the site check results": "اطلع على نتائج فحص الموقع", "See the site risks": "اطلع على مخاطر الموقع", "See the totals on Credits": "اطلع على المجاميع في صفحة الأرصدة", "Site data": "بيانات الموقع", "Site data saved.": "تم حفظ بيانات الموقع.", "Stage name": "اسم المرحلة", "Take out": "إزالة", "That image could not be read.": "تعذرت قراءة الصورة.", "Type your own": "اكتب بنفسك", "Unit": "الوحدة", "Up": "لأعلى", "Use the map from your site data": "استخدم الخريطة من بيانات موقعك", "What it involves": "ما تتضمنه", "What they do": "ما يقومون به", "Who it goes to": "لمن تذهب", "Yours": "خاصتك", "e.g. Nursery set-up": "مثال: إنشاء المشتل", "e.g. ppt": "مثال: جزء في الألف", "from": "من", "Upload a map": "ارفع خريطة", "Upload images": "ارفع صوراً", "Value": "القيمة", "Open the field app": "افتح التطبيق الميداني", "Editable text": "نص قابل للتعديل", "Your row": "صفك", "Add a row": "أضف صفاً", "Underlined text": "النص المسطّر", "Highlighted fields": "الحقول المظللة",
   "is suggested wording: click it to change it.": "صياغة مقترحة: انقر عليه لتغييره.", "need your input. Values from your project data are fixed; change them in the project.": "تحتاج إلى إدخالك. القيم المأخوذة من بيانات مشروعك ثابتة؛ غيّرها في المشروع.",
   "Your project data changed this text since you edited it. Use the new text": "تغيّرت بيانات مشروعك منذ أن عدّلت هذا النص. استخدم النص الجديد", "Your team": "فريقك", "Outside your team": "خارج فريقك", "Add someone to your team": "أضف شخصاً إلى فريقك", "Add someone outside your team": "أضف شخصاً من خارج فريقك",
   "Everyone on the project side. They sign the documents and hold the registry account.": "كل من في جانب المشروع. يوقّعون الوثائق ويديرون حساب السجل.",
@@ -83,8 +84,8 @@ Object.assign(AR, {
 });
 
 const typeOf = p => META.types.find(x => x.id === (p.type || "mangrove")) || META.types[0];
-const stageOf = k => META.workflow.find(s => s.key === k);
-const roleOf = k => META.personas.find(x => x.key === k);
+const stageOf = (k, p) => (p?.workflow_view?.board || META.workflow).find(s => s.key === k);
+const roleOf = k => allRoles(CUR_P).find(x => x.key === k);
 const docOf = k => META.docs.find(x => x.key === k);
 const STEP_STATE = { todo: "To do", doing: "In progress", done: "Done", na: "Not needed" };
 const DOC_STATE = { none: "Not started", draft: "Draft ready", reviewed: "Reviewed", sent: "Sent" };
@@ -97,11 +98,11 @@ async function viewOverview() {
   if (!ps.length) return page(head + `<p class="hint">${t("No projects yet. Start one with New project.")}</p>`);
   page(head + `<table><thead><tr><th>${t("Project")}</th><th>${t("Type")}</th><th class="num">${t("Plots")}</th><th class="num">${t("Area")}</th><th>${t("Highest risk")}</th>
       <th>${t("Stage")}</th><th>${t("Next step")}</th><th class="num">${t("Estimate, tCO2e")}</th></tr></thead><tbody>
-    ${ps.map(p => { const w = p.workflow_view, st = stageOf(w.current), nx = w.next?.step, lv = order.find(l => p.plots.some(x => x.risk.level === l)), to = `#/credits/${p.id}`;
+    ${ps.map(p => { const w = p.workflow_view, st = stageOf(w.current, p), nx = w.next?.step, lv = order.find(l => p.plots.some(x => x.risk.level === l)), to = `#/credits/${p.id}`;
       return `<tr class="click" onclick="location.hash='${to}'"><td><a href="${to}">${esc(p.name)}</a><span class="sub">${esc(p.region || "")}</span></td>
         <td>${esc(pick(typeOf(p), "short"))}</td><td class="num">${p.plots.length}</td><td class="num">${fmt(p.area_ha, 1)} ha</td>
         <td>${lv ? chip(lv) : '<span class="hint">–</span>'}</td>
-        <td>${st ? esc(pick(st, "name")) : "–"}<span class="sub">${t("Stage")} ${w.stage_index + 1} / ${META.workflow.length}</span></td>
+        <td>${st ? esc(pick(st, "name")) : "–"}<span class="sub">${t("Stage")} ${w.stage_index + 1} / ${w.board.length}</span></td>
         <td>${nx ? esc(pick(nx, "name")) : t("All done")}</td>
         <td class="num">${p.carbon?.intent === "yes" ? tonnes(p.estimate.tco2e) : `<span class="hint">${t("Not for carbon")}</span>`}</td></tr>`; }).join("")}</tbody></table>`);
 }
@@ -122,12 +123,12 @@ function viewNew(typeId) {
   page(`${head}<h1>${esc(pick(x, "name"))}</h1><p class="lede">${esc(pick(x, "summary"))}</p>
     <form id="np" class="newform">
       <div class="row"><div><label for="np-name">${t("Project name")}</label><input id="np-name" required placeholder="${t("e.g. Mirfa phase 2")}"></div>
-        <div><label for="np-region">${t("Region")}</label><select id="np-region">${["Abu Dhabi", "India", "Other"].map(r => `<option>${r}</option>`).join("")}</select></div></div>
+        <div><label for="np-region">${t("Region")}</label>${otherSelect("np-region", ["Abu Dhabi", "Dubai", "Umm Al Quwain", "Ras Al Khaimah", "India"], "Abu Dhabi")}</div></div>
       <label for="np-meth">${t("Methodology")}</label><select id="np-meth">${META.methodologies.filter(m => !m.id.endsWith("3.0")).map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select>
       <label for="np-notes">${t("Notes")}</label><textarea id="np-notes"></textarea>
       <label class="check"><input type="checkbox" id="np-carbon" checked> ${t("For carbon offsets")}</label>
       <p class="err" id="np-err"></p><div class="actions"><button>${t("Create project")}</button><a class="btn ghost" href="#/new">${t("Back")}</a></div></form>`);
-  $("#np-name").focus();
+  $("#np-name").focus(); wireOther();
   $("#np").onsubmit = async e => {
     e.preventDefault();
     try {
@@ -157,12 +158,51 @@ function deriskTab(p, ctx) {
   const html = `<section class="step-intro"><div><h2>${t("Site check")}</h2><p class="hint">${t("Satellite flooding against nearby natural mangroves, and the risks found. These results are copied into the project description and risk report.")}</p></div></section>
     ${p.plots.length ? `<p class="hint">${done.length} ${t("of")} ${p.plots.length} ${t("plots checked")}</p><table><thead><tr><th>${t("Plot")}</th><th class="num">${t("Size")}</th><th>${t("Flooding")}</th><th>${t("Risk")}</th><th>${t("Next step")}</th></tr></thead><tbody>${p.plots.map(row).join("")}</tbody></table>`
       : `<p class="hint">${t("No plots yet.")} <a href="#/projects/${p.id}">${t("Draw one on the map")}</a></p>`}
+    ${siteData(p)}
     <h2 class="after">${t("Indicative carbon estimate")}</h2>${est.html}`;
-  return { html, wire: est.wire };
+  return { html, wire: () => { est.wire(); wireSiteData(p, ctx); if (location.hash.endsWith("#site-data")) $("#site-data")?.scrollIntoView(); } };
+}
+
+/* ---------- Site data: measurements from site walks, with fields the project names itself ---------- */
+function siteData(p) {
+  const F = p.log_fields || [], log = p.site_log || [], names = [...new Set([...F.map(f => f.name), ...log.flatMap(e => Object.keys(e.values))])];
+  const unit = n => F.find(f => f.name === n)?.unit;
+  return `<section class="step-intro after" id="site-data"><div><h2>${t("Site data")}</h2><p class="hint">${t("Ongoing measurements from site walks, tied to each plot. Name your own fields, such as survival count, salinity or crab burrows. The field app asks for the same fields on site, and the Monitoring Report lists them.")}</p></div></section>
+    ${log.length ? `<table><thead><tr><th>${t("Date")}</th><th>${t("Plot")}</th>${names.map(n => `<th>${esc(n)}${unit(n) ? ` (${esc(unit(n))})` : ""}</th>`).join("")}<th>${t("Note")}</th><th></th></tr></thead><tbody>
+      ${log.map(e => `<tr><td>${fmtDate(e.date)}</td><td><a href="#/projects/${p.id}/plots/${e.plot_id}">${esc(e.plot)}</a></td>${names.map(n => `<td>${esc(e.values[n] ?? "–")}</td>`).join("")}<td>${esc(e.note || "")}${e.walker ? `<span class="hint">${esc(e.walker)}</span>` : ""}</td>
+        <td><button class="link" data-dellog="${e.plot_id}:${e.id}">${t("Remove")}</button></td></tr>`).join("")}</tbody></table>` : `<p class="hint">${t("Nothing recorded yet.")}</p>`}
+    ${p.plots.length ? `<form class="addrow" id="sd"><h3>${t("Add site data")}</h3>
+      <div class="addgrid two"><div><label for="sd-plot">${t("Plot")}</label><select id="sd-plot">${p.plots.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></div>
+        <div><label for="sd-date">${t("Date collected")}</label><input id="sd-date" type="date" max="${today()}" value="${today()}"></div></div>
+      ${F.length ? `<div class="addgrid">${F.map((f, i) => `<div><label for="sd-f${i}">${esc(f.name)}${f.unit ? ` (${esc(f.unit)})` : ""}</label><input id="sd-f${i}" data-sdf="${esc(f.name)}"></div>`).join("")}</div>` : ""}
+      <div class="addgrid" id="sd-new"></div>
+      <p><button type="button" class="ghost small" id="sd-addf">${t("Add a field")}</button></p>
+      <label for="sd-note">${t("Note")}</label><input id="sd-note">
+      <p class="err" id="sd-err"></p><div class="actions"><button>${t("Save site data")}</button><a class="btn ghost" href="/field/" target="_blank" rel="noopener">${t("Open the field app")}</a></div></form>` : `<p class="hint">${t("Draw a plot first.")}</p>`}`;
+}
+function wireSiteData(p, ctx) {
+  const f = $("#sd"); if (!f) return;
+  let n = 0;
+  $("#sd-addf").onclick = () => { const i = n++, row = document.createElement("div"); row.className = "newfield";
+    row.innerHTML = `<div><label for="sd-nn${i}">${t("Field name")}</label><input id="sd-nn${i}" data-nn></div><div><label for="sd-nu${i}">${t("Unit")}</label><input id="sd-nu${i}" data-nu placeholder="${t("e.g. ppt")}"></div><div><label for="sd-nv${i}">${t("Value")}</label><input id="sd-nv${i}" data-nv></div>`;
+    $("#sd-new").append(row); $("input", row).focus(); };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const values = {}, new_fields = [];
+    $$("[data-sdf]", f).forEach(i => { if (i.value.trim()) values[i.dataset.sdf] = i.value.trim(); });
+    $$(".newfield", f).forEach(r => { const name = $("[data-nn]", r).value.trim(), v = $("[data-nv]", r).value.trim(); if (!name) return; new_fields.push({ name, unit: $("[data-nu]", r).value.trim() }); if (v) values[name] = v; });
+    try {
+      if (!Object.keys(values).length && new_fields.length) { await ctx.patch({ log_fields: [...(p.log_fields || []), ...new_fields] }); toast(t("Field added.")); return ctx.again(); }
+      await api(`plots/${$("#sd-plot").value}/log`, { method: "POST", body: { date: $("#sd-date").value, values, new_fields, note: $("#sd-note").value } });
+      toast(t("Site data saved.")); ctx.again();
+    } catch (err) { $("#sd-err").textContent = err.message; }
+  };
+  $$("[data-dellog]").forEach(b => b.onclick = async () => { const [pl, id] = b.dataset.dellog.split(":"); await api(`plots/${pl}/log/${id}`, { method: "DELETE" }); ctx.again(); });
 }
 
 /* ---------- 3 Documents: one row per document; each opens its own screen ---------- */
 function documentsTab(p, ctx) {
+  CUR_P = p;
   const order = k => META.workflow.findIndex(s => s.key === k);
   const docs = META.docs.filter(d => d.generator).sort((a, b) => order(a.stage) - order(b.stage));
   const left = META.questions.flatMap(q => q.fields.map(f => [q, f])).filter(([q, f]) => [undefined, null, "", "Don't know yet"].includes(p.answers?.[q.id]?.fields?.[f.key] ?? p.suggested?.[q.id]?.[f.key])).length;
@@ -184,9 +224,44 @@ function documentsTab(p, ctx) {
   return { html, wire };
 }
 
+/* ---------- Images in a document: uploads, or for a map the outlines from the site data ---------- */
+const imgList = (p, doc, k) => { try { return JSON.parse(p.doc_inputs?.[doc]?.["img-" + k] || "[]"); } catch { return []; } };
+function imgSlot(p, doc, k, kind, caption) {
+  const items = imgList(p, doc, k), src = x => x.site ? `/api/projects/${p.id}/map.svg` : `/api/attachments/${x.id}`;
+  return `<div class="imgslot" data-img="${k}"><p class="hint">${esc(caption)}</p>
+    ${items.length ? `<div class="thumbs">${items.map((x, i) => `<figure><img src="${src(x)}" alt="${esc(x.caption || caption)}"><figcaption>${x.site ? t("From your site data") : esc(x.name || "")}</figcaption><button type="button" class="link" data-imgdel="${k}" data-i="${i}">${t("Take out")}</button></figure>`).join("")}</div>` : ""}
+    <div class="actions"><label class="btn ghost small">${t(kind === "map" ? "Upload a map" : "Upload images")}<input type="file" accept="image/jpeg,image/png" ${kind === "map" ? "" : "multiple"} hidden data-imgup="${k}"></label>
+    ${kind === "map" ? (p.plots.length ? `<button type="button" class="ghost small" data-sitemap="${k}" ${items.some(x => x.site) ? "disabled" : ""}>${t("Use the map from your site data")}</button>` : `<span class="hint">${t("Draw plots to make a map from your site data.")}</span>`) : ""}</div></div>`;
+}
+/** Shrink a photo in the browser so it fits the store (a row holds 2 MB). */
+const shrinkImage = file => new Promise((ok, no) => {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.82)); };
+  img.onerror = () => no(new Error(t("That image could not be read.")));
+  img.src = url;
+});
+function wireImages(p, doc, patch) {
+  const save = async (k, items) => { await patch({ doc_inputs: { [doc]: { ["img-" + k]: items.length ? JSON.stringify(items) : "" } } }); repaint(() => viewDoc(p.id, doc)); };
+  $$("[data-imgup]").forEach(inp => inp.onchange = async () => {
+    const k = inp.dataset.imgup, items = imgList(p, doc, k);
+    try {
+      for (const f of inp.files) {
+        const r = await api(`projects/${p.id}/attachments`, { method: "POST", body: { name: f.name, data: await shrinkImage(f) } });
+        items.push({ id: r.id, name: r.name });
+      }
+      await save(k, items); toast(t("Image added."));
+    } catch (e) { toast(e.message); }
+  });
+  $$("[data-sitemap]").forEach(b => b.onclick = () => save(b.dataset.sitemap, [...imgList(p, doc, b.dataset.sitemap), { site: true }]));
+  $$("[data-imgdel]").forEach(b => b.onclick = () => { const items = imgList(p, doc, b.dataset.imgdel); items.splice(+b.dataset.i, 1); save(b.dataset.imgdel, items); });
+}
+
 /* ---------- One document: its own screen, laid out like the questionnaire ---------- */
 async function viewDoc(id, key) {
   const p = await api("projects/" + id);
+  CUR_P = p;
   const again = () => repaint(() => viewDoc(id, key)), patch = body => api("projects/" + p.id, { method: "PATCH", body });
   const crumb = crumbs([[t("Projects"), "#/home"], [p.name, `#/credits/${p.id}`], [t("Documents"), `#/credits/${p.id}/documents`], [key === "eligibility" ? t("Eligibility questionnaire") : pick(docOf(key) || { name: key }, "name")]]);
   if (key === "eligibility") {
@@ -206,8 +281,10 @@ async function viewDoc(id, key) {
     .replace(/⟦e:([\w-]+):([dus]):([^:⟧]*):([^:⟧]*)⟧/g, (_, k, st, v, d) => `<span class="ed ${st === "d" ? "" : "mine"}" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-label="${t("Editable text")}" data-ed="${k}" data-raw="${esc(dq(v))}" data-def="${esc(dq(d))}">${mdInline(dq(v))}</span>${st === "s" ? `<button type="button" class="link stale" data-reset="${k}">${t("Your project data changed this text since you edited it. Use the new text")}</button>` : ""}`)
     .replace(/⟦x:([\w-]+):(\d+):(\d+):([^:⟧]*)⟧/g, (_, k, i, j, v) => `<input class="gap filled" data-rows="${k}" data-i="${i}" data-j="${j}" value="${esc(dq(v))}" aria-label="${t("Your row")}">`)
     .replace(/<p>⟦add:([\w-]+):(\d+)⟧<\/p>/g, (_, k, n) => `<p class="addrowp"><button type="button" class="ghost small" data-addrow="${k}" data-n="${n}">${t("Add a row")}</button></p>`)
-    .replace(/⟦g:([\w-]+):(.*?)⟧/g, (_, k, w) => `<input class="gap" id="g-${k}" data-gap="${k}" placeholder="${w}" aria-label="${w}" size="${Math.min(Math.max(w.length, 12), 60)}">`)
-    .replace(/⟦f:([\w-]+):(.*?)⟧/g, (_, k, v) => `<input class="gap filled" id="g-${k}" data-gap="${k}" value="${v}" size="${Math.min(Math.max(v.length, 12), 60)}">`);
+    .replace(/⟦g:([\w-]+):([\w-]*):([^:⟧]*)⟧/g, (_, k, sh, w) => { w = esc(dq(w)); return `<input class="gap" id="g-${k}" data-gap="${k}" data-share="${sh}" placeholder="${w}" aria-label="${w}" size="${Math.min(Math.max(w.length, 12), 60)}">`; })
+    .replace(/⟦f:([\w-]+):([\w-]*):([^:⟧]*)⟧/g, (_, k, sh, v) => { v = esc(dq(v)); return `<input class="gap filled" id="g-${k}" data-gap="${k}" data-share="${sh}" value="${v}" size="${Math.min(Math.max(v.length, 12), 60)}">`; })
+    .replace(/⟦h:([\w-]+):([\w-]*):([\w-]*):([^:⟧]*)⟧/g, (_, k, sh, from, v) => { v = esc(dq(v)); const fd = docOf(from); return `<span class="inherited"><input class="gap filled" id="g-${k}" data-gap="${k}" data-share="${sh}" value="${v}" size="${Math.min(Math.max(v.length, 12), 60)}"><a class="from" href="#/credits/${p.id}/docs/${from}">${t("from")} ${esc(fd ? pick(fd, "name") : from)}</a></span>`; })
+    .replace(/<p>⟦img:([\w-]+):(\w+):([^:⟧]*)⟧<\/p>/g, (_, k, kind, cap) => imgSlot(p, key, k, kind, dq(cap)));
   const mailto = c => `mailto:${encodeURIComponent(c.email || "")}?subject=${encodeURIComponent(`${p.name}: ${d.name}`)}&body=${encodeURIComponent(`Dear ${c.name || ""},\n\nPlease find attached the ${d.name} for ${p.name}, for your review.\n\nKind regards`)}`;
   page(`${crumb}<p class="eyebrow">${esc(d.template)}${d.template_url ? ` · <a href="${d.template_url}" target="_blank" rel="noopener">${t("Official template")}</a>` : ""}</p>
     <div class="titlebar"><h1>${esc(pick(d, "name"))}</h1><span class="chip ${st === "reviewed" || st === "sent" ? "ok" : "watch"}">${t(DOC_STATE[st])}</span></div>
@@ -254,13 +331,18 @@ async function viewDoc(id, key) {
   });
   let left = open;
   $$("[data-gap]").forEach(i => i.onchange = async () => {
-    const was = i.classList.contains("filled"), now = i.value.trim() !== "";
+    const was = i.classList.contains("filled"), now = i.value.trim() !== "", sh = i.dataset.share;
+    const prev = JSON.parse((p.doc_inputs?._shared || {})[sh] || "null");
+    const shared = !sh ? {} : now ? { _shared: { [sh]: JSON.stringify({ v: i.value.trim(), doc: key }) } } : prev?.doc === key ? { _shared: { [sh]: "" } } : {};
     try {
-      await patch({ doc_inputs: { [key]: { [i.dataset.gap]: i.value.trim() } } });
+      // A field common to several documents also sets the shared value, so the other documents fill in from this one
+      await patch({ doc_inputs: { [key]: { [i.dataset.gap]: i.value.trim() }, ...shared } });
+      const link = i.closest(".inherited")?.querySelector(".from"); if (link) link.hidden = true;
       i.classList.toggle("filled", now); left += was && !now ? 1 : !was && now ? -1 : 0;
       $("#d-left").textContent = left ? `${left} ${t("of")} ${total} ${t("fields to complete")}` : t("Every field filled");
     } catch (e) { toast(e.message); }
   });
+  wireImages(p, key, patch);
   $("#d-print").onclick = async () => {
     const text = await (await fetch(`/api/projects/${p.id}/docs/${key}.md`)).text(), w = window.open("", "_blank");
     w.document.write(`<!doctype html><title>${esc(d.name)}: ${esc(p.name)}</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:780px;margin:40px auto;padding:0 20px;color:#17262a}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #cbd3cf;padding:7px 8px 7px 0;text-align:left;vertical-align:top}h1{font-size:26px;font-weight:500}h2{margin-top:28px;font-size:18px}h3{font-size:15px}@media print{body{margin:0}}</style>${mdToHtml(text)}`);
@@ -271,24 +353,80 @@ async function viewDoc(id, key) {
 }
 
 /* ---------- 2 Workflow: the board ---------- */
+/** Where in Tidewise each step is done, when it is. */
+const DO_IN_APP = (() => {
+  const people = ["Add their contact under People", p => `#/credits/${p.id}/people`], site = ["Add site data from walks", p => `#/credits/${p.id}/derisk#site-data`];
+  const field = ["Open the field app for site walks", () => "/field/"], totals = ["See the totals on Credits", () => "#/credits"];
+  const elig = ["Open the eligibility questionnaire", p => `#/credits/${p.id}/docs/eligibility`];
+  return {
+    screen: [["Draw and check plots on the map", p => `#/projects/${p.id}`], ["See the site check results", p => `#/credits/${p.id}/derisk`]],
+    method: [["Choose it in the eligibility questionnaire", p => `#/credits/${p.id}/docs/eligibility`]], eligible: [elig],
+    rights: [people], permit: [people], comm: [people], meet: [["Record each meeting in the stakeholder plan", p => `#/credits/${p.id}/docs/consult`]],
+    grievance: [["Name the grievance contact in the stakeholder plan", p => `#/credits/${p.id}/docs/consult`]],
+    kml: [["Download the boundary file (KML)", p => `/api/projects/${p.id}/boundary.kml`], ["Check the plot outlines on the map", p => `#/projects/${p.id}`]],
+    nprt: [["See the site risks", p => `#/credits/${p.id}/derisk`]], rfp: [people], contract: [people], audit: [people, field],
+    implement: [field, site, ["Draw new planting on the map", p => `#/projects/${p.id}`]], mreport: [site, field], verify: [people],
+    loa: [people], issue: [totals], erpa: [people], transfer: [totals], retire: [totals], again: [field, site],
+  };
+})();
+let BOARD_EDIT = false;     // the board shows its move, add and remove controls
+const newKey = () => "c-" + Math.random().toString(36).slice(2, 9);
+
+/** The board as the project stores it, from what is on screen: order, and the stages and steps the user added. */
+function boardConfig(stages) {
+  return { order: stages.map(s => s.key), step_order: Object.fromEntries(stages.map(s => [s.key, s.steps.map(x => x.key)])),
+    stages: stages.filter(s => s.custom).map(s => ({ key: s.key, name: s.name, summary: s.summary || "" })),
+    steps: stages.flatMap(s => s.steps.filter(x => x.custom).map(x => ({ key: x.key, stage: s.key, name: x.name, what: x.what || "", to: x.to || null }))) };
+}
+
 function workflowTab(p, ctx) {
-  const w = p.workflow_view;
-  const card = (s, x) => { const v = w.steps[x.key], to = roleOf(x.to); return `<button class="kcard ${v.status}" data-step="${x.key}">
-      <span class="k-top"><span class="dot ${v.status}" aria-hidden="true"></span><b>${esc(pick(x, "name"))}</b></span>
+  CUR_P = p;
+  const w = p.workflow_view, B = w.board.map(s => ({ ...s, steps: [...s.steps] }));
+  const card = (s, x) => { const v = w.steps[x.key], to = roleOf(x.to);
+    const body = `<span class="k-top"><span class="dot ${v.status}" aria-hidden="true"></span><b>${esc(pick(x, "name"))}</b>${x.custom ? `<span class="tag">${t("Yours")}</span>` : ""}</span>
       ${x.docs?.length ? `<span class="k-docs">${x.docs.map(k => `<span class="tag">${esc(pick(docOf(k) || { name: k }, "short") || pick(docOf(k) || { name: k }, "name"))}</span>`).join("")}</span>` : ""}
       <span class="k-meta">${[to ? `${x.by === "proponent" ? t("Send to") : t("Done by")} ${esc(pick(to, "name"))}` : "", v.auto ? t("from your data") : ""].filter(Boolean).join(" · ")}</span>
       ${(() => { const q = eventsOf(p, x).reduce((n, e) => n + (e.tco2e || 0), 0); return q ? `<span class="k-q">${tonnes(q)} tCO2e</span>` : ""; })()}
-      <span class="sr">${t(STEP_STATE[v.status])}</span></button>`; };
-  const html = `<section class="step-intro"><div><h2>${t("Where this project is")}</h2>
-      <p class="hint">${t("Every stage a project passes through, from first idea to retired credits. Open a card to see what it needs, the documents, fees and who acts.")}</p></div>
-      <div class="legend"><span><span class="dot done"></span>${t("Done")}</span><span><span class="dot doing"></span>${t("In progress")}</span><span><span class="dot todo"></span>${t("To do")}</span></div></section>
-    <div class="board" role="list" aria-label="${t("Project stages")}">${META.workflow.map((s, i) => { const steps = s.steps, n = steps.filter(x => ["done", "na"].includes(w.steps[x.key].status)).length; return `
+      <span class="sr">${t(STEP_STATE[v.status])}</span>`;
+    if (!BOARD_EDIT) return `<button class="kcard ${v.status}" data-step="${x.key}">${body}</button>`;
+    return `<div class="kcard edit ${v.status}">${body}<span class="k-tools">
+      <button type="button" class="ghost tiny" data-mv="${s.key}:${x.key}:-1" aria-label="${t("Move up")}: ${esc(pick(x, "name"))}">${t("Up")}</button>
+      <button type="button" class="ghost tiny" data-mv="${s.key}:${x.key}:1" aria-label="${t("Move down")}: ${esc(pick(x, "name"))}">${t("Down")}</button>
+      ${x.custom ? `<button type="button" class="link" data-step="${x.key}">${t("Edit")}</button><button type="button" class="link" data-delstep="${s.key}:${x.key}">${t("Delete")}</button>` : ""}</span></div>`; };
+  const col = (s, i) => { const steps = s.steps, n = steps.filter(x => ["done", "na"].includes(w.steps[x.key].status)).length; return `
       <section class="kcol ${i < w.stage_index ? "past" : i === w.stage_index ? "now" : ""}" role="listitem" aria-label="${esc(pick(s, "name"))}">
-        <header><span class="k-n">${i + 1}</span><div><h3>${esc(pick(s, "name"))}</h3><span class="hint">${n} / ${steps.length}${i === w.stage_index ? ` · <b>${t("You are here")}</b>` : ""}</span></div></header>
-        <p class="k-sum">${esc(pick(s, "summary"))}</p>
+        <header><span class="k-n">${i + 1}</span><div>${BOARD_EDIT && s.custom ? `<input class="k-name" data-rename="${s.key}" value="${esc(s.name)}" aria-label="${t("Stage name")}">` : `<h3>${esc(pick(s, "name"))}</h3>`}
+          <span class="hint">${n} / ${steps.length}${i === w.stage_index ? ` · <b>${t("You are here")}</b>` : ""}</span></div></header>
+        ${BOARD_EDIT ? `<div class="k-tools"><button type="button" class="ghost tiny" data-mvs="${s.key}:-1" ${i ? "" : "disabled"}>${t("Move left")}</button><button type="button" class="ghost tiny" data-mvs="${s.key}:1" ${i < B.length - 1 ? "" : "disabled"}>${t("Move right")}</button>
+          ${s.custom ? `<button type="button" class="link" data-delstage="${s.key}">${t("Delete stage")}</button>` : ""}</div>` : ""}
+        ${s.summary ? `<p class="k-sum">${esc(pick(s, "summary"))}</p>` : ""}
         ${steps.map(x => card(s, x)).join("")}
-      </section>`; }).join("")}</div>`;
-  const wire = () => $$("[data-step]").forEach(b => b.onclick = () => stepDialog(p, b.dataset.step, ctx));
+        ${BOARD_EDIT ? `<form class="k-add" data-addstep="${s.key}"><input placeholder="${t("New step")}" aria-label="${t("New step in")} ${esc(pick(s, "name"))}" required><button class="small">${t("Add step")}</button></form>` : ""}
+      </section>`; };
+  const html = `<section class="step-intro"><div><h2>${t("Where this project is")}</h2>
+      <p class="hint">${t("Every stage a project passes through, from first idea to retired credits. Open a card to see what it needs, the documents, fees, who acts, and where to do it in Tidewise.")}</p></div>
+      <div class="legend"><span><span class="dot done"></span>${t("Done")}</span><span><span class="dot doing"></span>${t("In progress")}</span><span><span class="dot todo"></span>${t("To do")}</span>
+        <button type="button" class="${BOARD_EDIT ? "" : "ghost"} small" id="b-edit">${BOARD_EDIT ? t("Done changing") : t("Change stages and steps")}</button></div></section>
+    ${BOARD_EDIT ? `<p class="note">${t("Move stages and steps into the order you work in, and add your own. Standard steps can be marked Not needed but not deleted, so the registry path stays complete.")}</p>` : ""}
+    <div class="board" role="list" aria-label="${t("Project stages")}">${B.map(col).join("")}
+      ${BOARD_EDIT ? `<section class="kcol addcol"><form class="k-add" id="b-addstage"><label for="b-stage">${t("Add a stage")}</label><input id="b-stage" placeholder="${t("e.g. Nursery set-up")}" required><button class="small">${t("Add stage")}</button></form></section>` : ""}</div>`;
+  const save = async () => { await ctx.patch({ board: boardConfig(B) }); ctx.again(); };
+  const wire = () => {
+    $("#b-edit").onclick = () => { BOARD_EDIT = !BOARD_EDIT; ctx.again(); };
+    $$("[data-step]").forEach(b => b.onclick = () => stepDialog(p, b.dataset.step, ctx));
+    $$("[data-mv]").forEach(b => b.onclick = () => { const [sk, xk, d] = b.dataset.mv.split(":"), s = B.find(y => y.key === sk), i = s.steps.findIndex(y => y.key === xk), j = i + +d;
+      if (j < 0 || j >= s.steps.length) return; [s.steps[i], s.steps[j]] = [s.steps[j], s.steps[i]]; save(); });
+    $$("[data-mvs]").forEach(b => b.onclick = () => { const [sk, d] = b.dataset.mvs.split(":"), i = B.findIndex(y => y.key === sk), j = i + +d;
+      if (j < 0 || j >= B.length) return; [B[i], B[j]] = [B[j], B[i]]; save(); });
+    $$("[data-addstep]").forEach(f => f.onsubmit = e => { e.preventDefault(); const name = $("input", f).value.trim(); if (!name) return;
+      B.find(y => y.key === f.dataset.addstep).steps.push({ key: newKey(), name, what: "", to: null, custom: true }); save(); });
+    $("#b-addstage")?.addEventListener("submit", e => { e.preventDefault(); const name = $("#b-stage").value.trim(); if (!name) return;
+      B.push({ key: newKey(), name, summary: "", steps: [], custom: true }); save(); });
+    $$("[data-rename]").forEach(i => i.onchange = () => { const s = B.find(y => y.key === i.dataset.rename); s.name = i.value.trim() || s.name; save(); });
+    $$("[data-delstep]").forEach(b => b.onclick = () => { const [sk, xk] = b.dataset.delstep.split(":"), s = B.find(y => y.key === sk); s.steps = s.steps.filter(y => y.key !== xk); save(); });
+    $$("[data-delstage]").forEach(b => b.onclick = () => { const i = B.findIndex(y => y.key === b.dataset.delstage);
+      if (B[i].steps.some(x => !x.custom)) return toast(t("Move the standard steps out first.")); B.splice(i, 1); save(); });
+  };
   return { html, wire };
 }
 
@@ -298,22 +436,28 @@ const eventsOf = (p, x) => { const e = eventFor(x); return e ? p.credit_events.f
 const TONNES = ["verified", "issued"];      // stages where a quantity of credits is stated
 
 function stepDialog(p, key, ctx) {
-  const s = META.workflow.find(s => s.steps.some(x => x.key === key)), x = s.steps.find(x => x.key === key), v = p.workflow_view.steps[key];
+  CUR_P = p;
+  const B = p.workflow_view.board, s = B.find(s => s.steps.some(x => x.key === key)), x = s.steps.find(x => x.key === key), v = p.workflow_view.steps[key];
   const to = roleOf(x.to), people = (p.contacts || []).filter(c => c.role === x.to);
-  const ev = eventFor(x), evs = eventsOf(p, x), qty = ev && TONNES.includes(ev.stage);
+  const ev = eventFor(x), evs = eventsOf(p, x), qty = ev && TONNES.includes(ev.stage), links = DO_IN_APP[key] || [];
   const d = document.createElement("dialog");
   d.className = "wide";
-  d.innerHTML = `<form method="dialog"><p class="eyebrow">${esc(pick(s, "name"))}</p><h2>${esc(pick(x, "name"))}</h2>
-    <p>${esc(pick(x, "what"))}</p>
+  d.innerHTML = `<form method="dialog"><p class="eyebrow">${esc(pick(s, "name"))}</p>
+    ${x.custom ? `<label for="cs-name">${t("Step")}</label><input id="cs-name" value="${esc(x.name)}">
+      <label for="cs-what">${t("What it involves")}</label><textarea id="cs-what">${esc(x.what || "")}</textarea>
+      <label for="cs-to">${t("Who it goes to")}</label><select id="cs-to"><option value="">${t("No one")}</option>${allRoles(p).map(r => `<option value="${r.key}" ${r.key === x.to ? "selected" : ""}>${esc(pick(r, "name"))}</option>`).join("")}</select>
+      <div class="actions"><button type="button" class="small" id="cs-save">${t("Save step")}</button></div>`
+    : `<h2>${esc(pick(x, "name"))}</h2><p>${esc(pick(x, "what"))}</p>`}
     <dl class="kv">
+      ${links.length ? `<div><dt>${t("Do it in Tidewise")}</dt><dd>${links.map(([n, h]) => `<a href="${h(p)}" ${h(p).startsWith("#") ? "data-close" : 'target="_blank" rel="noopener"'}>${t(n)}</a>`).join("<br>")}</dd></div>` : ""}
       ${x.do ? `<div><dt>${t("What you do")}</dt><dd>${esc(pick(x, "do"))}</dd></div>` : ""}
       ${x.docs?.length ? `<div><dt>${t("Documents")}</dt><dd>${x.docs.map(k => { const dc = docOf(k); return dc ? `${esc(pick(dc, "name"))}${dc.generator ? ` <a href="#/credits/${p.id}/docs/${k}" data-close>${t("Open the draft")}</a>` : ""}<span class="hint">${esc(dc.template)}</span>` : esc(k); }).join("<br>")}</dd></div>` : ""}
-      ${to ? `<div><dt>${x.by === "proponent" ? t("Send to") : t("Done by")}</dt><dd>${esc(pick(to, "name"))}<span class="hint">${esc(pick(to, "about"))}</span>
+      ${to && !x.custom ? `<div><dt>${x.by === "proponent" ? t("Send to") : t("Done by")}</dt><dd>${esc(pick(to, "name"))}<span class="hint">${esc(pick(to, "about") || "")}</span>
         ${people.length ? people.map(c => `<span>${esc(c.name || "")}${c.org ? `, ${esc(c.org)}` : ""}${c.email ? ` · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}</span>`).join("") : `<a href="#/credits/${p.id}/people" data-close>${t("Add their contact")}</a>`}</dd></div>` : ""}
       ${x.duration ? `<div><dt>${t("Typical time")}</dt><dd>${esc(pick(x, "duration"))}</dd></div>` : ""}
       ${x.fee ? `<div><dt>${t("Fees")}</dt><dd>${esc(x.fee)}</dd></div>` : ""}
       ${x.exit ? `<div><dt>${t("Done when")}</dt><dd>${esc(pick(x, "exit"))}</dd></div>` : ""}
-      ${x.src ? `<div><dt>${t("Source")}</dt><dd>${x.src.map(u => `<a href="${u.url}" target="_blank" rel="noopener">${esc(u.name)}</a>`).join("<br>")}</dd></div>` : ""}
+      ${x.src?.length ? `<div><dt>${t("Source")}</dt><dd>${x.src.map(u => `<a href="${u.url}" target="_blank" rel="noopener">${esc(u.name)}</a>`).join("<br>")}</dd></div>` : ""}
     </dl>
     ${v.auto ? `<p class="note">${t("Status worked out from your project data")}: ${esc(v.auto)}</p>` : ""}
     ${ev ? `<section class="record"><h3>${t("Record this step")}</h3>
@@ -322,15 +466,19 @@ function stepDialog(p, key, ctx) {
       <div class="row"><div><label for="e-date">${t("Date")}</label><input id="e-date" type="date" max="${today()}" value="${today()}"></div>
         ${qty ? `<div><label for="e-q">${t("Quantity")} (tCO2e)</label><input id="e-q" type="number" min="0" step="0.1" value="${p.estimate.tco2e ?? ""}"></div>` : ""}</div>
       ${qty ? `<label class="check"><input type="checkbox" id="e-conf"> ${t("A report confirms this quantity")}</label>` : ""}
-      <div class="row"><div><label for="e-evt">${t("Evidence")}</label><select id="e-evt">${META.evidence_types.map(o => `<option>${esc(o)}</option>`).join("")}</select></div>
+      <div class="row"><div><label for="e-evt">${t("Evidence")}</label>${otherSelect("e-evt", META.evidence_types)}</div>
         <div><label for="e-ev">${t("Link or reference number")}</label><input id="e-ev"></div></div>
       <p class="err" id="e-err"></p><button type="button" id="e-save">${t("Record")}</button></section>` : ""}
     <label>${t("Status")}</label><div class="seg" role="group" aria-label="${t("Status")}">${Object.entries(STEP_STATE).map(([k, n]) => `<button type="button" data-st="${k}" class="${v.status === k ? "on" : ""}" aria-pressed="${v.status === k}">${t(n)}</button>`).join("")}</div>
-    ${v.manual ? `<p class="note"><button type="button" class="link" data-st="">${t("Go back to the automatic status")}</button></p>` : ""}
-    <div class="actions"><button value="ok" class="ghost" autofocus>${t("Close")}</button></div></form>`;
-  document.body.append(d); d.showModal();
+    ${v.manual && !x.custom ? `<p class="note"><button type="button" class="link" data-st="">${t("Go back to the automatic status")}</button></p>` : ""}
+    <div class="actions"><button value="ok" class="ghost">${t("Close")}</button></div></form>`;
+  document.body.append(d); d.showModal(); wireOther(d);
   d.addEventListener("close", () => d.remove());
   $$("[data-close]", d).forEach(a => a.addEventListener("click", () => d.close()));
+  $("#cs-save", d)?.addEventListener("click", async () => {
+    const B2 = B.map(y => ({ ...y, steps: y.steps.map(z => z.key === key ? { ...z, name: $("#cs-name", d).value.trim() || z.name, what: $("#cs-what", d).value.trim(), to: $("#cs-to", d).value || null } : z) }));
+    await ctx.patch({ board: boardConfig(B2) }); d.close(); ctx.again();
+  });
   $("#e-save", d)?.addEventListener("click", async () => {
     try {
       await api(`projects/${p.id}/credits`, { method: "POST", body: { ...ev, date: $("#e-date", d).value, tco2e: qty && $("#e-q", d).value !== "" ? +$("#e-q", d).value : null,
@@ -345,31 +493,84 @@ function stepDialog(p, key, ctx) {
   });
 }
 
-/* ---------- People: your team, then everyone outside it, each with a role ---------- */
+/* ---------- Choices with your own answer: any list can take a value the user types ---------- */
+const OTHER = "__other";
+/** A select with the given options plus "Other (type your own)"; a saved value not in the list shows as chosen. */
+function otherSelect(id, options, value, attrs = "") {
+  const extra = value && !options.includes(value) ? [value] : [];
+  return `<select id="${id}" ${attrs} data-other>${[...options, ...extra].map(o => `<option ${o === value ? "selected" : ""}>${esc(o)}</option>`).join("")}<option value="${OTHER}">${t("Other (type your own)")}</option></select>`;
+}
+/** Picking Other shows a text box in place of the list. What is typed becomes an option of the list, chosen, and the
+    list's own change handler saves it, so every list works the same way. */
+function wireOther(root = document) {
+  $$("select[data-other]", root).forEach(sel => {
+    if (sel.dataset.otherWired) return;
+    sel.dataset.otherWired = 1;
+    let before = sel.value;
+    sel.addEventListener("focus", () => { before = sel.value; });
+    sel.addEventListener("change", event => {
+      if (sel.value !== OTHER) { before = sel.value; return; }
+      event.stopImmediatePropagation();      // the list's own handler must not save the placeholder
+      const inp = document.createElement("input");
+      inp.placeholder = t("Type your own"); inp.setAttribute("aria-label", sel.getAttribute("aria-label") || t("Type your own"));
+      sel.value = before; sel.hidden = true; sel.after(inp); inp.focus();
+      let closed = false;
+      const done = () => {
+        if (closed) return;      // removing the box blurs it, which would call this again
+        closed = true;
+        const v = inp.value.trim(); inp.remove(); sel.hidden = false;
+        if (!v) return;
+        let o = [...sel.options].find(x => x.value === v);
+        if (!o) { o = new Option(v, v); sel.insertBefore(o, sel.querySelector(`option[value="${OTHER}"]`)); }
+        sel.value = v; before = v; sel.dispatchEvent(new Event("change"));
+      };
+      inp.addEventListener("change", done); inp.addEventListener("blur", done);
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } if (e.key === "Escape") { inp.value = ""; inp.blur(); } });
+    }, true);
+  });
+}
+
+/* ---------- People: your team, everyone outside it, and the roles themselves ---------- */
 const TEAM = "proponent";       // the proponent's own people; every other role is outside the team
+let CUR_P = null;               // the project on screen, so its own roles can be named anywhere
+/** Built-in roles and the project's own, in the project's order. */
+function allRoles(p) {
+  const list = [...META.personas, ...(p?.roles || []).map(r => ({ ...r, custom: true }))], order = p?.role_order || [];
+  const rank = k => { const i = order.indexOf(k); return i < 0 ? order.length + list.findIndex(r => r.key === k) : i; };
+  return list.sort((a, b) => rank(a.key) - rank(b.key));
+}
 function peopleTab(p, ctx) {
-  const cs = p.contacts || [], outside = META.personas.filter(r => r.key !== TEAM);
-  const roleSel = (c, list) => `<select data-role="${c.id}" aria-label="${t("Role of")} ${esc(c.name)}">${list.map(r => `<option value="${r.key}" ${r.key === c.role ? "selected" : ""}>${r.key === TEAM ? t("Your team") : esc(pick(r, "name"))}</option>`).join("")}</select>`;
-  const rows = (list, roles) => `<table class="people"><thead><tr><th>${t("Name")}</th><th>${t("Organisation")}</th><th>${t("Email")}</th><th>${t("Role")}</th><th></th></tr></thead><tbody>
+  CUR_P = p;
+  const cs = p.contacts || [], roles = allRoles(p), outside = roles.filter(r => r.key !== TEAM);
+  const roleSel = c => `<select data-role="${c.id}" aria-label="${t("Role of")} ${esc(c.name)}">${roles.map(r => `<option value="${r.key}" ${r.key === c.role ? "selected" : ""}>${r.key === TEAM ? t("Your team") : esc(pick(r, "name"))}</option>`).join("")}</select>`;
+  const rows = list => `<table class="people"><thead><tr><th>${t("Name")}</th><th>${t("Organisation")}</th><th>${t("Email")}</th><th>${t("Role")}</th><th></th></tr></thead><tbody>
     ${list.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.org || "")}</td><td>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}</td>
-      <td>${roleSel(c, roles)}</td><td><button class="link" data-delc="${c.id}">${t("Remove")}</button></td></tr>`).join("")}</tbody></table>`;
+      <td>${roleSel(c)}</td><td><button class="link" data-delc="${c.id}">${t("Remove")}</button></td></tr>`).join("")}</tbody></table>`;
   const team = cs.filter(c => c.role === TEAM);
   const ext = outside.flatMap(r => cs.filter(c => c.role === r.key));     // in role order
   const missing = outside.filter(r => !cs.some(c => c.role === r.key));
-  const form = (id, roles, title) => `<form class="addrow" id="${id}"><h3>${title}</h3><div class="addgrid">
+  const form = (id, list, title) => `<form class="addrow" id="${id}"><h3>${title}</h3><div class="addgrid">
       <div><label for="${id}-name">${t("Name")}</label><input id="${id}-name" required></div>
       <div><label for="${id}-org">${t("Organisation")}</label><input id="${id}-org"></div>
       <div><label for="${id}-email">${t("Email")}</label><input id="${id}-email" type="email"></div>
-      ${roles ? `<div><label for="${id}-role">${t("Role")}</label><select id="${id}-role">${roles.map(r => `<option value="${r.key}">${esc(pick(r, "name"))}</option>`).join("")}</select></div>` : ""}
+      ${list ? `<div><label for="${id}-role">${t("Role")}</label><select id="${id}-role">${list.map(r => `<option value="${r.key}">${esc(pick(r, "name"))}</option>`).join("")}</select></div>` : ""}
       <div class="addbtn"><button>${t("Add")}</button></div></div>
-      ${roles ? `<p class="hint" id="${id}-about"></p>` : ""}<p class="err" id="${id}-err"></p></form>`;
+      ${list ? `<p class="hint" id="${id}-about"></p>` : ""}<p class="err" id="${id}-err"></p></form>`;
   const html = `<section class="step-intro"><div><h2>${t("Your team")}</h2><p class="hint">${t("Everyone on the project side. They sign the documents and hold the registry account.")}</p></div></section>
-    ${team.length ? rows(team, META.personas) : `<p class="hint">${t("No one added yet.")}</p>`}
+    ${team.length ? rows(team) : `<p class="hint">${t("No one added yet.")}</p>`}
     ${form("ct", null, t("Add someone to your team"))}
     <section class="step-intro after"><div><h2>${t("Outside your team")}</h2><p class="hint">${t("Auditors, the registry, regulators, landholders and buyers. A role can have several people. The workflow and documents show who each item goes to, with their email ready.")}</p></div></section>
-    ${ext.length ? rows(ext, META.personas) : `<p class="hint">${t("No one added yet.")}</p>`}
+    ${ext.length ? rows(ext) : `<p class="hint">${t("No one added yet.")}</p>`}
     ${form("cx", outside, t("Add someone outside your team"))}
-    ${missing.length ? `<p class="hint">${t("No one yet for")}: ${missing.map(r => esc(pick(r, "name"))).join(", ")}</p>` : ""}`;
+    ${missing.length ? `<p class="hint">${t("No one yet for")}: ${missing.map(r => esc(pick(r, "name"))).join(", ")}</p>` : ""}
+    <section class="step-intro after"><div><h2>${t("Roles")}</h2><p class="hint">${t("Put the roles in the order you deal with them, and add your own, such as a nursery supplier or a drone survey firm. Your own roles can be chosen for people and for your own workflow steps.")}</p></div></section>
+    <ol class="roles">${roles.map((r, i) => `<li><div>${r.custom ? `<input data-rrename="${r.key}" value="${esc(r.name)}" aria-label="${t("Role name")}"><input data-rabout="${r.key}" value="${esc(r.about || "")}" placeholder="${t("What they do")}" aria-label="${t("What they do")}">`
+        : `<b>${r.key === TEAM ? t("Your team") : esc(pick(r, "name"))}</b><span class="hint">${esc(pick(r, "about") || "")}</span>`}</div>
+      <span class="k-tools"><button type="button" class="ghost tiny" data-rmv="${i}:-1" ${i ? "" : "disabled"}>${t("Up")}</button><button type="button" class="ghost tiny" data-rmv="${i}:1" ${i < roles.length - 1 ? "" : "disabled"}>${t("Down")}</button>
+        ${r.custom ? `<button type="button" class="link" data-rdel="${r.key}">${t("Delete")}</button>` : ""}</span></li>`).join("")}</ol>
+    <form class="addrow" id="cr"><h3>${t("Add a role")}</h3><div class="addgrid two"><div><label for="cr-name">${t("Role name")}</label><input id="cr-name" required></div>
+      <div><label for="cr-about">${t("What they do")}</label><input id="cr-about"></div><div class="addbtn"><button>${t("Add")}</button></div></div><p class="err" id="cr-err"></p></form>`;
+  const saveRoles = async (list, order) => { await ctx.patch({ roles: list.map(({ key, name, about }) => ({ key, name, about })), role_order: order }); ctx.again(); };
   const wire = () => {
     const about = () => { const r = roleOf($("#cx-role").value); $("#cx-about").textContent = [pick(r, "about"), r.examples ? `${t("For example")}: ${r.examples}` : ""].filter(Boolean).join(" "); };
     $("#cx-role").onchange = about; about();
@@ -381,6 +582,14 @@ function peopleTab(p, ctx) {
     });
     $$("[data-role]").forEach(sel => sel.onchange = async () => { await ctx.patch({ contacts: cs.map(c => c.id === sel.dataset.role ? { ...c, role: sel.value } : c) }); toast(t("Role changed.")); ctx.again(); });
     $$("[data-delc]").forEach(b => b.onclick = async () => { await ctx.patch({ contacts: cs.filter(c => c.id !== b.dataset.delc) }); ctx.again(); });
+    const mine = () => (p.roles || []).map(r => ({ ...r }));
+    $("#cr").onsubmit = async e => { e.preventDefault(); const name = $("#cr-name").value.trim(); if (!name) return;
+      const list = [...mine(), { key: newKey(), name, about: $("#cr-about").value.trim() }]; await saveRoles(list, [...roles.map(r => r.key), list.at(-1).key]); toast(t("Role added.")); };
+    $$("[data-rmv]").forEach(b => b.onclick = () => { const [i, d] = b.dataset.rmv.split(":").map(Number), order = roles.map(r => r.key); [order[i], order[i + d]] = [order[i + d], order[i]]; saveRoles(mine(), order); });
+    $$("[data-rrename], [data-rabout]").forEach(inp => inp.onchange = () => { const k = inp.dataset.rrename || inp.dataset.rabout, list = mine(), r = list.find(x => x.key === k);
+      if (inp.dataset.rrename) r.name = inp.value.trim() || r.name; else r.about = inp.value.trim(); saveRoles(list, roles.map(x => x.key)); });
+    $$("[data-rdel]").forEach(b => b.onclick = () => { const k = b.dataset.rdel;
+      if (cs.some(c => c.role === k)) return toast(t("Give the people in this role another role first.")); saveRoles(mine().filter(r => r.key !== k), roles.map(r => r.key).filter(x => x !== k)); });
   };
   return { html, wire };
 }

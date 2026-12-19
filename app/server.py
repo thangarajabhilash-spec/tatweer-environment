@@ -4,6 +4,9 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import base64
+import html
+import math
 import json
 import os
 import re
@@ -165,7 +168,7 @@ def prefetch(polygon):
 
     def run():
         try:
-            assess(polygon, time.strftime("%Y-%m-%d"), progress=check)
+            assess(polygon, time.strftime("%Y-%m-%d"), progress=check, history=False)
         except Cancelled:
             pass
         except Exception as e:
@@ -192,7 +195,7 @@ def current_stage(p, events):
 
 def counts(x):
     """Whether a plot counts toward its project's carbon estimate."""
-    return x.get("in_carbon_area", True) and x.get("purpose") != "permit"
+    return carbon.counts(x)
 
 
 def add_to_credits(project_id, include_plots=False):
@@ -206,9 +209,51 @@ def add_to_credits(project_id, include_plots=False):
     plots = store.children("plots", project_id)
     if include_plots and not any(map(counts, plots)):
         for x in plots:
-            if x.get("purpose") != "permit":
+            if x.get("purpose") not in carbon.EXCLUDED_PURPOSES:
                 store.update("plots", x["id"], in_carbon_area=True)
     return True
+
+
+def site_map_svg(proj, plots):
+    """The project's plot outlines from its site data, as a plain map with a scale bar and north arrow."""
+    rings = [(x["name"], x["polygon"], x.get("purpose")) for x in plots if x.get("polygon")]
+    W, H, pad = 800, 560, 40
+    if not rings:
+        return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}"><rect width="100%" height="100%" fill="#eef2f6"/><text x="40" y="60" font-family="sans-serif" font-size="18">No plots drawn yet</text></svg>'
+    pts = [pt for _, r, _ in rings for pt in r]
+    lat0 = sum(p[1] for p in pts) / len(pts)
+    kx = 111_320 * math.cos(math.radians(lat0))     # metres per degree of longitude here
+    xs, ys = [p[0] * kx for p in pts], [p[1] * 110_574 for p in pts]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    span = max(x1 - x0, y1 - y0, 50)
+    k = min((W - 2 * pad) / max(x1 - x0, 1e-9), (H - 2 * pad - 40) / max(y1 - y0, 1e-9), (W - 2 * pad) / span)
+    pt = lambda p: (pad + (p[0] * kx - x0) * k, H - pad - 40 - (p[1] * 110_574 - y0) * k)
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="sans-serif">',
+           '<rect width="100%" height="100%" fill="#dceafb"/>']
+    for name, r, purpose in rings:
+        d = " ".join(f"{x:.1f},{y:.1f}" for x, y in map(pt, r))
+        fill = "#86288f" if purpose not in ("permit", "control") else "#75879d"
+        out.append(f'<polygon points="{d}" fill="{fill}" fill-opacity=".25" stroke="{fill}" stroke-width="2"/>')
+        cx = sum(pt(p)[0] for p in r) / len(r)
+        cy = sum(pt(p)[1] for p in r) / len(r)
+        out.append(f'<text x="{cx:.0f}" y="{cy:.0f}" font-size="13" text-anchor="middle" fill="#13233a">{html.escape(name)}</text>')
+    metres = 10 ** math.floor(math.log10(max(span / 4, 1)))
+    bar = metres * k
+    out += [f'<rect x="{pad}" y="{H - 34}" width="{bar:.1f}" height="6" fill="#13233a"/>',
+            f'<text x="{pad}" y="{H - 40}" font-size="12" fill="#13233a">{metres:,.0f} m</text>',
+            f'<text x="{W - pad}" y="{pad}" font-size="14" text-anchor="end" fill="#13233a">N ↑</text>',
+            f'<text x="{W - pad}" y="{H - 16}" font-size="11" text-anchor="end" fill="#50617a">{html.escape(proj["name"])}: plot outlines from Tidewise site data</text>', "</svg>"]
+    return "\n".join(out)
+
+
+def site_log(plots):
+    """Every walk or desk entry on the project's plots that carries measurements, newest first."""
+    out = []
+    for x in plots:
+        for v in store.children("field_visits", x["id"]):
+            if v.get("values"):
+                out.append(dict(id=v["id"], plot_id=x["id"], plot=x["name"], date=v["date"], walker=v.get("walker") or "", values=v["values"], note=v.get("note") or ""))
+    return sorted(out, key=lambda e: e["date"], reverse=True)
 
 
 def project_view(p, full=False):
@@ -225,7 +270,9 @@ def project_view(p, full=False):
                type=p.get("type") or "mangrove", contacts=p.get("contacts") or [], docs=p.get("docs") or {},
                docs_ready=sum(1 for k, d in (p.get("docs") or {}).items() if k in documents.GENERATORS and (d or {}).get("status") in ("reviewed", "sent")),
                workflow_view=workflow.view(p, plots, events, workflow.missing_answers(p, plots),
-                                           sum(1 for f in carbon.red_flags(p.get("answers") or {}, plots) if f["level"] == "blocker")))
+                                           sum(1 for f in carbon.red_flags(p.get("answers") or {}, plots) if f["level"] == "blocker")),
+               log_fields=p.get("log_fields") or [], roles=p.get("roles") or [], role_order=p.get("role_order") or [], board=p.get("board") or {},
+               site_log=site_log(plots))
     if full:
         out["prefill"] = carbon.prefill(p, [dict(x, assessment=load_assessment(x)) for x in plots])
         out["red_flags"] = carbon.red_flags(p.get("answers") or {}, [dict(x, assessment=load_assessment(x)) for x in plots])
@@ -240,7 +287,7 @@ PLOT_FIELDS = ("name", "species", "planting_date", "sapling_age_months", "saplin
 def new_plot(project_id, name, ring, source, planting_date=None, sapling_age_months=None, purpose=None, sapling_count=None, in_carbon_area=True, kind=None):
     return store.put("plots", dict(project_id=project_id, name=name, species=species.check(kind), polygon=ring, source=source,
                                    planting_date=planting_date, sapling_age_months=sapling_age_months, sapling_count=sapling_count, checklist={},
-                                   purpose=purpose, in_carbon_area=bool(in_carbon_area) and purpose != "permit",
+                                   purpose=purpose, in_carbon_area=bool(in_carbon_area) and purpose not in carbon.EXCLUDED_PURPOSES,
                                    centroid=geofiles.centroid(ring), area_ha=round(geofiles.area_ha(ring), 2),
                                    assessment_status="none"), parent=project_id)
 
@@ -358,8 +405,10 @@ class Handler(SimpleHTTPRequestHandler):
                                evidence_types=carbon.EVIDENCE_TYPES, rates=carbon.RATES))
         if p == ["field", "plots"]:
             names = {x["id"]: x["name"] for x in store.all("projects")}
+            fields = {x["id"]: x.get("log_fields") or [] for x in store.all("projects")}
             return S(200, dict(saved_at=time.time(), checks=field.CHECKS, water=field.WATER, plots=[
-                dict(id=x["id"], name=x["name"], project=names[x["project_id"]], polygon=x["polygon"], centroid=x["centroid"], area_ha=x["area_ha"])
+                dict(id=x["id"], name=x["name"], project=names[x["project_id"]], polygon=x["polygon"], centroid=x["centroid"], area_ha=x["area_ha"],
+                     log_fields=fields[x["project_id"]])
                 for x in store.all("plots") if x["project_id"] in names]))
         if p == ["field", "visits"] and m == "POST":
             b = self._body()
@@ -368,6 +417,10 @@ class Handler(SimpleHTTPRequestHandler):
                 return S(404, {"error": "This plot no longer exists in Tidewise."})
             visit = field.clean(b)
             if not store.get("field_visits", visit["id"]):   # a retry after a lost reply must not count twice
+                proj = store.get("projects", plot["project_id"])
+                if proj and visit.get("new_fields"):
+                    store.update("projects", proj["id"], log_fields=field.merge_fields(proj.get("log_fields"), visit["new_fields"]))
+                visit.pop("new_fields", None)
                 store.put("field_visits", dict(visit, plot_id=plot["id"]), parent=plot["id"])
                 store.update("plots", plot["id"], checklist=field.apply(plot.get("checklist"), visit))
             return S(201, {"ok": True, "id": visit["id"]})
@@ -416,14 +469,19 @@ class Handler(SimpleHTTPRequestHandler):
                 return S(404, {"error": "Project not found."})
             if len(p) == 2:
                 if m == "PATCH":
-                    b = {k: v for k, v in self._body().items() if k in ("name", "region", "notes", "carbon", "answers", "estimate_inputs", "contacts", "workflow", "docs", "doc_inputs")}
+                    b = {k: v for k, v in self._body().items() if k in ("name", "region", "notes", "carbon", "answers", "estimate_inputs", "contacts", "workflow", "docs", "doc_inputs",
+                                                                         "roles", "role_order", "board", "log_fields")}
+                    for k, kind in (("roles", list), ("role_order", list), ("board", dict), ("log_fields", list)):
+                        if k in b and not isinstance(b[k], kind):
+                            raise ValueError(f"{k} has the wrong shape.")
+                    custom_steps = {x.get("key") for x in (b.get("board") or proj.get("board") or {}).get("steps", [])}
                     for k in ("workflow", "docs", "doc_inputs"):      # merged by key; null removes an entry
                         if k in b:
                             cur = dict(store.get("projects", proj["id"]).get(k) or {})
                             for kk, vv in (b[k] or {}).items():
                                 if vv is None:
                                     cur.pop(kk, None)
-                                elif k == "workflow" and (kk not in workflow.STEPS or vv.get("status") not in ("todo", "doing", "done", "na")):
+                                elif k == "workflow" and ((kk not in workflow.STEPS and kk not in custom_steps) or vv.get("status") not in ("todo", "doing", "done", "na")):
                                     raise ValueError("Unknown step or status.")
                                 elif k == "doc_inputs":     # field values of one document; an empty value clears a field
                                     cur[kk] = {f: str(v)[:20000] for f, v in {**(cur.get(kk) or {}), **vv}.items() if v not in (None, "")}
@@ -470,6 +528,15 @@ class Handler(SimpleHTTPRequestHandler):
                 ext = b["filename"].rsplit(".", 1)[-1].lower()
                 made = [new_plot(proj["id"], f["name"], f["polygon"], ext) for f in found]
                 return S(201, dict(created=len(made), plots=made))
+            if p[2] == "attachments" and m == "POST" and len(p) == 3:
+                b = self._body()
+                data = str(b.get("data") or "")
+                if not re.fullmatch(r"data:image/(jpeg|png);base64,[A-Za-z0-9+/=]+", data) or len(data) > 1_500_000:
+                    raise ValueError("Attach a JPEG or PNG image under about 1 MB.")
+                doc = store.put("attachments", dict(project_id=proj["id"], name=str(b.get("name") or "image")[:120], data=data), parent=proj["id"])
+                return S(201, dict(id=doc["id"], name=doc["name"]))
+            if p[2] == "map.svg":
+                return S(200, site_map_svg(proj, store.children("plots", proj["id"])), "image/svg+xml")
             if p[2] == "boundary.kml":
                 kml = geofiles.to_kml(proj["name"], store.children("plots", proj["id"]))
                 return S(200, kml, "application/vnd.google-earth.kml+xml", re.sub(r"\W+", "-", proj["name"]).strip("-") + ".kml")
@@ -526,10 +593,28 @@ class Handler(SimpleHTTPRequestHandler):
                 if m == "DELETE" and len(p) == 4:
                     store.delete("credit_events", p[3])
                     return S(200, {"ok": True})
+        if len(p) == 2 and p[0] == "attachments":
+            a = store.get("attachments", p[1])
+            if not a:
+                return S(404, {"error": "Image not found."})
+            head, data = a["data"].split(",", 1)
+            return S(200, base64.b64decode(data), head[5:].split(";")[0])
         if len(p) >= 2 and p[0] == "plots":
             plot = store.get("plots", p[1])
             if not plot:
                 return S(404, {"error": "Plot not found."})
+            if p[2:3] == ["log"]:     # site data typed in at a desk, kept with the field walks
+                if m == "POST" and len(p) == 3:
+                    proj = store.get("projects", plot["project_id"])
+                    entry = field.clean_log(self._body())
+                    store.update("projects", proj["id"], log_fields=field.merge_fields(proj.get("log_fields"), entry.pop("new_fields")))
+                    store.put("field_visits", dict(entry, plot_id=plot["id"]), parent=plot["id"])
+                    return S(201, {"ok": True})
+                if m == "DELETE" and len(p) == 4:
+                    v = store.get("field_visits", p[3])
+                    if v and v.get("plot_id") == plot["id"]:
+                        store.delete("field_visits", v["id"])
+                    return S(200, {"ok": True})
             if len(p) == 2:
                 if m == "PATCH":
                     b = self._body()
@@ -542,9 +627,9 @@ class Handler(SimpleHTTPRequestHandler):
                     if "name" in allowed:
                         allowed["name"] = (allowed["name"] or "").strip() or plot["name"]
                     was, now = plot.get("purpose"), allowed.get("purpose", plot.get("purpose"))
-                    if now == "permit":
+                    if now in carbon.EXCLUDED_PURPOSES:
                         allowed["in_carbon_area"] = False
-                    elif was != now and (was == "permit" or now == "carbon"):
+                    elif was != now and (was in carbon.EXCLUDED_PURPOSES or now == "carbon"):
                         allowed.setdefault("in_carbon_area", True)
                     if allowed.get("polygon") == plot["polygon"]:
                         del allowed["polygon"]

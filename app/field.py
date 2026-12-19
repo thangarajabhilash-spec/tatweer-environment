@@ -73,8 +73,47 @@ def clean(b):
     if not isinstance(photos, list) or len(photos) > MAX_PHOTOS or any(
             not isinstance(p, str) or len(p) > MAX_PHOTO or not PHOTO.fullmatch(p) for p in photos):
         raise ValueError(f"Attach up to {MAX_PHOTOS} photos, each under {MAX_PHOTO // 1000} KB.")
+    values, new_fields = _values(b)
     return dict(id=b["id"], walked_at=at.isoformat(timespec="seconds"), date=date, walker=str(b.get("walker") or "").strip()[:80],
-                answers=answers, water=water, counted=counted, alive=alive, location=loc, photos=photos)
+                answers=answers, water=water, counted=counted, alive=alive, location=loc, photos=photos, values=values, new_fields=new_fields)
+
+
+def _values(b):
+    """Measurements the project defines itself (name -> value), and any field first named on this walk."""
+    raw = b.get("values") or {}
+    if not isinstance(raw, dict) or len(raw) > 40:
+        raise ValueError("Up to 40 measurements a walk.")
+    values = {str(k).strip()[:60]: str(v).strip()[:200] for k, v in raw.items() if str(k).strip() and str(v).strip()}
+    new = [dict(name=str(f.get("name") or "").strip()[:60], unit=str(f.get("unit") or "").strip()[:20])
+           for f in (b.get("new_fields") or []) if isinstance(f, dict) and str(f.get("name") or "").strip()]
+    return values, new
+
+
+def clean_log(b):
+    """Site data typed in at a desk: a date, measurements and a note, no checks needed."""
+    try:
+        date = dt.date.fromisoformat(str(b.get("date")))
+    except ValueError:
+        raise ValueError("Give the date the data was collected.")
+    if date > dt.date.today():
+        raise ValueError("The date cannot be in the future.")
+    values, new = _values(b)
+    if not values:
+        raise ValueError("Enter at least one value.")
+    return dict(walked_at=dt.datetime.combine(date, dt.time(12)).isoformat(), date=date.isoformat(), walker=str(b.get("walker") or "").strip()[:80],
+                answers={}, water=None, counted=None, alive=None, location=None, photos=[], values=values, note=str(b.get("note") or "").strip()[:500],
+                new_fields=new, source="desk")
+
+
+def merge_fields(fields, new):
+    """Add newly named measurements to the project's list, once each (by name, case ignored)."""
+    out = list(fields or [])
+    have = {f["name"].lower() for f in out}
+    for f in new:
+        if f["name"].lower() not in have:
+            out.append(f)
+            have.add(f["name"].lower())
+    return out
 
 
 def apply(checklist, visit):

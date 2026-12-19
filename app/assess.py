@@ -374,9 +374,136 @@ def _landcover(cat, tr, n, bounds, crs):
     return mang, land
 
 
-def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: float = WET_THRESHOLD, log=print,
-           progress=lambda **k: None, species=species_list.DEFAULT):
+# --- Ten-year vegetation history (Landsat) --------------------------------------------------------------
+# VM0033 v2.1 excludes areas where native ecosystems were cleared within 10 years before the project start, and the
+# v3.0 draft wants 10+ years of evidence of how the site came to be bare. The flooding analysis above only looks back
+# two years, so this reads Landsat Collection 2 Level-2 (30 m, Landsat 5/7/8/9, free on Planetary Computer) over the
+# plot for the ten years before planting. Screening evidence only: a VVB will expect the imagery itself and a land-cover
+# map, and Landsat 7 after 2003 has striping gaps that are masked, not filled.
+HISTORY_YEARS = 10
+HISTORY_SCENES = 4          # clearest scenes per calendar year, in different months
+HISTORY_CLOUD = 30          # scene-level cloud %; each scene must then be at least half clear over the plot
+VEG_NDVI = 0.3              # a 30 m Landsat pixel at or above this NDVI is counted as vegetated (dwarf Gulf mangroves
+                            # read about 0.3-0.5; bare and wet flats stay below 0.15). Our threshold, not a standard.
+VEG_LOSS_PTS = 10           # a drop of this many percentage points of vegetated plot area, sustained, is reported as loss
+HISTORY_BUDGET_S = 60       # give up (history marked unavailable) rather than hold the assessment up for longer
+LANDSAT_MASK = (1 << 0) | (1 << 1) | (1 << 3) | (1 << 4)   # QA_PIXEL: fill, dilated cloud, cloud, cloud shadow
+
+
+def _landsat_scene(it, polygon_lonlat):
+    """Share of the plot's clear pixels that are vegetated, and their median NDVI. None if the plot is mostly hidden."""
+    geom = {"type": "Polygon", "coordinates": [polygon_lonlat]}
+    with rasterio.open(it.assets["qa_pixel"].href) as s:
+        g = transform_geom("EPSG:4326", s.crs, geom)
+        xs, ys = [p[0] for p in g["coordinates"][0]], [p[1] for p in g["coordinates"][0]]
+        pad = 60
+        w = from_bounds(min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad, s.transform)
+        w = w.round_offsets().round_lengths().intersection(Window(0, 0, s.width, s.height))
+        if w.width < 1 or w.height < 1:
+            return None
+        qa = s.read(1, window=w)
+        tr = s.window_transform(w)
+    inside = rasterize([(g, 1)], out_shape=qa.shape, transform=tr, fill=0, all_touched=True).astype(bool)
+    if not inside.any():
+        return None
+    bands = []
+    for name in ("red", "nir08"):
+        with rasterio.open(it.assets[name].href) as s:
+            bands.append(s.read(1, window=w).astype("f4"))
+    red, nir = bands
+    ok = inside & ((qa & LANDSAT_MASK) == 0) & (red > 0) & (nir > 0)
+    if ok.sum() < max(1, 0.5 * inside.sum()):
+        return None
+    red, nir = red * 0.0000275 - 0.2, nir * 0.0000275 - 0.2     # Collection 2 surface reflectance scaling
+    nd = (nir - red) / np.maximum(nir + red, 1e-6)
+    v = nd[ok]
+    return dict(date=it.datetime.date().isoformat(), platform=it.properties.get("platform"),
+                ndvi=round(float(np.median(v)), 3), veg_pct=round(float((v >= VEG_NDVI).mean() * 100), 1))
+
+
+def vegetation_history(polygon_lonlat, planted: str, years: int = HISTORY_YEARS, budget_s: float = HISTORY_BUDGET_S, cat=None):
+    """Yearly Landsat NDVI on the plot for the `years` before planting (or before today, for a planned planting), and a
+    verdict: "no_clearing", "vegetation_lost" (with the year) or "not_enough_data". Never raises."""
     t0 = time.time()
+    out = dict(source="Landsat Collection 2 Level-2 surface reflectance (USGS), via Microsoft Planetary Computer",
+               veg_ndvi=VEG_NDVI, years=[], verdict="unavailable", lost_year=None)
+    try:
+        end_d = min(dt.date.fromisoformat(planted), dt.date.today())
+        start_d = (end_d - dt.timedelta(days=1) if end_d.month == 2 and end_d.day == 29 else end_d).replace(year=end_d.year - years)
+        out.update(start=start_d.isoformat(), end=end_d.isoformat())
+        lons, lats = [p[0] for p in polygon_lonlat], [p[1] for p in polygon_lonlat]
+        cx, cy = (min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2
+        cat = cat or _catalog()
+        items = list(cat.search(collections=["landsat-c2-l2"], bbox=[cx - 0.001, cy - 0.001, cx + 0.001, cy + 0.001],
+                                datetime=f"{start_d.isoformat()}/{end_d.isoformat()}",
+                                query={"eo:cloud_cover": {"lt": HISTORY_CLOUD}}).items())
+        pick = []
+        by_year = {}
+        for it in sorted(items, key=lambda i: i.properties.get("eo:cloud_cover", 100)):
+            y, m = it.datetime.year, it.datetime.month
+            got = by_year.setdefault(y, {})
+            if len(got) < HISTORY_SCENES and m not in got:
+                got[m] = it
+                pick.append(it)
+
+        def one(it):
+            if time.time() - t0 > budget_s:
+                return None
+            for _ in range(2):
+                try:
+                    return _landsat_scene(it, polygon_lonlat)
+                except Exception:
+                    pass
+            return None
+        with ThreadPoolExecutor(8) as ex:
+            scenes = [s for s in ex.map(one, pick) if s]
+        if time.time() - t0 > budget_s:
+            out.update(verdict="unavailable", reason=f"Took longer than {budget_s:g} s; run again later.")
+            return out
+        rows = []
+        for y in range(start_d.year, end_d.year + 1):
+            ss = [s for s in scenes if s["date"][:4] == str(y)]
+            if ss:
+                rows.append(dict(year=y, scenes=len(ss), ndvi_max=max(s["ndvi"] for s in ss),
+                                 ndvi_median=float(np.median([s["ndvi"] for s in ss])),
+                                 veg_pct=float(np.median([s["veg_pct"] for s in ss]))))
+            else:
+                rows.append(dict(year=y, scenes=0, ndvi_max=None, ndvi_median=None, veg_pct=None))
+        for r in rows:
+            for k in ("ndvi_median", "veg_pct"):
+                if r[k] is not None:
+                    r[k] = round(r[k], 3 if k == "ndvi_median" else 1)
+        out["years"] = rows
+        out["scenes_used"] = len(scenes)
+        seen = [r for r in rows if r["scenes"]]
+        # Loss: a year with vegetation followed by every later year at least VEG_LOSS_PTS lower
+        lost = None
+        for i, r in enumerate(seen):
+            later = seen[i + 1:]
+            if r["veg_pct"] >= VEG_LOSS_PTS and later and all(x["veg_pct"] <= r["veg_pct"] - VEG_LOSS_PTS for x in later[:2]) \
+                    and max(x["veg_pct"] for x in later) < r["veg_pct"] - VEG_LOSS_PTS / 2:
+                lost = next(x["year"] for x in later)
+                break
+        if lost:
+            out.update(verdict="vegetation_lost", lost_year=lost)
+        elif len(seen) >= max(3, years * 7 // 10):
+            out["verdict"] = "no_clearing"
+        else:
+            out.update(verdict="not_enough_data", reason=f"Clear imagery in only {len(seen)} of {len(rows)} years.")
+    except Exception as e:
+        out.update(verdict="unavailable", reason=f"{type(e).__name__}: {e}"[:300])
+    out["seconds"] = round(time.time() - t0, 1)
+    return out
+
+
+def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: float = WET_THRESHOLD, log=print,
+           progress=lambda **k: None, species=species_list.DEFAULT, history: bool = True):
+    t0 = time.time()
+    hist_box = {}
+    hist_thread = None
+    if history:
+        hist_thread = threading.Thread(target=lambda: hist_box.update(h=vegetation_history(polygon_lonlat, planted)), daemon=True)
+        hist_thread.start()   # runs alongside the Sentinel-2 reads; joined at the end
     planted_d = dt.date.fromisoformat(planted)
     today = dt.date.today()
     future = planted_d > today
@@ -608,5 +735,8 @@ def assess(polygon_lonlat, planted: str, pre_months: int = 24, wet_threshold: fl
 
     img, img_bounds = _png_overlay(F, plot, M, tr, crs, n)
     result["overlay"] = dict(url=img, bounds=img_bounds)
+    if hist_thread is not None:
+        hist_thread.join(max(5.0, HISTORY_BUDGET_S - (time.time() - t0)))
+        result["history"] = hist_box.get("h") or dict(verdict="unavailable", years=[], reason="Did not finish in time.")
     result["seconds"] = round(time.time() - t0)
     return result

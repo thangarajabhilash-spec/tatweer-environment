@@ -24,9 +24,25 @@ MIN_BUFFER = 12                  # %, AFOLU Non-Permanence Risk Tool v4.2 minimu
 _STATE = contextvars.ContextVar("doc_state", default=None)
 
 
-def TC(what):
+# Fields that mean the same thing in several documents. A value typed in one fills the others, with a link back.
+SHARED = {"project-id": "Registry project ID", "proponent": "Proponent organisation", "proponent-contact": "Proponent contact person",
+          "proponent-email": "Proponent email", "start-date": "Project start date", "registry-account": "Registry account number",
+          "landholder": "Landholder or land authority", "vintages": "Vintages"}
+
+
+def _shared(share):
+    st = _STATE.get()
+    try:
+        v = json.loads(((st["all"].get("_shared") or {}).get(share)) or "null")
+        return v if isinstance(v, dict) and v.get("v") else None
+    except ValueError:
+        return None
+
+
+def TC(what, share=None):
     """A gap the proponent fills in on the document's screen. Each gets a stable key from its wording (plus a count
-    when the same wording repeats), so a value typed once stays in place when the draft is regenerated."""
+    when the same wording repeats), so a value typed once stays in place when the draft is regenerated. With share,
+    the value is common to several documents: one typed in another document fills this one, with a link to it."""
     st = _STATE.get()
     if st is None:
         return f"[To complete: {what}]"
@@ -34,12 +50,36 @@ def TC(what):
     st["seen"][base] = st["seen"].get(base, 0) + 1
     key = base if st["seen"][base] == 1 else f"{base}-{st['seen'][base]}"
     st["total"] += 1
-    val = (st["inputs"].get(key) or "").replace("\n", " ").replace("|", "/").strip()
+    val = _clean(st["inputs"].get(key) or "")
+    got = None if val or not share else _shared(share)
+    if got:
+        val = _clean(got["v"])
     if not val:
         st["open"] += 1
     if st["mode"] == "ui":      # tokens the document screen turns into fields
-        return f"⟦f:{key}:{val}⟧" if val else f"⟦g:{key}:{what}⟧"
+        sh = share or ""
+        if got and got.get("doc") != st["doc"]:
+            return f"⟦h:{key}:{sh}:{got.get('doc') or ''}:{_q(val)}⟧"
+        return f"⟦f:{key}:{sh}:{_q(val)}⟧" if val else f"⟦g:{key}:{sh}:{_q(what)}⟧"
     return val or f"[To complete: {what}]"
+
+
+def IMG(key, caption, kind="photo"):
+    """Images the document should carry: photos to upload, or for a map either an upload or the map drawn from the site data."""
+    st = _STATE.get()
+    if st is None:
+        return ""
+    try:
+        items = json.loads(st["inputs"].get("img-" + key) or "[]")
+    except ValueError:
+        items = []
+    if st["mode"] == "ui":
+        return f"⟦img:{key}:{kind}:{_q(caption)}⟧"
+    out = []
+    for i, x in enumerate(items):
+        src = f"/api/projects/{st['pid']}/map.svg" if x.get("site") else f"/api/attachments/{x.get('id')}"
+        out.append(f"![{_clean(x.get('caption') or caption)}]({src})")
+    return "\n\n".join(out)
 
 
 def _q(x):
@@ -98,7 +138,7 @@ def _ctx(project, plots, est):
     """Everything the drafts share, worked out once."""
     f = carbon.merged(project.get("answers") or {}, plots)
     g = lambda q, k: (lambda v: None if v in (None, "", carbon.DK) else v)(f.get(q, {}).get(k))
-    use = [p for p in plots if p.get("in_carbon_area", True) and p.get("purpose") != "permit"]
+    use = [p for p in plots if carbon.counts(p)]
     dates = sorted(p["planting_date"] for p in use if p.get("planting_date"))
     contacts = project.get("contacts") or []
     who = lambda role: [c for c in contacts if c.get("role") == role]
@@ -113,10 +153,12 @@ def _ctx(project, plots, est):
 
 
 def _table(head, rows, add=None):
-    """A Markdown table. With add, the proponent can add their own rows on the document's screen."""
+    """A Markdown table. The proponent can add their own rows to any table on the document's screen."""
     out = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
     st = _STATE.get()
+    if st is not None and not add:
+        add = "t-" + _key("-".join(head)[:40])
     if add and st is not None:
         try:
             extra = [r for r in json.loads(st["inputs"].get("rows-" + add) or "[]") if any(str(c).strip() for c in r)]
@@ -174,11 +216,11 @@ def pd(project, plots, est, price=None):
          "Every quantity is an ex-ante estimate and must be confirmed by field measurement and an accredited VVB._", ""]
     L += _table(["Item", "Value"], [
         ["Project title", project["name"]],
-        ["Project ID", TC("assigned by Verra at pipeline listing")],
-        ["Crediting period", f"{c['start'] or TC('start date')} to {_add_years(c['start'], c['years']) if c['start'] else TC('end date')} ({c['years']} years)"],
+        ["Project ID", TC("assigned by Verra at pipeline listing", "project-id")],
+        ["Crediting period", f"{c['start'] or TC('start date', 'start-date')} to {_add_years(c['start'], c['years']) if c['start'] else TC('end date')} ({c['years']} years)"],
         ["Original date of issue", c["today"]], ["Most recent date of issue", c["today"]], ["Version", E("version", "0.1 (draft)")],
         ["VCS Standard version", E("vcs-version", "4.7 (v5.0A template, for projects starting before 1 Jul 2027)")],
-        ["Prepared by", c["proponent"] or TC("proponent organisation")]])
+        ["Prepared by", c["proponent"] or TC("proponent organisation", "proponent")]])
     L += ["", "## 1 Project details", "", "### 1.1 Summary description of the project", ""]
     L += [E("summary", f"The project restores mangroves on {c['area']:.2f} ha of tidal land in {project.get('region') or 'the UAE'}, in {len(use)} "
           f"plot{'s' if len(use) != 1 else ''}, planting {_species_text(c['kinds'])}. "
@@ -205,8 +247,8 @@ def pd(project, plots, est, price=None):
     L += ["", "### 1.7 Ownership", "", f"Land or seabed: {g(2, 'tenure') or TC('who holds the land')}. Carbon rights in writing: {g(2, 'rights') or TC('status of the carbon rights agreement')}.",
           "Evidence of the right to operate and the right to the reductions and removals is attached as " + TC("agreement reference") + "."]
     L += ["", "### 1.8 Project start date and initial crediting period start date", "",
-          f"Project start date: {c['start'] or TC('first planting date')}, the first planting in the project area. The crediting period starts on the same date."]
-    L += ["", "### 1.9 Project crediting period", "", f"{c['years']} years, from {c['start'] or TC('start')}. VCS allows 20 to 100 years for WRC projects; "
+          f"Project start date: {c['start'] or TC('first planting date', 'start-date')}, the first planting in the project area. The crediting period starts on the same date."]
+    L += ["", "### 1.9 Project crediting period", "", f"{c['years']} years, from {c['start'] or TC('start', 'start-date')}. VCS allows 20 to 100 years for WRC projects; "
           "project longevity must be at least the crediting period" + (f" and is {c['longevity']} years." if g(20, "longevity") else ". " + TC("project longevity")) + " Change the period on the Derisk tab."]
     avg = (est["tco2e"] or 0) / max(est.get("years") or 1, 1)
     L += ["", "### 1.10 Project scale", "", E("scale", f"Average about {avg:,.0f} tCO2e a year, below 300,000 tCO2e a year: a project, not a large project.")]
@@ -218,12 +260,16 @@ def pd(project, plots, est, price=None):
         L.append(f"- **{p['name']}** ({area_ha(p['polygon']):.2f} ha): {_flood(a)}"
                  + (f"; {a['plot_mangrove_pct']:g}% already mangrove (ESA WorldCover 2021)" if a.get("plot_mangrove_pct") is not None else "")
                  + (f"; green cover before planting {gb:.0f}%" if gb is not None else "") + ".")
+    hist = [x for x in (carbon.history_line(p["name"], (p.get("assessment") or {}).get("history")) for p in use) if x]
+    L += ["", "**Ten-year vegetation history (Landsat).** " + (" ".join(hist) if hist else TC("evidence of the site's condition over the 10 years before the start, e.g. run the site check again for the Landsat history"))]
+    L += ["", IMG("before", "Photos of the site before planting")]
     L += ["", f"Why the ground is bare: {g(8, 'origin') or TC('natural, dredging, reclamation, causeway or clearing, with evidence')}."]
     L += ["", "### 1.13 Description of the project activity", "",
           f"Species: {_species_text(c['kinds'])}. Planting material: {g(12, 'source') or TC('nursery saplings or propagules')}. "
           f"Planting phases: {g(12, 'phases') or TC('number of phases')}. Earthworks: {g(13, 'works') or TC('none, channels, berm removal or sediment')}."]
     L += ["", "### 1.14 Project location", ""] + _table(["Plot", "Area (ha)", "Centroid (lat, lon)", "Planting date"],
         [[p["name"], f"{area_ha(p['polygon']):.2f}", "{:.5f}, {:.5f}".format(*reversed(centroid(p["polygon"]))), p.get("planting_date") or "–"] for p in use])
+    L += ["", IMG("location-map", "Map of the project area", "map")]
     L += ["", E("boundary", "The boundary is in the geolocation (KML) file exported from Tidewise.")]
     L += ["", "### 1.15 Compliance with laws and other regulatory frameworks", "",
           E("laws", "Relevant UAE law includes Federal Law No. 24 of 1999 on the protection and development of the environment, and in Abu Dhabi the permits of the Environment Agency – Abu Dhabi (EAD).") + " "
@@ -264,18 +310,26 @@ def pd(project, plots, est, price=None):
             ("Litter and dead wood", "No", "Optional for WRC; conservative"), ("Wood products", "No", "No harvest")]])
     L += ["", "**GHG sources**", ""] + _table(["Scenario", "Source", "Gas", "Included", "Justification"], [
         ["Baseline", "Microbial", "CH4, N2O", E("src-b", "No"), E("src-b-why", "Conservatively excluded (VM0033 Table 2)")],
-        ["Project", "Microbial", "CH4", "Yes", f"Default {CH4_DEFAULT} t CH4/ha/yr for salinity ≥ 20 ppt. " + TC("measure salinity on site")],
+        ["Project", "Microbial", "CH4", "Yes", f"Default {CH4_DEFAULT} t CH4/ha/yr for salinity ≥ 20 ppt. " + (carbon.salinity_check(project.get("answers") or {}, plots).get("flag") or "Salinity confirmed at or above 20 ppt.")],
         ["Project", "Microbial", "N2O", "Yes", E("src-n2o", f"Default {N2O_DEFAULT} t N2O/ha/yr for salinity > 18 ppt")],
         ["Project", "Fossil fuel", "CO2", "Yes" if g(13, "works") not in (None, "None") else "No",
          E("src-fuel", "Machinery moves soil" if g(13, "works") not in (None, "None") else "Planting without soil movement")]], add="sources")
     L += ["", "**Stratification.** " + E("strata", "Strata follow tidal flooding measured by Tidewise from Sentinel-2.") + " " + TC("ground-truth strata and add salinity strata"), ""]
-    L += _table(["Stratum (plot)", "Area (ha)", "Flooding"], [[p["name"], f"{area_ha(p['polygon']):.2f}", _flood(p.get("assessment"))] for p in use])
+    L += _table(["Stratum", "Plots", "Area (ha)", "Flooding", "Cover before planting"],
+                [[s["name"], ", ".join(s["plots"]), f"{s['area_ha']:.2f}", FLOOD_LABEL.get(s["flooding"], s["flooding"] or "not assessed"), f"{s['cover']} ({s['cover_basis']})"] for s in carbon.strata(use)], add="strata")
+    L += ["", E("strata-note", carbon.STRATA_NOTE)]
     L += ["", "**Sea-level rise.** " + E("slr", {"Open land": "Open land behind the site leaves room to move inland.", "Road or seawall": "A road or seawall behind the site blocks inland migration.",
                                          "Buildings": "Buildings behind the site leave no room to move."}.get(g(23, "landward"), TC("what is behind the site")))
           + f" Sediment accretion data: {g(23, 'accretion') or TC('measured or published')}. " + TC("regional relative sea-level rise to t = 100 (VMD0019)")]
     L += ["", "### 3.4 Baseline scenario", "", E("baseline", f"Without the project the area stays {('bare tidal flat' if (g(8, 'origin') or '').startswith('Naturally') else 'unvegetated or degraded tidal land')}.") + " "
           + (c["pre"].get(17) or TC("evidence on natural recruitment")) + " Mangroves cannot establish without planting "
           + ("or earthworks " if g(13, "works") not in (None, "None") else "") + "because " + TC("the barrier to natural regeneration, e.g. no propagule supply")]
+    cc = carbon.control_comparison(plots)
+    if cc:
+        L += ["", "**Control plots (baseline evidence).** " + cc["note"], ""] + _table(["Control plot", "Area (ha)", "Green cover before", "Green cover now", "Change (points)", "Project change (points)"],
+            [[x["name"], f"{x['area_ha']:.2f}", _pct(x.get("green_before_pct")), _pct(x.get("green_now_pct")), _pct(x.get("change_pts"), ""), _pct(x.get("project_change_pts"), "")] for x in cc["controls"]])
+    else:
+        L += ["", E("no-controls", "No control plots yet. VM0033 v3.0 bases the baseline and additionality on satellite control plots: draw nearby unrestored areas with the purpose Control plot to start building that evidence.")]
     L += ["", "### 3.5 Additionality", "", "**Regulatory surplus.** " + (f"Required by law, permit or contract: {g(15, 'required')}." if g(15, "required") else TC("is the planting required by law?"))
           + " " + E("surplus", "The UAE is a high-income country, so any mandate counts against surplus."), "",
           "**Activity method (VMD0052).** " + TC("confirm the activity is on the positive list"), "",
@@ -289,6 +343,9 @@ def pd(project, plots, est, price=None):
     n2o = N2O_DEFAULT * GWP_N2O * c["area"]
     L += ["", "### 4.2 Project emissions", "", f"Methane: {CH4_DEFAULT} × {GWP_CH4} × {c['area']:.2f} ha = {ch4:.2f} tCO2e a year. "
           f"Nitrous oxide: {N2O_DEFAULT} × {GWP_N2O} × {c['area']:.2f} ha = {n2o:.2f} tCO2e a year. GWPs are IPCC AR5; " + TC("confirm the GWP set required")]
+    L += ["", "**Allochthonous carbon (VM0033 v2.1 §8.1.4.2.7).** " + (f"{est['alloch_pct']:g}% of soil carbon deducted as carbon washed in from elsewhere: {est.get('alloch_tco2e') or 0:,.0f} tCO2e." if est.get("alloch_set")
+          else (est.get("alloch_note") or "No share entered, so nothing is deducted yet.") + " " + TC("allochthonous carbon share, with its source (published value or field cores)"))]
+    L += ["", "**Tree carbon method.** " + (est.get("method_note") or "")]
     L += ["", "### 4.3 Leakage emissions", "", E("leakage", "None, where the applicability conditions on displaced land use are met (VM0033 §8.4).")]
     L += ["", "### 4.4 Other relevant quantification", "", E("buffer", f"Buffer: {MIN_BUFFER}% assumed, the minimum overall rating of the AFOLU Non-Permanence Risk Tool v4.2. "
           "The Non-Permanence Risk Report sets the real figure. For comparison, Vanga Blue Forest (Kenya) holds back 20% for risk and 5% for leakage.") + " " + TC("Long-Term Average for removals")]
@@ -334,6 +391,14 @@ def pd(project, plots, est, price=None):
     return "\n".join(L)
 
 
+FLOOD_LABEL = {"in_band": "Within the natural range", "low_edge": "Wetter edge", "high_edge": "Drier edge", "too_wet": "Wetter than natural stands",
+               "too_dry": "Drier than natural stands", "no_reference": "No natural stand to compare"}
+
+
+def _pct(v, unit="%"):
+    return "–" if v is None else f"{v:g}{unit}"
+
+
 def _missing(c):
     out = []
     for q in carbon.QUESTIONS:
@@ -345,7 +410,7 @@ def _missing(c):
 
 def _people(people, fallback=None):
     if not people:
-        return _table(["Organisation", "Role", "Contact", "Email"], [[fallback or TC("organisation"), "Project proponent", TC("contact person"), TC("email")]])
+        return _table(["Organisation", "Role", "Contact", "Email"], [[fallback or TC("organisation", "proponent"), "Project proponent", TC("contact person", "proponent-contact"), TC("email", "proponent-email")]])
     return _table(["Organisation", "Role", "Contact", "Email"],
                   [[x.get("org") or "–", next((r["name"] for r in workflow.PERSONAS if r["key"] == x.get("role")), x.get("role")), x.get("name") or "–", x.get("email") or "–"] for x in people])
 
@@ -370,7 +435,7 @@ def nprt(project, plots, est, price=None):
     if s["fails"]:
         L += ["**Would fail as things stand:**", ""] + [f"- {x}" for x in s["fails"]] + [""]
     L += ["## 1 Internal risk", ""] + _table(["Factor", "Evidence from the project", "Score"], [
-        ["Project management", E("mgmt", f"Proponent: {c['proponent'] or TC('organisation')}. Mubarraz Island planting since the 1990s shows survival can be low (about 26%)."), TC("Table 1")],
+        ["Project management", E("mgmt", f"Proponent: {c['proponent'] or TC('organisation', 'proponent')}. Mubarraz Island planting since the 1990s shows survival can be low (about 26%)."), TC("Table 1")],
         ["Financial viability", f"Carbon revenue must cover {g(16, 'share') if g(16, 'share') is not None else TC('share')}% of cost. " + TC("months of funding secured"), TC("Table 2")],
         ["Opportunity cost", E("opp", f"Use displaced: {g(10, 'use') or TC('use')}. Coastal land in the UAE has high development value."), TC("Table 3")],
         ["Project longevity", f"{s['longevity']} years" + (" (fails: under 30)" if s["longevity"] < 30 else ""), TC("Table 4")]])
@@ -384,6 +449,14 @@ def nprt(project, plots, est, price=None):
         ["What is behind the site", g(23, "landward") or TC("open land, road or seawall, buildings")],
         ["Adaptation score (Table 14)", f"{s['adapt'][0]}: {s['adapt'][1]}" if s["adapt"] else TC("adaptation measures")],
         ["Significance × impact (Table 13)", TC("expected carbon-stock loss band under projected sea-level rise")]])
+    nr = carbon.natural_risk(project.get("answers") or {}, plots)
+    L += ["", "**Natural risk score (Tables 10, 11, 13 and 14):** " + (f"{nr['score']:g}" if nr.get("score") is not None else "not complete")
+          + (". **Fails: natural risk above 35 or a hazard that fails.**" if nr.get("fails") else "."), ""]
+    L += _table(["Factor", "Value", "Source"], [[x["factor"], str(x["value"]), x["source"]] for x in nr.get("parts") or []])
+    if nr.get("missing"):
+        L += ["", "Still needed, in the eligibility questionnaire:", ""] + [f"- {x}" for x in nr["missing"]]
+    if nr.get("note"):
+        L += ["", nr["note"]]
     L += ["", "## 4 Overall rating", "", E("overall", f"Sum of internal, external and natural risk, rounded up, with a minimum of {MIN_BUFFER}%. "
           "The project fails if the total is over 60, internal over 35, external over 20 or natural over 35."), "",
           E("assumed", f"Until scored, Tidewise assumes {MIN_BUFFER}% in the PD draft."), ""]
@@ -414,6 +487,7 @@ def consult(project, plots, est, price=None):
           "## 3 Invitations", "", E("invite", "Invite at least 30 days before the meeting (Gold Standard requirement). Record how each group was invited."), ""]
     L += _table(["Stakeholder", "Invited on", "Method", "Evidence"], [[V(f"s-{x[0]}", x[0]), TC("date"), V(f"s-{x[0]}-how", x[2]), TC("letter, email or notice")] for x in groups], add="invitations")
     L += ["", "## 4 Consultation record", ""] + _table(["Date", "Process", "Outcome", "Stakeholder input", "Change made"], [[TC("date"), TC("meeting"), TC("summary"), TC("comments"), TC("design change")]], add="record")
+    L += ["", IMG("consultation", "Photos or scans of consultation meetings, notices and sign-in sheets")]
     L += ["", "## 5 Free, prior and informed consent", "", E("fpic", "Applies where indigenous peoples or customary rights holders are affected.") + " " + TC("state whether it applies and how consent was obtained"),
           "", "## 6 Grievance redress", "", "- " + E("g-ways", "Ways to complain: phone, email, in person, anonymous."), "- " + E("g-times", "Acknowledge within 7 days, answer within 30 days."),
           "- " + E("g-log", "Log every grievance and its outcome; the VVB reviews the log."), "- " + TC("named contact for grievances"), "",
@@ -432,16 +506,16 @@ def listing(project, plots, est, price=None):
          f"Suggested: **{'under validation' if vvb and pd_ok else 'under development'}**" + ("" if vvb else " (no VVB added under People yet)") + ".", "",
          "## Checklist", ""]
     L += _table(["Item", "Status"], [
-        ["Verra Registry account and Project Hub access", TC("account number")],
+        ["Verra Registry account and Project Hub access", TC("account number", "registry-account")],
         ["Project Description draft", "Reviewed" if pd_ok else "Draft in Tidewise, not yet reviewed"],
         ["Geolocation file (KML)", "Ready to export from Tidewise" if plots else "Draw plots first"],
         ["Listing Representation (deed)", TC("sign on Project Hub")],
         ["Proof of VVB contracting (under validation only)", f"{vvb[0].get('org') or vvb[0].get('name')} added" if vvb else "Not yet"],
         ["Pipeline listing fee", E("fee", "USD 1,500, paid before Verra processes the request")]], add="checklist")
     L += ["", "## Project information for the listing", ""] + _table(["Field", "Value"], [
-        ["Project name", project["name"]], ["Proponent", c["proponent"] or TC("organisation")], ["Country", E("country", "United Arab Emirates")],
+        ["Project name", project["name"]], ["Proponent", c["proponent"] or TC("organisation", "proponent")], ["Country", E("country", "United Arab Emirates")],
         ["Methodology", E("meth", "VM0033 v2.1")], ["Sectoral scope", E("scope", "14 (AFOLU), WRC")], ["Area", f"{c['area']:.2f} ha"],
-        ["Start date", c["start"] or TC("date")], ["Estimated annual removals", f"{(est['tco2e'] or 0) / max(est.get('years') or 1, 1):,.0f} tCO2e (indicative)"]])
+        ["Start date", c["start"] or TC("date", "start-date")], ["Estimated annual removals", f"{(est['tco2e'] or 0) / max(est.get('years') or 1, 1):,.0f} tCO2e (indicative)"]])
     L += ["", E("issues", "Verra may raise issues; answer within 90 days or the request is made inactive. Under VCS v5.0 the listing deadline is 1 year after the crediting period starts."), ""]
     return "\n".join(L)
 
@@ -452,27 +526,39 @@ def rfp(project, plots, est, price=None):
          "To: " + E("to", "VVBs accredited by Verra for sectoral scope 14 (AFOLU), e.g. Aster Global, SCS Global Services, Earthood, EPIC Sustainability, RINA, Preferred by Nature."), "",
          "## The project", "", f"- Mangrove restoration, {c['area']:.2f} ha in {len(c['use'])} plots, {project.get('region') or 'UAE'}.",
          f"- Species: {_species_text(c['kinds'])}.", "- " + E("meth", "Methodology: VM0033 v2.1; VCS Standard v4.7 (PD on template v5.0A)."),
-         f"- Start date: {c['start'] or TC('date')}. Crediting period: {c['years']} years.",
+         f"- Start date: {c['start'] or TC('date', 'start-date')}. Crediting period: {c['years']} years.",
          f"- Indicative removals: about {(est['tco2e'] or 0):,.0f} tCO2e over {est.get('years')} years.", "",
          "## Scope of work", "", "1. " + E("w1", "Validation of the Project Description against VCS v4.7 and VM0033 v2.1, including the site visit."),
          "2. " + E("w2", "Validation of the non-permanence risk assessment."), "3. " + E("w3", "Optional: price for the first verification, done with validation or separately."), "",
          "## Please include", "", "- " + E("i1", "Confirmation of scope 14 accreditation and no conflict of interest."), "- " + E("i2", "Team, with mangrove or wetland experience and Arabic speakers if available."),
          "- " + E("i3", "Fixed price, travel to the site, and payment schedule."), "- " + E("i4", "Earliest start, site-visit window and time to the draft report."), "",
-         f"Reply by {TC('date, about 3 weeks out')} to {c['proponent'] or TC('proponent')}.", ""]
+         f"Reply by {TC('date, about 3 weeks out')} to {c['proponent'] or TC('proponent', 'proponent')}.", ""]
     return "\n".join(L)
 
 
 def rights(project, plots, est, price=None):
     c = _ctx(project, plots, est)
     L = [f"# Request for right of use and carbon rights: {project['name']}", "", f"_{c['today']}_", "",
-         f"To: {TC('landholder or land authority')}", "",
-         E("intro", f"{c['proponent'] or TC('Proponent')} plans to restore mangroves on the area below and to register it as a carbon project under the Verra Verified Carbon Standard."), "",
+         f"To: {TC('landholder or land authority', 'landholder')}", "",
+         E("intro", f"{c['proponent'] or TC('Proponent', 'proponent')} plans to restore mangroves on the area below and to register it as a carbon project under the Verra Verified Carbon Standard."), "",
          E("ask", "We request:"), "", "1. " + E("r1", "The right to use the area for mangrove planting and monitoring for the project's life "
          f"({c['longevity']} years), including access for audits."), "2. " + E("r2", "Written confirmation that the rights to the greenhouse gas removals belong to the proponent, or how they are shared."),
          "3. " + E("r3", "Confirmation that the area is not committed to development, dredging or another carbon or offset claim."), "", "## Area", ""]
     L += _table(["Plot", "Area (ha)", "Centroid (lat, lon)"], [[p["name"], f"{area_ha(p['polygon']):.2f}", "{:.5f}, {:.5f}".format(*reversed(centroid(p["polygon"])))] for p in c["use"]])
+    L += ["", IMG("area-map", "Map of the area requested", "map")]
     L += ["", E("kml", "A KML boundary file is attached."), "", E("why", "Verra requires evidence of the right to operate and of the right to the reductions and removals at validation and registration (VCS Standard)."), ""]
     return "\n".join(L)
+
+
+def _observations(plots):
+    """Measurements from field walks and desk entries on these plots, oldest first."""
+    import store            # read here so the drafts stay importable without a database
+    out = []
+    for p in plots:
+        for v in store.children("field_visits", p["id"]):
+            if v.get("values"):
+                out.append(dict(date=v["date"], plot=p["name"], values={k: _clean(x) for k, x in v["values"].items()}))
+    return sorted(out, key=lambda o: o["date"])
 
 
 def mr(project, plots, est, price=None):
@@ -486,10 +572,17 @@ def mr(project, plots, est, price=None):
             f"{(p.get('assessment') or {}).get('green_cover_pct'):.0f}%" if (p.get('assessment') or {}).get('green_cover_pct') is not None else "–",
             (p.get('assessment') or {}).get('green_cover_date') or "–"] for p in c["use"]])
     L += ["", E("green", "Green cover is from Sentinel-2 and is a screening measure, not crown cover.") + " " + TC("crown cover from field plots"), "",
+          "", IMG("mr-map", "Map of the monitored area", "map"), "", IMG("mr-photos", "Photos from the monitoring period"), "",
           "### 3.2 Deviations", "", TC("none, or describe"), "", "## 4 Data and parameters", "", "### 4.2 Monitored", ""]
     L += _table(["Parameter", "Value", "Method"], [["Stratum area", f"{c['area']:.2f} ha", E("mm-area", "Boundary file")], ["Survival", TC("%"), E("mm-surv", "Field count")],
                                                      ["Tree biomass", TC("t C/ha"), E("mm-tree", "Permanent plots, AR-Tool14")], ["Soil %C, bulk density", TC("values"), E("mm-soil", "Soil cores")],
                                                      ["Salinity", TC("ppt"), E("mm-sal", "Porewater")]], add="monitored")
+    obs = _observations(c["use"])
+    names = sorted({k for o in obs for k in o["values"]})
+    L += ["", "### 4.3 Field observations", "", "Recorded on site walks with the Tidewise field app or entered from field sheets." if obs else
+          "No measurements recorded yet. Add them on a plot's site data or in the field app."]
+    if obs:
+        L += [""] + _table(["Date", "Plot"] + names, [[o["date"], o["plot"]] + [o["values"].get(n, "–") for n in names] for o in obs])
     L += ["", "## 5 Quantification", "", TC("baseline, project, leakage and net removals for the period, by calendar year"), ""]
     return "\n".join(L)
 
@@ -501,8 +594,8 @@ def loa(project, plots, est, price=None):
          E("intro", "Elements follow the Verra Article 6 Letter of Authorization template. The UAE's procedure for issuing these letters is not published, so please confirm the process."), "",
          "## Mitigation activity", ""] + _table(["Item", "Value"], [
         ["Activity", E("activity", f"Mangrove restoration, {c['area']:.2f} ha")], ["Program and methodology", E("program", "Verra VCS, VM0033 v2.1")],
-        ["Registry project ID", TC("Verra ID")], ["Proponent", c["proponent"] or TC("organisation")],
-        ["Vintages requested", TC("years")], ["Quantity requested", f"up to {(est['tco2e'] or 0):,.0f} tCO2e (indicative)"],
+        ["Registry project ID", TC("Verra ID", "project-id")], ["Proponent", c["proponent"] or TC("organisation", "proponent")],
+        ["Vintages requested", TC("years", "vintages")], ["Quantity requested", f"up to {(est['tco2e'] or 0):,.0f} tCO2e (indicative)"],
         ["Authorised use", TC("NDC use by another country, CORSIA, or other international mitigation purposes")],
         ["Corresponding adjustment", E("ca", "Requested for the authorised units")]], add="loa")
     L += ["", E("host", "The UAE host Party form under Article 6.4 lists mangrove restoration and blue carbon among activities the UAE would consider approving."),
@@ -517,7 +610,8 @@ def build(key, project, plots, est, price=None, mode="export"):
     """The draft as Markdown. mode="ui" marks each gap as a token for the document screen. Returns (text, total, open)."""
     if key not in GENERATORS:
         raise ValueError("No draft for that document.")
-    st = dict(mode=mode, inputs=((project.get("doc_inputs") or {}).get(key) or {}), seen={}, total=0, open=0)
+    every = project.get("doc_inputs") or {}
+    st = dict(mode=mode, inputs=every.get(key) or {}, all=every, doc=key, pid=project.get("id"), seen={}, total=0, open=0)
     tok = _STATE.set(st)
     try:
         text = GENERATORS[key](project, plots, est, price)

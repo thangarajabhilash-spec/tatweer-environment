@@ -81,7 +81,7 @@ def s(key, name, name_ar, what, do=None, docs=(), to=None, by="proponent", durat
 STAGES = [
     dict(key="feasibility", name="Feasibility", name_ar="الجدوى", summary="Can this site earn credits at all?", summary_ar="هل يمكن لهذا الموقع أن يحقق أرصدة أصلاً؟", steps=[
         s("screen", "Screen the site", "فحص الموقع", "Satellite check of flooding against natural mangroves, and the site risks.", "Draw your plots and run the site check.", auto="screen", src=["ead"]),
-        s("method", "Choose the methodology", "اختيار المنهجية", "Pick the rules the project will follow. For mangroves, VM0033 v2.1; v3.0 is in revision.", "Choose it on the Document tab.", auto="method", src=["vm33"]),
+        s("method", "Choose the methodology", "اختيار المنهجية", "Pick the rules the project will follow. For mangroves, VM0033 v2.1; v3.0 is in revision.", "Choose it in the eligibility questionnaire, on the Documents tab.", auto="method", src=["vm33"]),
         s("eligible", "Answer the eligibility questions", "الإجابة عن أسئلة الأهلية", "Additionality, land rights, permanence and safeguards. Blocking answers are flagged at once.", auto="eligible"),
         s("rights", "Secure land and carbon rights", "تأمين حقوق الأرض والكربون", "You need written right to use the site and to its carbon. Most UAE coastal land is government land and mangroves are protected by law, so this is usually an agreement with the emirate.",
           "Send the rights request to the landholder.", docs=["rights"], to="landholder", exit="Written agreement covering the site and its carbon.", src=["std47"]),
@@ -154,6 +154,28 @@ for st in STAGES:
         x["stage"] = st["key"]
 
 
+def board(project):
+    """The project's own board: the standard stages and steps, plus stages and steps the user added, in the user's order.
+    project.board = {stages: [{key, name}], steps: [{key, stage, name, what, to}], order: [stage keys], step_order: {stage: [step keys]}}"""
+    cfg = project.get("board") or {}
+    stages = [dict(st, steps=list(st["steps"]), custom=False) for st in STAGES]
+    stages += [dict(key=x["key"], name=x.get("name") or "New stage", name_ar=x.get("name") or "", summary=x.get("summary") or "", summary_ar="", steps=[], custom=True)
+               for x in cfg.get("stages") or [] if x.get("key")]
+    by = {st["key"]: st for st in stages}
+    for x in cfg.get("steps") or []:
+        if x.get("key") and x.get("stage") in by:
+            by[x["stage"]]["steps"].append(dict(key=x["key"], name=x.get("name") or "New step", name_ar=x.get("name") or "", what=x.get("what") or "",
+                                                 what_ar="", do=None, docs=[], to=x.get("to"), by="proponent", duration=None, fee=None, exit=None, src=[], auto=None, custom=True))
+    rank = {k: i for i, k in enumerate(cfg.get("order") or [])}
+    first = {st["key"]: i for i, st in enumerate(stages)}       # unlisted stages keep their standard place, after the listed ones
+    stages.sort(key=lambda st: rank.get(st["key"], len(rank) + first[st["key"]]))
+    for st in stages:
+        so = {k: i for i, k in enumerate((cfg.get("step_order") or {}).get(st["key"]) or [])}
+        pos = {x["key"]: i for i, x in enumerate(st["steps"])}
+        st["steps"].sort(key=lambda x: so.get(x["key"], len(so) + pos[x["key"]]))
+    return stages
+
+
 def view(project, plots, events, missing, blockers):
     """Status of every step: the user's own setting wins; otherwise what the project data shows."""
     saved = project.get("workflow") or {}
@@ -161,10 +183,12 @@ def view(project, plots, events, missing, blockers):
     c = project.get("carbon") or {}
     done_events = {e.get("step") for e in events}
     reg = c.get("already_registered") is True
-    order = [x["key"] for st in STAGES for x in st["steps"]]
+    stages = board(project)
+    order = [x["key"] for st in stages for x in st["steps"]]
+    every = {x["key"]: x for st in stages for x in st["steps"]}
     out = {}
     for key in order:
-        x = STEPS[key]
+        x = every[key]
         a, why = None, None
         rule = x.get("auto") or ""
         if rule == "screen" and plots:
@@ -191,14 +215,15 @@ def view(project, plots, events, missing, blockers):
             a, why = "done", "recorded in the credit record"
         mine = saved.get(key)
         out[key] = dict(status=(mine or {}).get("status") or a or "todo", auto=None if mine else why, manual=bool(mine), date=(mine or {}).get("date"))
-    if reg:   # came in already registered: everything up to registration is behind it
-        for key in order[:order.index("registered") + 1]:
+    if reg:   # came in already registered: every standard step up to registration is behind it
+        std = [x["key"] for st in STAGES for x in st["steps"]]
+        for key in std[:std.index("registered") + 1]:
             if not out[key]["manual"]:
                 out[key].update(status="done", auto="project already registered")
-    # Current stage: the first with a step still open
-    idx = next((i for i, st in enumerate(STAGES) if any(out[x["key"]]["status"] not in ("done", "na") for x in st["steps"])), len(STAGES) - 1)
-    nxt = next((x for x in STAGES[idx]["steps"] if out[x["key"]]["status"] not in ("done", "na")), None)
-    return dict(steps=out, current=STAGES[idx]["key"], stage_index=idx,
+    # Current stage: the first, in the user's order, with a step still open
+    idx = next((i for i, st in enumerate(stages) if any(out[x["key"]]["status"] not in ("done", "na") for x in st["steps"])), len(stages) - 1)
+    nxt = next((x for x in stages[idx]["steps"] if out[x["key"]]["status"] not in ("done", "na")), None)
+    return dict(steps=out, current=stages[idx]["key"], stage_index=idx, board=stages,
                 next=dict(step=dict(key=nxt["key"], name=nxt["name"], name_ar=nxt["name_ar"], to=nxt["to"])) if nxt else None)
 
 

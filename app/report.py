@@ -118,6 +118,8 @@ def _action(a):
 def _why_excluded(p):
     if p.get("purpose") == "permit":
         return "planted under a permit or law, so unlikely to qualify"
+    if p.get("purpose") == "control":
+        return "a control plot, kept unplanted as baseline evidence"
     return None if p.get("in_carbon_area", True) else "left out of the carbon area"
 
 
