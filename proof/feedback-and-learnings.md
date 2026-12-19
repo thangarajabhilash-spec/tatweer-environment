@@ -80,3 +80,15 @@ This is the first tester close to how Tidewise might be sold: through advisers t
 - **Nearby markets.** UK Biodiversity Net Gain, and in India, afforestation linked to construction. They named AiDash as a company to study.
 
 They called it "just a starting phase" with "good advantage for the clients", and offered to bring future client needs to us. That is an offer of introductions, not a commitment.
+
+## What all five sessions changed: from a site check to a connected project tool
+
+Three testers, independently, put the gap somewhere other than the map:
+
+- **Tester 3** called the carbon sector "kind of opaque" and asked for a beginner's guide.
+- **Tester 4** said most environmental NGOs and people on the ground "don't know all of this" about the credit steps.
+- **Tester 5** said Gulf clients "have the money, but they don't have the actual tech or skill", and want someone to do the work for them.
+
+None of them asked for a better flooding verdict. They asked, in different words, for the procedure and the paperwork to be handled. So on 19 December Tidewise became a carbon project tool in three connected steps: **derisk** the site, **document** it on the registry's templates, and **run the workflow** to issued credits. Each step feeds the next, so a figure in a document points back to the satellite run or site walk it came from, and each workflow step points to the document it needs.
+
+**What this rests on:** three conversations, not a market study. None of the three is a carbon project developer. The next test is with someone who has taken a project through validation.

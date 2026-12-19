@@ -8,8 +8,8 @@
 | Paid or rewarded for this? | Not recorded |
 | Date and length | 18 Dec 2026, about 31 minutes |
 | Who controlled the app | **The tester**, sharing their own screen. They set the species and conditions, chose today as the planting date and ran the check |
-| Recording | Held by the team (Loom). Not linked until the tester agrees |
-| Agreed to share with judges | **To confirm** |
+| Recording | Held by the team (Loom). The tester agreed to the recording before it started. Not linked publicly, to keep their name and employer private |
+| Agreed to share with judges | Agreed to the session being recorded before it started. Their name and employer are withheld |
 
 Quotes come from an automatic transcript, with filler words removed and obvious errors fixed. The transcript picked up the tester's voice but very little of ours, so our answers are not quoted. A second team member joined late.
 
@@ -49,4 +49,12 @@ They offered to come back in a few months if a client needs a software solution,
 
 ## What we changed because of this
 
-Nothing yet.
+This session, with Testers 3 and 4, changed what Tidewise is. Their point was not about the map: the people who need carbon and restoration projects lack the procedural knowledge, not the money or the will. So Tidewise moved from a mangrove site check to an end-to-end carbon project tool, with the site check as its first step:
+
+| What they said | What we built |
+|---|---|
+| Gulf clients "have the money, but they don't have the actual tech or skill" and want someone to "do everything for us" | **Documents:** eight registry drafts on Verra's own templates, filled from the project's data, with only the gaps a person must fill marked. **Workflow:** every registry stage and step, with what it needs, who it goes to, fees and sources, linked to where it is done in the app |
+| The tool works "in one single direction" | The site check now feeds documents and workflow instead of ending at a verdict. Nine other UAE project types (solar, landfill gas, biochar and others) are researched and shown, ready to build next |
+| Rules vary "country to country" | Each workflow step names its source and the date it was checked. Stages, steps and roles can be changed to fit a registry or a country |
+
+Still open: sizing the market, 100-year flood zone maps, and UK Biodiversity Net Gain.

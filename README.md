@@ -1,109 +1,128 @@
 # Tidewise
 
-**Carbon offset project development, from first site check to issued credits. It starts with mangroves.**
+**Carbon offset projects, from first site check to issued credits, with every step connected. It starts with mangroves.**
 
-We are going to simplify developing carbon offset and restoration projects worldwide, in three steps:
+Developing a carbon or restoration project takes three kinds of work that are usually done apart: checking the site, writing the registry documents, and steering the project through a long procedure. Tidewise does all three in one place, **connected so that each step borrows the auditability of the others**:
 
-1. **Derisk.** Check the site before money is spent. For mangroves, Tidewise compares a plot's tidal flooding with nearby natural mangroves using free satellite images, says whether it is too wet, too dry or in range, scores the risks and estimates the carbon.
-2. **Document.** The data from the plots you upload is fetched into the project's documentation automatically. Answer the eligibility questions once, and Tidewise drafts the Project Description, non-permanence risk report, stakeholder engagement plan, listing request, auditor request for proposal, rights letter, monitoring report and Article 6 request. Each draft follows the official Verra template it names (the PD uses VCS template v5.0A). What Tidewise cannot know is marked [To complete].
-3. **Workflow.** Every stage of a carbon project, from feasibility to retired credits, is on one board: 12 stages and 34 steps, each with what it involves, the documents required, who it goes to (auditor, registry, regulator, community and others you add), typical time, Verra's fees and the source. Statuses fill in from the project's own data.
+1. **Derisk.** Check the site before money is spent. For mangroves, Tidewise compares a plot's tidal flooding with nearby natural mangroves using free satellite images, checks ten years of vegetation history, scores the risks and estimates the carbon. Every result keeps its data source and date.
+2. **Document.** Those results flow straight into the registry documents. Answer the eligibility questions once, and Tidewise drafts the Project Description, non-permanence risk report, stakeholder engagement plan, listing request, auditor request for proposal, rights letter, monitoring report and Article 6 request, each on the official Verra template it names. Figures carry their source; what Tidewise cannot know is marked [To complete].
+3. **Workflow.** Every stage from feasibility to retired credits is on one board: 12 stages and 34 steps, each with what it involves, the documents it needs, who it goes to, typical time, Verra's fees and the source. Steps link to the screen where they are done, and site walks recorded along the way feed the monitoring report.
 
-Mangrove restoration is ready today, because blue carbon is our strength and Abu Dhabi's priority. Nine other project types common to UAE developers are in development and shown greyed out: grid solar and wind, renewable energy certificates (I-REC), energy efficiency and district cooling, landfill gas, clean cooking, carbon capture and mineralisation, enhanced rock weathering, biochar and sustainable aviation fuel. Each already lists its methodologies, real projects, intake questions and deal-breakers ([research](docs/research/uae-project-types.md)).
+**Why connect them.** An auditor's job is to check that a project's documents agree with each other and with the evidence. When the site data, the documents and the procedure share one record, a number in the Project Description can be traced to the satellite run or site walk behind it, the same field reads the same in every document, and a change in the data flags the wording that relied on it. We expect that to mean fewer auditor findings and faster validation and approval. **That is a hypothesis we have not yet tested** (see [section 4](#4-impact-and-testable-claims)).
 
-Each project opens on three tabs in that order of work, **Derisk, Workflow, Documents**, and every document has its own screen laid out like the eligibility questionnaire, where each gap is a field to fill in and review. Documents are meant to be shared: a review mode where auditors, regulators and partners comment and suggest without editing directly, like Google Docs' suggestion mode, is planned ([collaboration](docs/collaboration.md)).
+**Why it matters for who can take part.** Our testers kept telling us the barrier is knowledge, not money: which documents, in what order, to whom, citing what. Tidewise carries that knowledge, so a developer, NGO or company without a carbon consultant on staff can get a project to a reviewable first draft and know the next step.
 
-The interface is available in English and Arabic (right to left). Registry documents stay in English, because Verra and Gold Standard take submissions only in English.
+Mangrove restoration is ready today, because blue carbon is Abu Dhabi's priority and the hardest part to derisk. Nine other project types common to UAE developers are researched and shown greyed out: grid solar and wind, renewable energy certificates (I-REC), energy efficiency and district cooling, landfill gas, clean cooking, carbon capture and mineralisation, enhanced rock weathering, biochar and sustainable aviation fuel ([research](docs/research/uae-project-types.md)).
+
+The interface is in English and Arabic (right to left). Registry documents stay in English, because Verra and Gold Standard take submissions only in English.
 
 Tatweer Hackathon Edition 2, Environment track, Al Dhafra.
 
-| | Status on 15 Dec 2026 |
+| | Status on 19 Dec 2026 |
 |---|---|
-| Working build | Yes: satellite check, reports, carbon paperwork draft and offline field walk |
-| Tested with real people | Yes, four people on 15 Dec. Three used the app themselves, and two had no prior connection to us. [What we learned](proof/feedback-and-learnings.md) |
-| Accuracy against past plantings | Early signs only. Of eight real past plantings, five could be run and three got a result. Two of those have a reported outcome. **We estimated every outline, so we need real plot data to test this properly** ([details](proof/README.md#early-backcasts)) |
-| Demo video | Recorded, not in this repository yet |
+| Working build | Yes, live and hosted: site check, carbon estimate, eight document drafts, workflow board, offline field app for site walks, English and Arabic |
+| Tested with real people | Five people, 15 to 18 Dec. Four used the app themselves; at least two had no prior connection to us. Their feedback changed what Tidewise is ([what we learned](proof/feedback-and-learnings.md)) |
+| Accuracy of the site check against past plantings | Early signs only. Of eight real past plantings, five could be run and three got a result. **We estimated every outline, so we need real plot data to test this properly** ([details](proof/README.md#early-backcasts)) |
+| Faster validation | Not tested. It needs a project taken through a real validation |
+| Demo video | Being recorded for this version |
 
 ## 1. The problem
 
-Mangroves are often planted where the tide is wrong for them, and the mistake only shows once the saplings die.
+**Carbon projects fail or stall on knowledge, paperwork and bad sites, and each of those is handled by a different person, in a different file.**
 
-### The example behind Tidewise: Mubarraz Island, Al Dhafra
+### The procedure is long, and the knowledge is held by few
 
-Over about 30 years, more than **500,000** grey mangrove seedlings were planted along a causeway at Mubarraz Island. On average, about **26%** survived to become healthy saplings or trees. The best results came from channels dug to give the right tidal flooding ([Erftemeijer et al., 2020](https://doi.org/10.1071/MF19289)).
+A Verra project passes through more than a dozen stages before its credits are sold: registry account, stakeholder consultation, Project Description, non-permanence risk report, pipeline listing, public comment, validation with a mandatory site visit, registration, monitoring, verification and issuance ([our map of the lifecycle](docs/research/project-lifecycle.md)). Each stage has its own documents, fees and counterpart. Validation includes a mandatory site visit and a list of findings to answer, and Verra's registration review then allows up to three rounds of 90 days each.
 
-A later trial there moved 300 mangroves into a new tidal channel. After a year, 31% were alive, and **more survived in the shallow plots than in the deeper ones**. Tree height and extra fresh water made no significant difference ([Erftemeijer et al., 2021](https://doi.org/10.1071/MF20381)).
+The people we tested with described the same gap from three sides. A social worker called the sector "kind of opaque". A development-sector worker said most NGOs and people on the ground "don't know all of this". A sustainability consultant said Gulf clients "have the money, but they don't have the actual tech or skill", and want someone to do it for them ([feedback](proof/feedback-and-learnings.md)).
 
-Same island, same species: how long the ground stayed under water changed the result. Tidewise checks that before planting.
+### The documents must agree, and today they are written apart
 
-### It happens elsewhere too
+The Project Description, the risk report, the monitoring reports and the evidence behind them are written at different times, often by different consultants, in Word and spreadsheets. An auditor checks that they agree. Every mismatch is a finding to answer, and every round of answers costs months.
+
+### Bad sites are found out too late
+
+The project rests on the site. Mangroves are often planted where the tide is wrong for them, and the mistake only shows once the saplings die.
+
+At Mubarraz Island in Al Dhafra, more than **500,000** grey mangrove seedlings were planted over about 30 years. About **26%** survived; the best results came from channels dug to give the right tidal flooding ([Erftemeijer et al., 2020](https://doi.org/10.1071/MF19289)). A later trial there moved 300 mangroves into a new tidal channel: after a year 31% were alive, and **more survived in the shallow plots than in the deeper ones** ([Erftemeijer et al., 2021](https://doi.org/10.1071/MF20381)).
 
 | Place | What was planted | What happened | Was flooding or ground level a cause? |
 |---|---|---|---|
-| Sri Lanka, 23 project sites | 1,000 to 1,200 ha | About 200 to 220 ha succeeded. **9 sites had no surviving plants** | Partly. The authors point to planting at the wrong ground level, and also to grazing and poor aftercare ([Kodikara et al., 2017](https://doi.org/10.1111/rec.12492)) |
-| Philippines, several studies | *Rhizophora* on mudflats, sandflats and seagrass | High death rates, and stunted growth in the survivors | Yes. These were places mangroves do not naturally grow, often too low on the shore (Samson and Rollon, 2008, *Ambio* 37(4)) |
-| Fujairah, UAE | Seedlings planted in 2018 | 28% alive two years later | Partly. Shallow soil and limited tidal flooding held back growth ([The National, 2026](https://www.thenationalnews.com/news/uae/2026/03/20/from-sea-turtles-to-praying-mantises-fujairahs-planted-mangroves-are-a-hotbed-of-marine-life)) |
-| Charkop, Mumbai, India | About 84,000 saplings on 19 ha | Reported as all dead | Unclear. Channels were dug to bring in the tide, but it still failed. A resident blamed hard soil ([Free Press Journal, 2019](https://www.freepressjournal.in/mumbai/mumbai-massive-loss-in-mangrove-saplings-in-last-4-years)) |
-| Pakhiralay, Sundarbans, India | About 200,000 seedlings (estimate) | Residents think 30,000 at most are left | No. Erosion and grazing were blamed, which Tidewise does not predict ([Mongabay India, 2022](https://india.mongabay.com/2022/09/the-reality-of-saving-young-mangroves-in-the-sundarbans/)) |
+| Sri Lanka, 23 project sites | 1,000 to 1,200 ha | About 200 to 220 ha succeeded. **9 sites had no surviving plants** | Partly, with grazing and poor aftercare ([Kodikara et al., 2017](https://doi.org/10.1111/rec.12492)) |
+| Philippines, several studies | *Rhizophora* on mudflats, sandflats and seagrass | High death rates, and stunted survivors | Yes, often planted too low on the shore (Samson and Rollon, 2008, *Ambio* 37(4)) |
+| Fujairah, UAE | Seedlings planted in 2018 | 28% alive two years later | Partly: shallow soil and limited tidal flooding ([The National, 2026](https://www.thenationalnews.com/news/uae/2026/03/20/from-sea-turtles-to-praying-mantises-fujairahs-planted-mangroves-are-a-hotbed-of-marine-life)) |
+| Charkop, Mumbai, India | About 84,000 saplings on 19 ha | Reported as all dead | Unclear ([Free Press Journal, 2019](https://www.freepressjournal.in/mumbai/mumbai-massive-loss-in-mangrove-saplings-in-last-4-years)) |
+| Pakhiralay, Sundarbans, India | About 200,000 seedlings (estimate) | Residents think 30,000 at most are left | No: erosion and grazing ([Mongabay India, 2022](https://india.mongabay.com/2022/09/the-reality-of-saving-young-mangroves-in-the-sundarbans/)) |
 
-The last two are here on purpose: the right flooding is necessary, but it is not enough.
-
-**What we protect:** Al Dhafra's coast and the habitat mangroves provide.
-**What threatens it:** planting on ground that floods too much or too little, which wastes saplings, money and years.
-
-Full evidence, with how each source was checked: [docs/literature-review.md](docs/literature-review.md).
+A carbon project on a failing site loses its credits, and the buffer pool pays for it. Derisking the site is the first document an auditor should be able to trust. Full evidence: [docs/literature-review.md](docs/literature-review.md).
 
 ## 2. Who it is for
 
-| User | The decision they face |
-|---|---|
-| Coastal developers who must plant mangroves as compensation | Which plot to commit to |
-| Planting contractors | Whether a given plot is worth planting, and what to change first |
-| Blue carbon project proponents | Whether a site is worth the cost of a full feasibility study |
+| User | Their situation | What Tidewise gives them |
+|---|---|---|
+| Companies and developers new to carbon projects, especially in the Gulf | Budget and intent, but no in-house knowledge of registry procedure | The procedure laid out step by step, and first drafts of every document |
+| Coastal developers who must plant mangroves as compensation | Must commit to a plot, often with no way to judge it | A site check before committing, and the stored carbon for reporting, even when no credits are sought |
+| NGOs and community groups running restoration | Do the work on the ground but rarely reach carbon finance | A path from site walks to the documents that funding needs |
+| Carbon consultants and auditors | Spend their time assembling and cross-checking documents | Drafts that already agree with each other and point to their evidence |
 
-These are our intended users. We have not yet confirmed the need with any of them.
+These are intended users. Our testers came close to the first and third groups; none is a carbon project developer yet, so the need is indicated, not confirmed.
 
 ## 3. The solution
 
-1. **Choose a species, then draw or upload a plot** (KML or GeoJSON) and give a planting date.
-2. **Tidewise measures flooding.** It counts how often the plot was under water across up to 60 clear Sentinel-2 passes from the two years before planting.
-3. **It compares the plot with natural mangroves within about 3 km**, or up to 10 km if there are too few. It reads the open ground around each stand because leaves hide the water. If the stands cannot be used, it compares the plot with the tide and the species' published flooding range.
-4. **It gives a verdict**: too wet, too dry, in range, or no verdict when the comparison cannot be trusted. It also looks for the nearest better-matching ground within 1.5 km.
-5. **It supports the next step:** a risk score, a printable report, an offline checklist for walking the site, and a first draft of carbon project paperwork.
+A project opens on three tabs, in the order of the work: **Derisk, Workflow, Documents**.
 
-A past planting can be checked using only images from before its planting date. That lets an expert who knows the outcome judge whether the tool would have been right.
+1. **Create a project** and choose its type (mangrove restoration today). Draw or upload plots (KML or GeoJSON).
+2. **Derisk.** For each plot, Tidewise measures how often it floods across up to 60 clear Sentinel-2 passes, compares that with natural mangroves nearby, and says whether it is too wet, too dry or in range. It checks ten years of Landsat history for cleared vegetation, scores the risks, proposes strata, and estimates carbon with the deductions VM0033 requires stated. Site walks, on a phone that works offline, record the project's own measurements over time.
+3. **Workflow.** The registry procedure as a board. Each step says what it needs, who it goes to, the fee and the source, and links to where it is done in Tidewise. Record a step when it happens; add your own stages, steps and roles.
+4. **Documents.** Each draft has its own screen laid out as a questionnaire: figures from the site check fill in, fields shared between documents carry across with a link to where they were first entered, and every gap and every piece of suggested wording can be edited. Tables take extra rows, and maps and photos attach from site data or upload. Preview, print or download.
+
+**How the steps lean on each other**
+
+| From | To | What is carried, and why an auditor cares |
+|---|---|---|
+| Site check | Project Description | Flooding verdict, strata, vegetation history, site map and carbon estimate, each with its data source and date |
+| Site check | Risk report | Natural risk factors and the sea-level projection |
+| Site walks | Monitoring report | Every measurement, dated and tied to its plot |
+| One document | Another | The same project ID, proponent, dates and landholder everywhere, with a link back to the source document |
+| Changed data | Edited wording | Wording written against old numbers is flagged as out of date |
+| Workflow | Documents and people | Each step names the document it needs and who receives it |
 
 ## 4. Impact and testable claims
 
 | Claim | How to test it | Evidence so far |
 |---|---|---|
-| A plot can be screened in minutes, without a site visit | Time a new plot | Early saved runs mostly took about 1 to 5 minutes |
-| The verdict matches what happened at past plantings | Run past plantings, then ask someone who knows each site | Two results to compare so far, both at the lower edge of the range with partial survival reported. We knew one outcome when we adjusted the method, so at most one is a fair comparison. **Too few to support the claim yet** |
-| Practitioners would use it to choose a site | Give them a real task and record what they do | Four sessions. Two testers called it usable or useful, but none is an intended user or used it for a real decision. **Not supported yet** |
+| **Traceable:** every figure in a Tidewise draft points to where it came from (a satellite run, an answer, a site walk) or is marked [To complete] | Open any draft, pick any figure, find its source | Built and checkable in the app today. Not yet reviewed by an auditor |
+| **Consistent:** a field shared by several documents reads the same in all of them, and data changes flag stale wording | Change the project ID or a plot, reopen the other documents | Built and checkable today |
+| **Lowers the knowledge barrier:** someone with no carbon background can go from a new project to a full set of draft documents and name the next registry step | Give the task to people without carbon experience and time them | Not yet timed. Three of five testers named procedural knowledge, not money, as the barrier |
+| **Faster validation:** connected, traceable documents draw fewer auditor findings and fewer review rounds | Take projects through validation with and without Tidewise and count findings (CARs and CLs) and review rounds | **Not tested.** This is our central hypothesis and the claim we most want to be proven wrong on quickly |
+| **Site check:** the flooding verdict matches what happened at past plantings | Run past plantings blind, then compare with known outcomes | Two comparable results so far, both at the lower edge with partial survival. **Too few to support the claim** |
 
-If verdicts do not match known outcomes better than chance, the core idea is wrong, and we will report that here.
+If auditors do not find connected drafts any easier to check, the core of the pitch is wrong, and we will say so here.
 
 ## 5. Feasibility and deployment
 
-- **Data cost:** none. Sentinel-2 and ESA WorldCover are open, and Microsoft Planetary Computer serves them without an account.
-- **Running it:** one small web app. It runs on a laptop or in a single hosted container.
-- **Fieldwork:** Tidewise narrows down where to survey. It does not replace a tide gauge, a level survey or a soil test.
+- **Data cost: none.** Sentinel-2, Landsat, ESA WorldCover and the IPCC sea-level projections are open, served free without an account.
+- **Running it:** one small web app. It runs on a laptop, or hosted in a single Cloudflare container with the data kept in a Durable Object.
+- **Who runs it:** the project developer, or a consultant working for several developers. Registry rules change, so each workflow step names its source and the date we checked it; keeping those current is the main upkeep.
+- **What it does not replace:** the auditor, the site visit, soil cores, permanent field plots and a carbon consultant's sign-off. Drafts are starting points.
 
 **Main obstacles**
-- The verdict needs expert and field checking before anyone should rely on it.
-- It works best with at least three natural stands nearby. Without them it relies on the tide, and gives no verdict if that is unclear too.
-- Planting that a law or permit requires generally cannot earn carbon credits. Tidewise leaves plots marked as permit planting out of the carbon estimate.
+- Registries change their rules and templates; VM0033 v3.0 is in consultation now.
+- Tree carbon uses a local growth curve, not the AR-Tool14 calculation VM0033 requires at validation.
+- The site check needs expert and field checking before anyone relies on it.
+- Planting required by a law or permit generally cannot earn credits. Tidewise leaves such plots out of the credit estimate and counts them as stored carbon instead.
 
-### What would move this forward most: real plot data
+### What would move this forward most
 
-Exact boundaries of past plantings are rarely published. We had to estimate ours from written descriptions, and moving an outline by a few metres can change a result.
-
-Tidewise already runs on any plot boundary. **If you hold records of past plantings, we need three things for each:** the plot boundary, the planting date and a survival count. Failed plantings are as useful as successful ones, and plots in Abu Dhabi would help most.
-
-We would fix the method first, run it on those plots without looking at the outcomes, and publish how often it was right, misses included.
+- **A project developer or auditor to try it on a real project**, and tell us which findings it would have avoided.
+- **Real plot data for past plantings:** the boundary, the planting date and a survival count, failures included. We would fix the method, run it blind, and publish how often it was right.
 
 ## 6. Scalability
 
-The satellite data covers most of the world's coasts, and the comparison uses local mangroves, so a new region needs no new model. Accuracy still has to be checked in each region. Each plot is limited to 500 ha, so larger areas must be split up.
+- **More project types.** The three steps are the same for every type; only the site check and the templates change. Nine UAE-relevant types are already researched with their methodologies, intake questions and deal-breakers.
+- **More registries and countries.** Stages, steps and roles are data, and users can change them. Gold Standard and the Global Carbon Council (Qatar) are mapped in our research.
+- **More places.** The satellite data covers most of the world's coasts, and the site check compares each plot with local mangroves, so a new region needs no new model. Accuracy still has to be checked in each region.
+- **More people on one project.** Documents are meant to be shared: a review mode where auditors, regulators and partners comment without editing, like Google Docs' suggestion mode, is designed ([collaboration](docs/collaboration.md)).
 
 ## 7. Evidence and limits
 
@@ -125,7 +144,7 @@ The satellite data covers most of the world's coasts, and the comparison uses lo
 - The risk score is a screening aid, not a survival probability. Its weights are our own draft.
 - Carbon figures are rough estimates before leakage, methane, uncertainty and buffer deductions. They are not a promise of credits.
 - Tree carbon comes from a local growth curve scaled from Mubarraz Island plantings, not the CDM AR-Tool14 calculation VM0033 requires. AR-Tool14 needs permanent field plots, so it has to be done at validation.
-- Soil carbon uses VM0033's default rate, which requires deducting carbon washed in from elsewhere (allochthonous). VM0033 gives no default share for this. Until the user enters one from soil cores or published values, nothing is deducted and the estimate says so. Crown cover, which switches the soil default on, is modelled. Where a plot has been assessed, the estimate shows the measured satellite green cover next to it.
+- Soil carbon uses VM0033's default rate, which requires deducting carbon washed in from elsewhere (allochthonous). VM0033 gives no default share, so credit projects deduct a stated, conservative 50% estimate (based on Garcias-Bonet et al. 2019) until the user enters a value from soil cores or published studies. Projects not seeking credits see stored carbon without this deduction. Crown cover, which switches the soil default on, is modelled. Where a plot has been assessed, the estimate shows the measured satellite green cover next to it.
 - The flooding analysis looks back 2 years. A separate 10-year Landsat check of green vegetation before planting backs up the "no native vegetation cleared" answer. It cannot see seagrass, algal mats or saltmarsh, and assessments run before this check was added do not have it.
 - Natural risk follows the structure of Verra's Non-Permanence Risk Tool v4.2. Hazard scores, the climate factor and the sea-level significance still come from the user and Verra's own calculator. The regional sea-level projection (IPCC AR6, SSP5-8.5) can be fetched free, but the terrain model needed to map area lost at year 100 is not built in.
 - Strata are proposed per plot, by flooding band × cover before planting. A plot that spans several bands is not split, and the strata must be checked on the ground.
@@ -135,11 +154,17 @@ The satellite data covers most of the world's coasts, and the comparison uses lo
 
 **Hard questions**
 
-*Why not just ask an expert?* You should. Tidewise helps decide which plots deserve an expert's time, and gives them two years of flooding history to start from.
+*Why not just hire a carbon consultant?* Many will, and Tidewise is meant to make that work faster and cheaper, not to replace it. For developers who cannot yet justify one, it gets them to a reviewable first draft and tells them what comes next.
+
+*Will a registry accept these documents?* Not as they are. They follow Verra's templates and say where every figure came from, but a person must complete the gaps, an auditor must validate them, and some calculations (AR-Tool14, soil cores) need field data Tidewise does not have.
+
+*Doesn't connecting everything just spread one error everywhere?* It can. That is why every figure points to its source and edited wording is flagged when the data under it changes, so an error is found once and fixed once.
+
+*Why not just ask an expert about the site?* You should. Tidewise helps decide which plots deserve an expert's time, and gives them two years of flooding history to start from.
 
 *What if it is wrong?* A wrong verdict could send planting to a worse place, so we treat it as a prompt for a site check, never as approval to plant.
 
-*What is new here?* Mapping flooding from satellites is established. We found no indexed study applying it to choosing mangrove planting sites in the Gulf, and no open tool that turns it into a site decision. That describes our search, not proof that none exists.
+*What is new here?* Each piece exists somewhere: satellite flooding maps, document templates, project trackers. We found no tool that connects a site check to the registry documents and the procedure, so each can be traced to the others, and no open tool that turns satellite flooding into a mangrove site decision in the Gulf. That describes our search, not proof that none exists.
 
 ## 8. Run it and check it
 
@@ -161,7 +186,7 @@ Open http://localhost:8790, create a project, draw a plot on a tidal flat, add a
 | `worker/` | Hosting and sign-in |
 | `scripts/` | Early data experiments behind the method |
 
-**Hosting.** It runs in one Cloudflare Container behind a Worker (`worker/index.js`, `wrangler.jsonc`). The container sleeps after 10 idle minutes and loses its disk, so the Worker's Durable Object keeps the lasting copy of all projects and assessments. The whole site sits behind one shared password (`worker/auth.js`).
+**Hosting.** It runs in one Cloudflare Container behind a Worker (`worker/index.js`, `wrangler.jsonc`). The app's files are served from Cloudflare's nearest location; the container sleeps after 10 idle minutes and loses its disk, so the Worker's Durable Object keeps the lasting copy of all projects and assessments. The whole site sits behind one shared password (`worker/auth.js`).
 
 **Analytics.** The hosted site sends usage and screen replays to PostHog (`app/static/analytics.js`). Local runs send nothing. Replays hide form inputs; add `class="ph-no-capture"` to anything else that should stay out of them.
 
