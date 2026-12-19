@@ -623,6 +623,7 @@ async function viewPlot(pid, id) {
     if (running) return `<div id="runbox">${runBox(x, x.progress ? { progress: x.progress } : null)}</div>`;
     if (x.assessment_status === "error" && x.assessment_cloudy) return `<div class="callout"><b>Too cloudy to judge from space.</b><br>${esc(x.assessment_error)} Running it again will not help. Measure flooding on site, or try a plot with clearer skies. Your plot is saved.</div>`;
     if (x.assessment_status === "error") return `<p class="err">The assessment did not finish: ${esc(x.assessment_error)} Your plot is saved.</p><div class="actions"><button id="run">Try again</button></div>`;
+    if (a) return `<div class="actions"><button class="ghost" id="rerun">Rerun assessment</button></div><p class="note">Fetches the satellite images again${x.assessed_at ? `; last run ${esc(x.assessed_at)}` : ""}. Takes about ${Math.max(1, Math.round((x.typical_seconds || 180) / 60))} minutes; if it fails, the earlier result is kept.${x.rerun_error ? ` The last rerun did not finish: ${esc(x.rerun_error)}` : ""}</p>`;
     if (!a) return `<div class="actions"><button id="run">Run assessment</button></div><p class="note">Takes about ${Math.max(1, Math.round((x.typical_seconds || 180) / 60))} minutes. You can keep working meanwhile.</p>`;
     return "";
   };
@@ -675,6 +676,10 @@ async function viewPlot(pid, id) {
   $("#showmove")?.addEventListener("click", () => { map.setView(moveMarker.getLatLng(), 16); moveMarker.openTooltip(); });
   $("#run")?.addEventListener("click", async () => {
     try { await api(`plots/${x.id}/assess`, { method: "POST", body: {} }); watchJobs(); viewPlot(pid, id); } catch (e) { toast(e.message); }
+  });
+  $("#rerun")?.addEventListener("click", async () => {
+    track("assessment rerun");
+    try { await api(`plots/${x.id}/assess`, { method: "POST", body: { fresh: true } }); watchJobs(); viewPlot(pid, id); } catch (e) { toast(e.message); }
   });
   $$("[data-ck]").forEach(b => b.onclick = async () => {
     const cl = { ...(x.checklist || {}), [b.dataset.ck]: { status: b.dataset.st, date: today(), at: new Date().toISOString() } };

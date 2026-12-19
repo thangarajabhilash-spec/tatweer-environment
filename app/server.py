@@ -81,7 +81,8 @@ _PARSED: dict = {}      # assessment key -> (file mtime, parsed result), so page
 
 
 def load_assessment(plot):
-    if plot.get("assessment_status") != "done":
+    rerun = plot.get("assessment_status") == "running" and plot.get("assessment_key") == cache_key(plot)   # a rerun shows the earlier result meanwhile
+    if plot.get("assessment_status") != "done" and not rerun:
         return None
     f = cached(plot["assessment_key"])
     if not f:
@@ -119,12 +120,12 @@ def typical_seconds():
     return xs[len(xs) // 2] if xs else 100
 
 
-def run_assessment(plot_id):
+def run_assessment(plot_id, fresh=False):
     plot = store.get("plots", plot_id)
     key = cache_key(plot)
     f = CACHE / f"{key}.json"
     try:
-        if not cached(key):
+        if fresh or not cached(key):   # fresh: fetch the satellite images again instead of reusing the stored result
             def progress(**k):
                 cur = PROGRESS.setdefault(plot_id, {})
                 part = k.pop("partial", None)
@@ -139,12 +140,15 @@ def run_assessment(plot_id):
             text = json.dumps(res)
             store.save_assessment(key, text)
             write_cache(f, text)
-        store.update("plots", plot_id, assessment_status="done", assessment_key=key, assessment_error=None,
+        store.update("plots", plot_id, assessment_status="done", assessment_key=key, assessment_error=None, rerun_error=None,
                      assessed_at=time.strftime("%Y-%m-%d %H:%M"))
     except Exception as e:
         traceback.print_exc()
-        store.update("plots", plot_id, assessment_status="error", assessment_error=str(e),
-                     assessment_cloudy=isinstance(e, TooCloudy))
+        if fresh and cached(key):   # a failed rerun keeps the earlier result
+            store.update("plots", plot_id, assessment_status="done", assessment_key=key, rerun_error=str(e))
+        else:
+            store.update("plots", plot_id, assessment_status="error", assessment_error=str(e),
+                         assessment_cloudy=isinstance(e, TooCloudy))
     finally:
         JOBS.pop(plot_id, None)
         PROGRESS.pop(plot_id, None)
@@ -769,12 +773,13 @@ class Handler(SimpleHTTPRequestHandler):
                 if (plot.get("area_ha") or 0) > MAX_ASSESS_HA:
                     raise ValueError(f"This plot is {plot['area_ha']:,.0f} ha. Assessments work on planting blocks up to "
                                      f"{MAX_ASSESS_HA} ha, so split the area into smaller plots or redraw it.")
+                fresh = bool(self._body().get("fresh"))
                 if plot["id"] not in JOBS:
-                    if cached(cache_key(plot)):
+                    if cached(cache_key(plot)) and not fresh:
                         run_assessment(plot["id"])
                     else:
                         store.update("plots", plot["id"], assessment_status="running", assessment_started=time.time())
-                        t = threading.Thread(target=run_assessment, args=(plot["id"],), daemon=True)
+                        t = threading.Thread(target=run_assessment, args=(plot["id"], fresh), daemon=True)
                         JOBS[plot["id"]] = t
                         t.start()
                 return S(202, plot_view(store.get("plots", plot["id"])))
