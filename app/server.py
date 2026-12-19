@@ -5,6 +5,7 @@ import csv
 import hashlib
 import io
 import base64
+import hashlib
 import html
 import math
 import json
@@ -290,6 +291,49 @@ def site_map_svg(proj, plots):
            f'<rect width="100%" height="100%" fill="#fff"/>', *body,
            f'<text x="{W}" y="{H - 6}" font-size="11" text-anchor="end" fill="#50617a">{html.escape(proj["name"])}: plot outlines from Tidewise site data</text>', "</svg>"]
     return "\n".join(out)
+
+
+RECORD_TYPES = {"pdf": "application/pdf", "doc": "application/msword", "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "xls": "application/vnd.ms-excel", "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "csv": "text/csv",
+                "txt": "text/plain", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "kml": "application/vnd.google-earth.kml+xml",
+                "geojson": "application/geo+json", "md": "text/markdown"}
+RECORD_MAX = 1_400_000       # bytes of the base64 data: a stored row holds 2 MB
+
+
+def add_record(proj, b):
+    """A saved version of a draft (kind 'version': the export as it stands now) or an uploaded proof file (kind 'proof').
+    Each carries a SHA-256 of its content, so anyone can show later that a file is the one recorded on that date."""
+    kind = b.get("kind")
+    base = dict(project_id=proj["id"], kind=kind, date=time.strftime("%Y-%m-%d"), at=time.time(),
+                note=str(b.get("note") or "").strip()[:500], doc=str(b.get("doc") or "")[:40] or None, withdrawn=False)
+    if kind == "version":
+        key = b.get("doc")
+        if key not in documents.GENERATORS:
+            raise ValueError("Choose a document.")
+        plots = [dict(x, assessment=load_assessment(x)) for x in store.children("plots", proj["id"])]
+        md, total, left = documents.build(key, proj, plots, carbon.estimate(plots, **(proj.get("estimate_inputs") or {})), price_usd())
+        n = sum(1 for r in store.children("records", proj["id"]) if r.get("kind") == "version" and r.get("doc") == key) + 1
+        safe = re.sub(r"\W+", "-", proj["name"]).strip("-")
+        doc = dict(base, name=f"{safe}-{key}-v{n}-{base['date']}.md", category="Draft version", version=n, open_fields=left, total_fields=total,
+                   status=((proj.get("docs") or {}).get(key) or {}).get("status") or "draft", size=len(md.encode()),
+                   sha256=hashlib.sha256(md.encode()).hexdigest(), data=md)
+    elif kind == "proof":
+        name = re.sub(r"[^\w .()-]+", "_", str(b.get("name") or "")).strip()[:120]
+        ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+        if ext not in RECORD_TYPES:
+            raise ValueError("Attach a PDF, Word, Excel, CSV, text, image, KML or GeoJSON file.")
+        m = re.fullmatch(r"data:[^;,]*;base64,([A-Za-z0-9+/=]+)", str(b.get("data") or ""))
+        if not m:
+            raise ValueError("That file could not be read.")
+        if len(m.group(1)) > RECORD_MAX:
+            raise ValueError("Files must be under about 1 MB. Compress it, or split it into parts.")
+        raw = base64.b64decode(m.group(1))
+        doc = dict(base, name=name, category=str(b.get("category") or "Other")[:60], size=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                   data=f"data:{RECORD_TYPES[ext]};base64,{m.group(1)}")
+    else:
+        raise ValueError("Choose what to add.")
+    saved = store.put("records", doc, parent=proj["id"])
+    return {k: v for k, v in saved.items() if k != "data"}
 
 
 def site_log(plots):
@@ -593,6 +637,11 @@ class Handler(SimpleHTTPRequestHandler):
                 est = carbon.estimate(plots, **(proj.get("estimate_inputs") or {}))
                 md = carbon.pd_markdown(proj, plots, proj.get("answers") or {}, est, price_usd())
                 return S(200, md, "text/markdown; charset=utf-8", re.sub(r"\W+", "-", proj["name"]).strip("-") + "-PD-draft.md")
+            if p[2] == "records":           # the project's record: saved draft versions and proof files, never deleted
+                if m == "GET":
+                    return S(200, [{k: v for k, v in r.items() if k != "data"} for r in reversed(store.children("records", proj["id"]))])
+                if m == "POST":
+                    return S(201, add_record(proj, self._body()))
             if p[2] == "docs":
                 plots = [dict(x, assessment=load_assessment(x)) for x in store.children("plots", proj["id"])]
                 est = carbon.estimate(plots, **(proj.get("estimate_inputs") or {}))
@@ -639,6 +688,19 @@ class Handler(SimpleHTTPRequestHandler):
                 if m == "DELETE" and len(p) == 4:
                     store.delete("credit_events", p[3])
                     return S(200, {"ok": True})
+        if len(p) == 2 and p[0] == "records":
+            r = store.get("records", p[1])
+            if not r:
+                return S(404, {"error": "Record not found."})
+            if m == "PATCH":                 # records are withdrawn, never deleted, so the trail stays whole
+                b = self._body()
+                return S(200, store.update("records", r["id"], withdrawn=bool(b.get("withdrawn")),
+                                           withdrawn_on=time.strftime("%Y-%m-%d") if b.get("withdrawn") else None,
+                                           withdrawn_why=str(b.get("why") or "")[:300] or None))
+            if r["kind"] == "version":
+                return S(200, r["data"], "text/markdown; charset=utf-8", r["name"])
+            head, data = r["data"].split(",", 1)
+            return S(200, base64.b64decode(data), head[5:].split(";")[0] or "application/octet-stream", r["name"])
         if len(p) == 2 and p[0] == "attachments":
             a = store.get("attachments", p[1])
             if not a:

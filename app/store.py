@@ -17,7 +17,7 @@ from pathlib import Path
 
 DB = Path(os.environ.get("TIDEWISE_DB") or Path(__file__).parent.parent / "data" / "app.db")
 _lock = threading.Lock()
-TABLES = ["projects", "plots", "feedback", "credit_events", "settings", "field_visits", "attachments"]
+TABLES = ["projects", "plots", "feedback", "credit_events", "settings", "field_visits", "attachments", "records"]
 REMOTE = os.environ.get("STORE_URL")
 
 

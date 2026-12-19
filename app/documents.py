@@ -281,7 +281,7 @@ def pd(project, plots, est, price=None):
           + TC("confirm no sponsorship or CSR claim on the same trees")]
     L += ["", "### 1.18 Sustainable development contributions", "", f"Main goal: {g(27, 'sdg') or TC('main SDG')}. " + E("co-benefits", "Mangroves also give fish nursery habitat and protect the shore.") + " "
           + TC("measurable indicators, e.g. jobs, nursery area")]
-    L += ["", "### 1.19 Additional information", "", f"Leakage management: the use displaced is {g(10, 'use') or TC('current use of the area')}. " + E("sensitive", "Commercially sensitive information: none identified.")]
+    L += ["", "### 1.19 Additional information", "", f"Leakage management: the use displaced is {g(10, 'use') or (E('use-sat', _current_use(use)) if _current_use(use) else TC('current use of the area'))}. " + E("sensitive", "Commercially sensitive information: none identified.")]
     L += ["", "## 2 Safeguards and stakeholder engagement", "", "### 2.1 Stakeholder engagement and consultation", "",
           f"Status: {g(25, 'consult') or TC('consultation status')}. " + E("sep", "The stakeholder engagement plan drafted by Tidewise lists who is affected and how they are consulted.") + " "
           + TC("dates, process, outcome and how input changed the design"), "",
@@ -294,9 +294,9 @@ def pd(project, plots, est, price=None):
           + E("flats", "Planting on bare intertidal flats converts one habitat to another; birds that feed on open flats must be considered.")]
     L += ["", "## 3 Application of methodology", "", "### 3.1 Methodology details", ""] + _table(["Type", "Reference ID", "Title", "Version"], [
         ["Methodology", "VM0033", "Methodology for Tidal Wetland and Seagrass Restoration", "2.1"],
-        [E("t1", "Tool"), E("t1-id", "AR-Tool14"), E("t1-title", "Estimation of carbon stocks and change in carbon stocks of trees and shrubs"), TC("version")],
-        [E("t2", "Tool"), E("t2-id", "AR-Tool04"), E("t2-title", "Significance of GHG emissions (de minimis below 5%)"), TC("version")],
-        [E("t3", "Module"), E("t3-id", "VMD0052"), E("t3-title", "Demonstrating additionality of tidal wetland restoration (activity method)"), TC("version")],
+        [E("t1", "Tool"), E("t1-id", "AR-Tool14"), E("t1-title", "Estimation of carbon stocks and change in carbon stocks of trees and shrubs"), E("t1-v", "v4.2 (check the CDM page for the current version)")],
+        [E("t2", "Tool"), E("t2-id", "AR-Tool04"), E("t2-title", "Significance of GHG emissions (de minimis below 5%)"), E("t2-v", "v1.0 (check the CDM page for the current version)")],
+        [E("t3", "Module"), E("t3-id", "VMD0052"), E("t3-title", "Demonstrating additionality of tidal wetland restoration (activity method)"), "v1.0, 8 Sep 2020"],
         [E("t4", "Module"), E("t4-id", "VMD0019"), E("t4-title", "Methods to project future conditions (sea-level rise)"), TC("version")]], add="tools")
     L += ["", "### 3.2 Applicability and eligibility of methodology", ""] + _table(["Applicability condition", "Justification"], [
         ["Restores tidal wetland by (re)introducing native plants or hydrological change", E("app-1", f"Planting {_species_text(c['kinds'])}; earthworks: {g(13, 'works') or '–'}")],
@@ -320,7 +320,7 @@ def pd(project, plots, est, price=None):
     L += ["", E("strata-note", carbon.STRATA_NOTE)]
     L += ["", "**Sea-level rise.** " + E("slr", {"Open land": "Open land behind the site leaves room to move inland.", "Road or seawall": "A road or seawall behind the site blocks inland migration.",
                                          "Buildings": "Buildings behind the site leave no room to move."}.get(g(23, "landward"), TC("what is behind the site")))
-          + f" Sediment accretion data: {g(23, 'accretion') or TC('measured or published')}. " + TC("regional relative sea-level rise to t = 100 (VMD0019)")]
+          + f" Sediment accretion data: {g(23, 'accretion') or TC('measured or published')}. " + (E("slr-ar6", _slr(use, c["start"])) if _slr(use, c["start"]) else TC("regional relative sea-level rise to t = 100 (VMD0019)"))]
     L += ["", "### 3.4 Baseline scenario", "", E("baseline", f"Without the project the area stays {('bare tidal flat' if (g(8, 'origin') or '').startswith('Naturally') else 'unvegetated or degraded tidal land')}.") + " "
           + (c["pre"].get(17) or TC("evidence on natural recruitment")) + " Mangroves cannot establish without planting "
           + ("or earthworks " if g(13, "works") not in (None, "None") else "") + "because " + TC("the barrier to natural regeneration, e.g. no propagule supply")]
@@ -330,7 +330,9 @@ def pd(project, plots, est, price=None):
             [[x["name"], f"{x['area_ha']:.2f}", _pct(x.get("green_before_pct")), _pct(x.get("green_now_pct")), _pct(x.get("change_pts"), ""), _pct(x.get("project_change_pts"), "")] for x in cc["controls"]])
     else:
         L += ["", E("no-controls", "No control plots yet. VM0033 v3.0 bases the baseline and additionality on satellite control plots: draw nearby unrestored areas with the purpose Control plot to start building that evidence.")]
-    L += ["", "### 3.5 Additionality", "", "**Regulatory surplus.** " + (f"Required by law, permit or contract: {g(15, 'required')}." if g(15, "required") else TC("is the planting required by law?"))
+    L += ["", "### 3.5 Additionality", "", "**Regulatory surplus.** " + (f"Required by law, permit or contract: {g(15, 'required')}." if g(15, "required")
+          else E("surplus", "Not required by law, permit or contract: every counted plot is marked voluntary, CSR or for carbon credits in Tidewise, and plots planted under a permit are left out.")
+          if use and all(p.get("purpose") in ("voluntary", "csr", "carbon") for p in use) else TC("is the planting required by law?"))
           + " " + E("surplus", "The UAE is a high-income country, so any mandate counts against surplus."), "",
           "**Activity method (VMD0052).** " + TC("confirm the activity is on the positive list"), "",
           f"**Without carbon revenue:** {g(30, 'without') or TC('would it happen anyway?')}. Share of cost carbon revenue must cover: "
@@ -348,7 +350,9 @@ def pd(project, plots, est, price=None):
     L += ["", "**Tree carbon method.** " + (est.get("method_note") or "")]
     L += ["", "### 4.3 Leakage emissions", "", E("leakage", "None, where the applicability conditions on displaced land use are met (VM0033 §8.4).")]
     L += ["", "### 4.4 Other relevant quantification", "", E("buffer", f"Buffer: {MIN_BUFFER}% assumed, the minimum overall rating of the AFOLU Non-Permanence Risk Tool v4.2. "
-          "The Non-Permanence Risk Report sets the real figure. For comparison, Vanga Blue Forest (Kenya) holds back 20% for risk and 5% for leakage.") + " " + TC("Long-Term Average for removals")]
+          "The Non-Permanence Risk Report sets the real figure. For comparison, Vanga Blue Forest (Kenya) holds back 20% for risk and 5% for leakage.") + " "
+          + (E("lta", f"Long-Term Average GHG benefit, indicative: {sum(v for _, v in yearly) / len(yearly):,.0f} tCO2e, the mean of the cumulative estimate over each year of the {c['years']}-year crediting period, before buffer.")
+             if yearly and any(v for _, v in yearly) else TC("Long-Term Average for removals"))]
     L += ["", "### 4.5 Estimated reductions and removals", "",
           E("removals", "Removals by year: tree biomass from Mubarraz Island growth data (Abu Dhabi), soil at the VM0033 default once crown cover passes 15%. "
           "These are Tidewise's indicative figures, not AR-Tool14 results."), ""]
@@ -550,6 +554,73 @@ def rights(project, plots, est, price=None):
     return "\n".join(L)
 
 
+def _walks(plots):
+    """Every field walk and desk entry on these plots, oldest first."""
+    import store
+    out = []
+    for p in plots:
+        out += [dict(v, plot=p["name"]) for v in store.children("field_visits", p["id"])]
+    return sorted(out, key=lambda v: v.get("date") or "")
+
+
+def _survival(plots):
+    """Survival from the latest sapling count on each plot's field walks, as 'x% (alive of counted, dates)', or None."""
+    last = {}
+    for v in _walks(plots):
+        if v.get("counted"):
+            last[v["plot"]] = v
+    if not last:
+        return None
+    n, a = sum(v["counted"] for v in last.values()), sum(v["alive"] for v in last.values())
+    return f"{100 * a / n:.0f}% ({a:,} alive of {n:,} counted on field walks, latest {max(v['date'] for v in last.values())})"
+
+
+def _measured(plots, *names):
+    """Latest site-data value whose field name contains any of `names` (case ignored), as 'value (plot, date)', or None."""
+    hit = None
+    for v in _walks(plots):
+        for k, x in (v.get("values") or {}).items():
+            if any(n in k.lower() for n in names) and str(x).strip():
+                hit = f"{_clean(str(x))} ({v['plot']}, {v['date']})"
+    return hit
+
+
+_SLR: dict = {}
+
+
+def _slr(use, start):
+    """IPCC AR6 regional sea-level rise over 100 years from the start, for the first plot, or None if it cannot be fetched."""
+    if not use:
+        return None
+    lon, lat = centroid(use[0]["polygon"])
+    key = (round(lat, 1), round(lon, 1), str(start)[:4])
+    if key not in _SLR:              # failures are remembered too, so an unreachable source is not retried on every draft
+        try:
+            _SLR[key] = carbon.slr_projection(lat, lon, int(str(start)[:4]) if start else None, timeout=8)
+        except Exception:
+            _SLR[key] = None
+    r = _SLR[key]
+    if not r:
+        return None
+    q = r["rise_cm"]
+    return (f"Regional relative sea-level rise to year 100 ({r['years'][0]}–{r['years'][1]}): {q['p50']:g} cm, likely range {q['p17']:g} to {q['p83']:g} cm "
+            f"({r['source']}).")
+
+
+def _current_use(use):
+    """What the plots were before planting, from WorldCover and Sentinel-2, or None."""
+    bits = []
+    for p in use:
+        a = p.get("assessment") or {}
+        m, g = a.get("plot_mangrove_pct"), a.get("green_before_pct")
+        if m is None and g is None:
+            continue
+        bits.append(f"{p['name']}: " + ", ".join(x for x in (
+            f"{m:.0f}% mangrove in ESA WorldCover 2021" if m is not None else "",
+            f"{g:.0f}% green cover before planting (Sentinel-2)" if g is not None else "") if x))
+    return ("tidal land, as seen from satellite: " + "; ".join(bits) + ". No built or farmed use is assumed; confirm on site") if bits else None
+
+
 def _observations(plots):
     """Measurements from field walks and desk entries on these plots, oldest first."""
     import store            # read here so the drafts stay importable without a database
@@ -574,9 +645,9 @@ def mr(project, plots, est, price=None):
     L += ["", E("green", "Green cover is from Sentinel-2 and is a screening measure, not crown cover.") + " " + TC("crown cover from field plots"), "",
           "", IMG("mr-map", "Map of the monitored area", "map"), "", IMG("mr-photos", "Photos from the monitoring period"), "",
           "### 3.2 Deviations", "", TC("none, or describe"), "", "## 4 Data and parameters", "", "### 4.2 Monitored", ""]
-    L += _table(["Parameter", "Value", "Method"], [["Stratum area", f"{c['area']:.2f} ha", E("mm-area", "Boundary file")], ["Survival", TC("%"), E("mm-surv", "Field count")],
+    L += _table(["Parameter", "Value", "Method"], [["Stratum area", f"{c['area']:.2f} ha", E("mm-area", "Boundary file")], ["Survival", _survival(c["use"]) or TC("%"), E("mm-surv", "Field count")],
                                                      ["Tree biomass", TC("t C/ha"), E("mm-tree", "Permanent plots, AR-Tool14")], ["Soil %C, bulk density", TC("values"), E("mm-soil", "Soil cores")],
-                                                     ["Salinity", TC("ppt"), E("mm-sal", "Porewater")]], add="monitored")
+                                                     ["Salinity", _measured(c["use"], "salin") or TC("ppt"), E("mm-sal", "Porewater")]], add="monitored")
     obs = _observations(c["use"])
     names = sorted({k for o in obs for k in o["values"]})
     L += ["", "### 4.3 Field observations", "", "Recorded on site walks with the Tidewise field app or entered from field sheets." if obs else

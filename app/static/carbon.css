@@ -182,3 +182,12 @@ dialog.preview .pv-bar { display: flex; align-items: center; gap: 12px; padding:
 dialog.preview .pv-bar .hint { flex: 1; margin: 0; font-size: 13px; }
 dialog.preview .pv-bar button { margin: 0; }
 dialog.preview iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+
+/* Project record */
+.records { margin-top: 36px; }
+.rec-form { grid-template-columns: 1.3fr 1fr 1fr; align-items: end; margin: 12px 0 18px; }
+.rec-form .wide { grid-column: 1 / -1; }
+.rec-form button { justify-self: start; margin: 0; }
+.records code { font-size: 12px; color: var(--muted); }
+.inline-why { display: flex; gap: 6px; } .inline-why input { font-size: 13px; padding: 4px 8px; min-width: 160px; } .inline-why button { margin: 0; padding: 3px 10px; font-size: 13px; }
+@media (max-width: 760px) { .rec-form { grid-template-columns: 1fr; } }
