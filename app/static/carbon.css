@@ -202,3 +202,16 @@ h3 .proofbtn{font-weight:400}
 .proofpop{display:block;margin:8px 0 12px;padding:12px;border:1px solid var(--line,#dde3ea);border-radius:10px;background:var(--panel,#fff);font-size:.9rem}
 .proofpop .pp-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .proofpop select{max-width:220px}
+
+.doc-mode{display:inline-flex;margin:4px 0 20px;border:1px solid var(--edge,#75879d);border-radius:999px;overflow:hidden}
+.doc-mode button{font:inherit;padding:8px 20px;border:0;background:transparent;color:inherit;cursor:pointer}
+.seg.doc-mode button[aria-selected="true"]{background:var(--accent) !important;color:var(--on-accent) !important}
+.dq label .hint{margin:0;display:block}
+.dq-list{display:grid;gap:14px}
+.dq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 20px;align-items:start;padding-bottom:14px;border-bottom:1px solid var(--rule,#d3dce7)}
+.dq label{display:flex;flex-direction:column;gap:2px}
+.dq-label{font-weight:500}
+.dq-in{display:flex;gap:6px;align-items:center}
+.dq-in input{flex:1;min-width:0;max-width:none;width:100%}
+.dq-count{margin:0 0 12px}
+@media (max-width:760px){.dq{grid-template-columns:1fr}}

@@ -72,6 +72,9 @@ Object.assign(AR, {
   "Organisation": "الجهة",
   "Add a field": "أضف حقلاً", "Add a role": "أضف دوراً", "Add a stage": "أضف مرحلة", "Add site data": "أضف بيانات الموقع", "Add site data from walks": "أضف بيانات الموقع من الجولات", "Add stage": "إضافة مرحلة", "Add step": "إضافة خطوة", "Add their contact under People": "أضف جهة الاتصال في صفحة الأشخاص", "Change stages and steps": "تعديل المراحل والخطوات", "Check the plot outlines on the map": "راجع حدود القطع على الخريطة", "Choose it in the eligibility questionnaire": "اخترها في استبيان الأهلية", "Date collected": "تاريخ الجمع", "Delete stage": "حذف المرحلة", "Do it in Tidewise": "نفّذها في Tidewise", "Done changing": "انتهيت من التعديل", "Down": "لأسفل", "Download the boundary file (KML)": "نزّل ملف الحدود (KML)", "Draw a plot first.": "ارسم قطعة أولاً.", "Draw and check plots on the map": "ارسم القطع وافحصها على الخريطة", "Draw new planting on the map": "ارسم الزراعة الجديدة على الخريطة", "Draw plots to make a map from your site data.": "ارسم القطع لإنشاء خريطة من بيانات موقعك.", "Edit": "تعديل", "Every stage a project passes through, from first idea to retired credits. Open a card to see what it needs, the documents, fees, who acts, and where to do it in Tidewise.": "كل مرحلة يمر بها المشروع، من الفكرة الأولى إلى إلغاء الأرصدة. افتح بطاقة لترى ما تحتاجه والوثائق والرسوم ومن يتولاها وأين تنفذها في Tidewise.", "Field added.": "تمت إضافة الحقل.", "Field name": "اسم الحقل", "From your site data": "من بيانات موقعك", "Give the people in this role another role first.": "أعطِ الأشخاص في هذا الدور دوراً آخر أولاً.", "Image added.": "تمت إضافة الصورة.", "Move down": "انقل لأسفل", "Move left": "انقل لليسار", "Move right": "انقل لليمين", "Move up": "انقل لأعلى", "Move stages and steps into the order you work in, and add your own. Standard steps can be marked Not needed but not deleted, so the registry path stays complete.": "رتّب المراحل والخطوات حسب طريقة عملك، وأضف ما يخصك. يمكن وسم الخطوات القياسية بأنها غير مطلوبة لكن لا يمكن حذفها، كي يبقى مسار التسجيل كاملاً.", "Move the standard steps out first.": "انقل الخطوات القياسية خارجها أولاً.", "Name the grievance contact in the stakeholder plan": "حدد مسؤول الشكاوى في خطة أصحاب المصلحة", "New step": "خطوة جديدة", "New step in": "خطوة جديدة في", "No one": "لا أحد", "Note": "ملاحظة", "Nothing recorded yet.": "لم يُسجَّل شيء بعد.", "Ongoing measurements from site walks, tied to each plot. Name your own fields, such as survival count, salinity or crab burrows. The field app asks for the same fields on site, and the Monitoring Report lists them.": "قياسات مستمرة من جولات الموقع، مرتبطة بكل قطعة. سمِّ حقولك بنفسك، مثل عدد الشتلات الحية أو الملوحة أو جحور السرطانات. يطلب التطبيق الميداني الحقول نفسها في الموقع، ويدرجها تقرير الرصد.", "Open the eligibility questionnaire": "افتح استبيان الأهلية", "Open the field app for site walks": "افتح التطبيق الميداني لجولات الموقع", "Other (type your own)": "أخرى (اكتبها بنفسك)", "Put the roles in the order you deal with them, and add your own, such as a nursery supplier or a drone survey firm. Your own roles can be chosen for people and for your own workflow steps.": "رتّب الأدوار حسب ترتيب تعاملك معها، وأضف أدوارك الخاصة مثل مورّد المشاتل أو شركة المسح بالطائرات المسيّرة. يمكن اختيار أدوارك للأشخاص ولخطوات مسار العمل الخاصة بك.", "Record each meeting in the stakeholder plan": "سجّل كل اجتماع في خطة أصحاب المصلحة", "Role added.": "تمت إضافة الدور.", "Role name": "اسم الدور", "Roles": "الأدوار", "Save site data": "احفظ بيانات الموقع", "Save step": "احفظ الخطوة", "See the site check results": "اطلع على نتائج فحص الموقع", "See the site risks": "اطلع على مخاطر الموقع", "See the totals on Credits": "اطلع على المجاميع في صفحة الأرصدة", "Site data": "بيانات الموقع", "Site data saved.": "تم حفظ بيانات الموقع.", "Stage name": "اسم المرحلة", "Take out": "إزالة",
   "Proof for this document": "إثباتات هذه الوثيقة",
+  "Questions": "الأسئلة", "Document": "الوثيقة", "View": "العرض", "Used": "مستخدم", "times in this document": "مرات في هذه الوثيقة", "Shared with the other documents that ask for it": "مشترك مع الوثائق الأخرى التي تطلبه", "Introduction": "المقدمة",
+  "questions answered. Each answer fills every place it appears, in this document and the others.": "سؤالاً تمت الإجابة عنه. كل إجابة تملأ كل موضع تظهر فيه، في هذه الوثيقة وغيرها.",
+  "Every value in this document comes from your project data and the eligibility questions. Switch to Document to edit the wording.": "كل القيم في هذه الوثيقة مأخوذة من بيانات مشروعك وأسئلة الأهلية. انتقل إلى الوثيقة لتعديل الصياغة.",
   "Proof": "إثبات", "Proof for": "إثبات لـ", "Close": "إغلاق", "For": "لـ",
   "Attach evidence to the field it supports with the Proof button beside it, or to the whole document below. Every file goes into the project record with a date and a SHA-256 fingerprint.": "أرفق الدليل بالحقل الذي يدعمه عبر زر الإثبات بجانبه، أو بالوثيقة كاملة أدناه. يُضاف كل ملف إلى سجل المشروع مع التاريخ وبصمة SHA-256.",
   "Attach the evidence behind this document as you write it: permits, rights letters, consultation minutes, lab results. Each file goes into the project record with a date and a SHA-256 fingerprint.": "أرفق الأدلة التي تستند إليها هذه الوثيقة أثناء كتابتها: التصاريح، خطابات الحقوق، محاضر التشاور، نتائج المختبر. يُضاف كل ملف إلى سجل المشروع مع التاريخ وبصمة SHA-256.",
@@ -382,17 +385,21 @@ async function viewDoc(id, key) {
     .replace(/⟦x:([\w-]+):(\d+):(\d+):([^:⟧]*)⟧/g, (_, k, i, j, v) => `<input class="gap filled" data-rows="${k}" data-i="${i}" data-j="${j}" value="${esc(dq(v))}" aria-label="${t("Your row")}">`)
     .replace(/<p>⟦add:([\w-]+):(\d+)⟧<\/p>/g, (_, k, n) => `<p class="addrowp"><button type="button" class="ghost small" data-addrow="${k}" data-n="${n}">${t("Add a row")}</button></p>`)
     .replace(/⟦g:([\w-]+):([\w-]*):([^:⟧]*)⟧/g, (_, k, sh, w) => { w = esc(dq(w)); return `<input class="gap" id="g-${k}" data-gap="${k}" data-share="${sh}" placeholder="${w}" aria-label="${w}" size="${Math.min(Math.max(w.length, 12), 60)}">${proofBtn(sh || `${key}:${k}`, dq(w))}`; })
-    .replace(/⟦f:([\w-]+):([\w-]*):([^:⟧]*)⟧/g, (_, k, sh, v) => { v = esc(dq(v)); return `<input class="gap filled" id="g-${k}" data-gap="${k}" data-share="${sh}" value="${v}" size="${Math.min(Math.max(v.length, 12), 60)}">${proofBtn(sh || `${key}:${k}`, dq(v))}`; })
-    .replace(/⟦h:([\w-]+):([\w-]*):([\w-]*):([^:⟧]*)⟧/g, (_, k, sh, from, v) => { v = esc(dq(v)); const fd = docOf(from); return `<span class="inherited"><input class="gap filled" id="g-${k}" data-gap="${k}" data-share="${sh}" value="${v}" size="${Math.min(Math.max(v.length, 12), 60)}"><a class="from" href="#/credits/${p.id}/docs/${from}">${t("from")} ${esc(fd ? pick(fd, "name") : from)}</a></span>`; })
+    .replace(/⟦f:([\w-]+):([\w-]*):([^:⟧]*)(?::([^:⟧]*))?⟧/g, (_, k, sh, v, w) => { v = esc(dq(v)); w = dq(w || ""); return `<input class="gap filled" id="g-${k}" data-gap="${k}" data-share="${sh}" data-what="${esc(w)}" value="${v}" aria-label="${esc(w || v)}" size="${Math.min(Math.max(v.length, 12), 60)}">${proofBtn(sh || `${key}:${k}`, w || dq(v))}`; })
+    .replace(/⟦h:([\w-]+):([\w-]*):([\w-]*):([^:⟧]*)(?::([^:⟧]*))?⟧/g, (_, k, sh, from, v, w) => { v = esc(dq(v)); w = dq(w || ""); const fd = docOf(from); return `<span class="inherited"><input class="gap filled" id="g-${k}" data-gap="${k}" data-share="${sh}" data-what="${esc(w)}" data-from="${esc(fd ? pick(fd, "name") : from)}" value="${v}" aria-label="${esc(w || v)}" size="${Math.min(Math.max(v.length, 12), 60)}"><a class="from" href="#/credits/${p.id}/docs/${from}">${t("from")} ${esc(fd ? pick(fd, "name") : from)}</a></span>${proofBtn(sh || `${key}:${k}`, w || dq(v))}`; })
     .replace(/<p>⟦img:([\w-]+):(\w+):([^:⟧]*)⟧<\/p>/g, (_, k, kind, cap) => imgSlot(p, key, k, kind, dq(cap)));
   const mailto = c => `mailto:${encodeURIComponent(c.email || "")}?subject=${encodeURIComponent(`${p.name}: ${d.name}`)}&body=${encodeURIComponent(`Dear ${c.name || ""},\n\nPlease find attached the ${d.name} for ${p.name}, for your review.\n\nKind regards`)}`;
   page(`${crumb}<p class="eyebrow">${esc(d.template)}${d.template_url ? ` · <a href="${d.template_url}" target="_blank" rel="noopener">${t("Official template")}</a>` : ""}</p>
     <div class="titlebar"><h1>${esc(pick(d, "name"))}</h1><span class="chip ${st === "reviewed" || st === "sent" ? "ok" : "watch"}">${t(DOC_STATE[st])}</span></div>
     <p class="hint doc-legend"><span class="ed-sample">${t("Underlined text")}</span> ${t("is suggested wording: click it to change it.")} <span class="gap-sample">${t("Highlighted fields")}</span> ${t("need your input. Values from your project data are fixed; change them in the project.")}</p>
+    <div class="seg doc-mode" role="tablist" aria-label="${t("View")}"><button type="button" role="tab" data-mode="q">${t("Questions")}</button><button type="button" role="tab" data-mode="d">${t("Document")}</button></div>
+    <div id="d-q" class="doc-q"></div>
+    <div id="d-doc">
     <div class="doc-intro" lang="en" dir="ltr">${fields(mdToHtml(intro))}</div>
     ${LANG === "ar" ? `<p class="note">${t("Registry documents are written in English, as registries require.")}</p>` : ""}
     ${parts.map(sec => { const [h, ...rest] = sec.split("\n"); return `<section class="qs"><div class="qs-head"><h2 lang="en" dir="ltr">${esc(h.replace(/^## /, ""))}</h2></div>
       <div class="docsec" lang="en" dir="ltr">${fields(mdToHtml(rest.join("\n")))}</div></section>`; }).join("")}
+    </div>
     <section class="qs records" id="d-proof"><div class="qs-head"><h2>${t("Proof for this document")}</h2></div><div>
       <p class="hint">${t("Attach evidence to the field it supports with the Proof button beside it, or to the whole document below. Every file goes into the project record with a date and a SHA-256 fingerprint.")}</p>
       <ul class="proofs" id="d-proofs"></ul>
@@ -471,6 +478,65 @@ async function viewDoc(id, key) {
     dlg.addEventListener("close", () => dlg.remove());
     dlg.showModal();
   };
+  /* Questions view: every field the document needs, asked once. A field repeated in the document, or shared with
+     other documents, is one question; answering it fills every place it appears. The answers drive the document's
+     own fields, so saving and sharing work exactly as when typing in the document. */
+  const qbox = $("#d-q"), docbox = $("#d-doc");
+  const items = [], byId = new Map();
+  $$("[data-gap]", docbox).forEach(inp => {
+    const sh = inp.dataset.share, id = sh ? `s:${sh}` : `k:${inp.dataset.gap}`;
+    if (byId.has(id)) { byId.get(id).inputs.push(inp); return; }
+    const sec = inp.closest("section.qs")?.querySelector("h2")?.textContent.trim() || t("Introduction");
+    let sub = "";
+    $$(".docsec h3, .doc-intro h3", docbox).forEach(h => { if (h.compareDocumentPosition(inp) & Node.DOCUMENT_POSITION_FOLLOWING) sub = h.textContent.trim(); });
+    if (!inp.closest("section.qs")) sub = "";
+    // In a table, the row and column name the question; the field's own wording becomes the hint
+    const what = inp.dataset.what || inp.getAttribute("placeholder") || inp.getAttribute("aria-label") || "";
+    let title = what, hint = "";
+    const td = inp.closest("td"), tr = inp.closest("tr");
+    if (td && tr) {
+      const col = [...tr.children].indexOf(td), head = tr.closest("table")?.querySelectorAll("th")[col]?.textContent.trim() || "";
+      const row = col > 0 ? tr.children[0].textContent.trim() : "";
+      if (row) { title = row + (head && !/^value$/i.test(head) ? `: ${head.toLowerCase()}` : ""); hint = what.toLowerCase() === head.toLowerCase() ? "" : what; }
+    }
+    const label = title;
+    const it = { id, sh, key: inp.dataset.gap, label, what, sec, where: [sub, hint].filter(Boolean).join(" · "), from: inp.dataset.from || "", inputs: [inp] };
+    byId.set(id, it); items.push(it);
+  });
+  const secs = [...new Set(items.map(i => i.sec))];
+  const qrow = (it, i) => `<div class="dq ${it.inputs[0].value.trim() ? "done" : ""}" data-qi="${i}">
+      <label for="dq-${i}"><span class="dq-label">${esc(it.label.charAt(0).toUpperCase() + it.label.slice(1))}</span>
+        ${it.where ? `<span class="hint">${esc(it.where)}</span>` : ""}
+        ${it.inputs.length > 1 ? `<span class="hint">${t("Used")} ${it.inputs.length} ${t("times in this document")}</span>` : ""}
+        ${it.sh ? `<span class="hint">${it.from ? `${t("From")} ${esc(it.from)}. ` : ""}${t("Shared with the other documents that ask for it")}</span>` : ""}</label>
+      <div class="dq-in"><input id="dq-${i}" class="gap ${it.inputs[0].value.trim() ? "filled" : ""}" value="${esc(it.inputs[0].value)}" placeholder="${esc(it.what || it.label)}">${proofBtn(it.sh || `${key}:${it.key}`, it.label)}</div></div>`;
+  const answered = () => items.filter(it => it.inputs[0].value.trim()).length;
+  qbox.innerHTML = items.length ? `<p class="hint dq-count" id="dq-count"></p>
+    ${secs.map(sc => `<section class="qs"><div class="qs-head"><h2 lang="en" dir="ltr">${esc(sc)}</h2></div><div class="dq-list">
+      ${items.map((it, i) => it.sec === sc ? qrow(it, i) : "").join("")}</div></section>`).join("")}`
+    : `<p class="hint">${t("Every value in this document comes from your project data and the eligibility questions. Switch to Document to edit the wording.")}</p>`;
+  const count = () => { const c = $("#dq-count"); if (c) c.textContent = `${answered()} ${t("of")} ${items.length} ${t("questions answered. Each answer fills every place it appears, in this document and the others.")}`; };
+  count();
+  $$("[data-qi]", qbox).forEach(row => {
+    const it = items[+row.dataset.qi], q = $("input", row);
+    q.onchange = () => {
+      it.inputs.forEach(inp => { inp.value = q.value; inp.dispatchEvent(new Event("change")); });
+      row.classList.toggle("done", !!q.value.trim()); q.classList.toggle("filled", !!q.value.trim()); count();
+    };
+  });
+  const setMode = m => {
+    localStorage.docMode = m;
+    qbox.hidden = m !== "q"; docbox.hidden = m === "q";
+    $$(".doc-mode [data-mode]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
+  };
+  $$(".doc-mode [data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  setMode(localStorage.docMode === "d" ? "d" : "q");
+  // typing in the document keeps the questions in step
+  $$("[data-gap]", docbox).forEach(inp => inp.addEventListener("change", () => {
+    const i = items.findIndex(it => it.inputs.includes(inp)), q = $(`#dq-${i}`);
+    if (q && q.value !== inp.value) { q.value = inp.value; q.closest(".dq").classList.toggle("done", !!inp.value.trim()); count(); }
+  }));
+
   const listProofs = all => {
     const rows = all.filter(r => r.doc === key);
     $("#d-proofs").innerHTML = rows.length ? rows.map(r => `<li><a href="/api/records/${r.id}" download>${esc(r.name)}</a>

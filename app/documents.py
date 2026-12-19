@@ -59,8 +59,8 @@ def TC(what, share=None):
     if st["mode"] == "ui":      # tokens the document screen turns into fields
         sh = share or ""
         if got and got.get("doc") != st["doc"]:
-            return f"⟦h:{key}:{sh}:{got.get('doc') or ''}:{_q(val)}⟧"
-        return f"⟦f:{key}:{sh}:{_q(val)}⟧" if val else f"⟦g:{key}:{sh}:{_q(what)}⟧"
+            return f"⟦h:{key}:{sh}:{got.get('doc') or ''}:{_q(val)}:{_q(what)}⟧"
+        return f"⟦f:{key}:{sh}:{_q(val)}:{_q(what)}⟧" if val else f"⟦g:{key}:{sh}:{_q(what)}⟧"
     return val or f"[To complete: {what}]"
 
 
