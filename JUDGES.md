@@ -2,9 +2,18 @@
 
 Everything needed to check Tidewise in one place: what works, how it works, what is new, and which data is real. The pitch and the evidence behind it are in the [README](README.md).
 
+## Try it now
+
+| | |
+|---|---|
+| **Live app** | **https://tidewise.kri-canvas.workers.dev**. The password is in our submission form. Nothing to install |
+| **Demo video** | **https://tidewise.kri-canvas.workers.dev/demo**, 2 min 20 s, plays in the browser, no password |
+
+Open the **Abu Dhabi** example project: its site checks are done and it is set up as a credit project, so every tab has real results. The [10-minute check](#check-it-in-10-minutes) below works on the live app; running it on your own machine is optional.
+
 | Criterion | Where to look |
 |---|---|
-| Working MVP (30) | [Check it in 10 minutes](#check-it-in-10-minutes), [how it works](#how-it-works), [the demo video](https://tidewise.kri-canvas.workers.dev/demo) |
+| Working MVP (30) | [The live app and video](#try-it-now), [check it in 10 minutes](#check-it-in-10-minutes), [how it works](#how-it-works) |
 | Problem and fit (20) | [README §1 to §2](README.md#1-the-problem): mangrove planting failures at Mubarraz Island, Al Dhafra, and the knowledge barrier in carbon project procedure |
 | Evidence from real users (20) | [Five user tests and what each changed](proof/README.md), [what we learned](proof/feedback-and-learnings.md), [how the product changed because of them](docs/history/README.md) |
 | Novelty (15) | [What is new, and where to see it](#novelty-what-is-new-and-where-to-see-it) |
@@ -26,7 +35,7 @@ Screens from our Abu Dhabi project on 19 Dec 2026. The [demo video](https://tide
 
 ## Check it in 10 minutes
 
-You need Python 3 and an internet connection. No account or key.
+Use the [live app](https://tidewise.kri-canvas.workers.dev) and start at step 1. To run it on your own machine instead, you need Python 3 and an internet connection, no account or key:
 
 ```
 git clone https://github.com/thangarajabhilash-spec/tatweer-environment && cd tatweer-environment
@@ -34,7 +43,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python app/server.py
 ```
 
-Open http://localhost:8790 (the first start can take up to 30 seconds while it loads the example projects). The **Abu Dhabi** example is ready to explore: its site checks are done and it is set up as a credit project. Then:
+Then open http://localhost:8790 (the first start can take up to 30 seconds while it loads the example projects). On either, the **Abu Dhabi** example is ready to explore. Then:
 
 1. **New project** → Mangrove restoration → name it, region Abu Dhabi.
 2. **Open map**, draw a small plot on a tidal flat near Mirfa or Jubail, set a planting date, and **run the site check**. It fetches real satellite images live and takes about 1 to 5 minutes, showing progress.
